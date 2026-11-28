@@ -12,6 +12,7 @@ import type { AdminServices } from '../../admin/services.js';
 import { accountRouter } from './account.js';
 import { auditRouter } from './audit.js';
 import { authRouter } from './auth.js';
+import { contentRouter } from './content.js';
 import { usersRouter } from './users.js';
 
 /**
@@ -49,6 +50,7 @@ export function adminRouter(
   router.use(authRouter(services));
   router.use(accountRouter(services));
   router.use(usersRouter(services));
+  router.use(contentRouter(services));
   router.use(auditRouter(services));
   return router;
 }

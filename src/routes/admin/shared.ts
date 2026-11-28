@@ -41,6 +41,17 @@ const FLASH: Record<string, string> = {
   deactivated: 'The account was deactivated and its sessions were signed out.',
   reactivated: 'The account was reactivated.',
   'two-step-reset': 'Two-step verification was reset. Their sessions were signed out.',
+  'content-created': 'Saved as a draft. It is not on the public site until it is published.',
+  'content-saved': 'Draft saved. The public site has not changed.',
+  'content-unchanged': 'Nothing changed, so no new version was saved.',
+  'content-published': 'Published. The public site can now use this version.',
+  'content-already-published': 'This version was already published.',
+  'content-unpublished': 'Unpublished. It is a draft again.',
+  'content-archived': 'Archived.',
+  'content-restored': 'Restored from the archive.',
+  'content-version-restored': 'Version restored as a new draft version.',
+  'content-moved': 'Order updated.',
+  'content-deleted': 'Deleted permanently.',
 };
 
 /** Success messages come from a fixed list, never from the query string itself. */
