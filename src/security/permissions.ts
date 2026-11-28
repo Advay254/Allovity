@@ -11,12 +11,22 @@ export const PERMISSIONS = [
   'audit.view',
   'settings.manage',
   'content.edit',
+  'content.publish',
+  'content.delete',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
 const GRANTS: Record<Role, readonly Permission[]> = {
   owner: PERMISSIONS,
-  admin: ['account.self', 'users.manage', 'audit.view', 'settings.manage', 'content.edit'],
+  admin: [
+    'account.self',
+    'users.manage',
+    'audit.view',
+    'settings.manage',
+    'content.edit',
+    'content.publish',
+    'content.delete',
+  ],
   editor: ['account.self', 'content.edit'],
 };
 

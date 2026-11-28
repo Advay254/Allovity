@@ -11,6 +11,7 @@ import { PostgresRateLimitStore } from './security/pg-rate-limit-store.js';
 import { createAdminServices } from './admin/services.js';
 import { bootstrapAdmin } from './admin/bootstrap.js';
 import { pruneSessions } from './admin/sessions.js';
+import { seedContent } from './content/seed.js';
 
 const CONNECT_ATTEMPTS = 5;
 
@@ -63,6 +64,8 @@ async function main(): Promise<void> {
   } else {
     logger.info('RUN_MIGRATIONS is off, skipping migrations');
   }
+
+  await seedContent(pool, logger);
 
   const adminStore = new PostgresRateLimitStore(pool, { maxRows: 50_000 }, (error) =>
     logger.error('Admin rate limit store error', { err: error }),

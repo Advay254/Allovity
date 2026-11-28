@@ -22,6 +22,15 @@ export type AuditAction =
   | 'user.deactivated'
   | 'user.reactivated'
   | 'user.password_reset'
+  | 'content.created'
+  | 'content.saved'
+  | 'content.published'
+  | 'content.unpublished'
+  | 'content.archived'
+  | 'content.restored'
+  | 'content.version_restored'
+  | 'content.reordered'
+  | 'content.deleted'
   | 'system.first_owner_created'
   | 'system.emergency_recovery';
 
@@ -45,6 +54,15 @@ export const AUDIT_ACTIONS: readonly AuditAction[] = [
   'user.deactivated',
   'user.reactivated',
   'user.password_reset',
+  'content.created',
+  'content.saved',
+  'content.published',
+  'content.unpublished',
+  'content.archived',
+  'content.restored',
+  'content.version_restored',
+  'content.reordered',
+  'content.deleted',
   'system.first_owner_created',
   'system.emergency_recovery',
 ];

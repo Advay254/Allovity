@@ -17,6 +17,8 @@ export interface PageMeta {
   noindex?: boolean;
   /** Logical asset name of a page script, for example "pages/home.js". */
   pageScript?: string;
+  /** A second page script, loaded after the first. */
+  extraScript?: string;
 }
 
 /** Template helpers and shared data available to every view. */

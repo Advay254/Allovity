@@ -114,7 +114,12 @@ export async function renderAdminShell(
   req: Request,
   res: Response,
   view: string,
-  options: { title: string; navId: string; data?: Record<string, unknown> },
+  options: {
+    title: string;
+    navId: string;
+    data?: Record<string, unknown>;
+    extraScript?: string;
+  },
 ): Promise<void> {
   const loaded = stateOf(res).loaded as LoadedSession;
   await renderPage(
@@ -126,6 +131,7 @@ export async function renderAdminShell(
       title: options.title,
       noindex: true,
       pageScript: 'admin/forms.js',
+      ...(options.extraScript ? { extraScript: options.extraScript } : {}),
     },
     {
       adminBase: res.locals.adminBase,
