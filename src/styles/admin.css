@@ -297,6 +297,62 @@
     @apply flex flex-wrap gap-2;
   }
 
+  /* Content editing: textarea, checkbox, markdown preview and rendered text. */
+  .field__input--area {
+    @apply min-h-[8rem] resize-y py-2;
+  }
+
+  .field__check {
+    @apply flex items-center gap-3;
+  }
+
+  .field__checkbox {
+    @apply h-5 w-5 shrink-0 accent-primary;
+  }
+
+  .content-preview {
+    @apply rounded-md border border-line bg-surface p-4;
+  }
+
+  .content-prose {
+    @apply break-words text-small text-fg;
+  }
+
+  .content-prose > * + * {
+    @apply mt-3;
+  }
+
+  .content-prose a {
+    @apply font-medium text-link underline underline-offset-4;
+  }
+
+  .content-prose ul {
+    @apply list-disc pl-5;
+  }
+
+  .content-prose ol {
+    @apply list-decimal pl-5;
+  }
+
+  .content-prose h1,
+  .content-prose h2,
+  .content-prose h3,
+  .content-prose h4 {
+    @apply font-display font-semibold;
+  }
+
+  .content-prose blockquote {
+    @apply border-l-2 border-line-strong pl-4 text-muted;
+  }
+
+  .content-prose code {
+    @apply font-mono text-caption;
+  }
+
+  .content-prose pre {
+    @apply overflow-x-auto rounded-md border border-line p-3;
+  }
+
   .filters {
     @apply flex flex-col gap-4 sm:flex-row sm:items-end;
   }

@@ -20,6 +20,8 @@ export interface AppConfig {
   dbStatementTimeoutMs: number;
   rateLimit: { max: number; windowMs: number; maxKeys: number };
   shutdownTimeoutMs: number;
+  /** Versions kept per content item. The current and published versions are always kept. */
+  contentMaxVersions: number;
   admin: AdminConfig;
 }
 
@@ -242,6 +244,15 @@ export function loadConfig(env: Env = process.env): LoadedConfig {
     warnings,
   );
 
+  const contentMaxVersions = readOptional(
+    env,
+    'CONTENT_MAX_VERSIONS',
+    int(5, 500),
+    50,
+    'must be 5 to 500',
+    warnings,
+  );
+
   const admin = loadAdminConfig(env, isProduction, warnings);
 
   if (isProduction && trustedProxyHops === 0) {
@@ -281,6 +292,7 @@ export function loadConfig(env: Env = process.env): LoadedConfig {
       dbStatementTimeoutMs,
       rateLimit: { max: rateMax, windowMs: rateWindowSeconds * 1000, maxKeys: rateMaxKeys },
       shutdownTimeoutMs,
+      contentMaxVersions,
       admin,
     },
     warnings,
