@@ -1,5 +1,20 @@
 # Version log
 
+## 1.2.0: Content engine
+
+- A generic content engine in `src/content/`: a definition file describes a content type (fields, title, address rules, who may edit, publish and delete), and the admin screens, validation, versions and read layer follow from it.
+- Two types ship, both seeded once and published from the existing copy: site settings (single item) and capabilities (hand-ordered list).
+- Drafts and published content are separate. Saving creates an immutable version; publishing points the public site at a version; the public site never reads drafts or archived items.
+- History per item with who, when, an optional note and the fields that changed; restoring an old version saves a new one. Versions are pruned to `CONTENT_MAX_VERSIONS` (default 50), never losing the current or published one.
+- Archive and restore, and permanent delete (archived items only, asks for the current password, Owner and Admin).
+- Safe markdown: no raw HTML, no images, only http, https, mailto and relative links. The only renderer is `renderMarkdown`.
+- Admin preview endpoint for markdown with its own rate limit.
+- A public read layer (`src/content/read.ts`) and a content revision number that rises whenever public output would change.
+- New permissions `content.publish` and `content.delete` (Owner and Admin). Editors can write drafts only.
+- Migration `0003_content_engine.sql` adds `content_items` and `content_versions` (versions cannot be updated).
+- New dependency: markdown-it 15.0.3. New setting: `CONTENT_MAX_VERSIONS`.
+- Public pages are unchanged. Wiring them to the read layer is the next step.
+
 ## 1.1.0: Admin sign-in and security
 
 - Admin accounts in the database with Argon2id passwords, three roles (owner, admin, editor) and a single permission list that denies by default.

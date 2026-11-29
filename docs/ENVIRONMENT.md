@@ -28,6 +28,7 @@ Every variable the app reads. Required values stop startup with a message that n
 | `RATE_LIMIT_MAX`            | Requests allowed per visitor in each window.                                                                                                                                     | `300`         | `300`        |
 | `RATE_LIMIT_WINDOW_SECONDS` | Length of the rate limit window.                                                                                                                                                 | `60`          | `60`         |
 | `RATE_LIMIT_MAX_KEYS`       | Cap on tracked visitors, which bounds memory.                                                                                                                                    | `10000`       | `10000`      |
+| `CONTENT_MAX_VERSIONS`      | Versions kept per content item, 5 to 500. The current and published versions are never pruned.                                                                                   | `50`          | `50`         |
 | `SHUTDOWN_TIMEOUT_MS`       | How long in-flight requests get to finish on shutdown.                                                                                                                           | `10000`       | `10000`      |
 
 ## Admin

@@ -12,6 +12,7 @@ src/
   http/              Middleware: request context, security headers, rate limit, rendering, errors
   routes/            Thin route modules: public, health, seo, and admin/ (one file per admin area)
   admin/             Admin services: sign-in, sessions, users, limits, audit, middleware
+  content/           Content engine: definitions, validation, markdown, store, read layer, seed
   services/          Business logic (health today; later features go here)
   db/                pool.ts (connection and TLS) and migrate.ts (runner)
   security/          Rate limit stores (memory and Postgres), crypto, passwords, TOTP, permissions
@@ -45,17 +46,18 @@ Dependencies point one way: routes call services, services call db, views receiv
 
 Runtime:
 
-| Package         | Why                                                               |
-| --------------- | ----------------------------------------------------------------- |
-| express         | HTTP server and routing (version 4 as specified)                  |
-| ejs             | Server-rendered views                                             |
-| pg              | PostgreSQL driver and connection pool                             |
-| zod             | Schema validation of environment variables                        |
-| helmet          | Security headers, including the content security policy           |
-| compression     | Response compression                                              |
-| @node-rs/argon2 | Argon2id password hashing (prebuilt binaries, no compiler needed) |
-| otpauth         | Time-based one-time codes (RFC 6238)                              |
-| qrcode          | Draws the authenticator QR code as inline SVG on the server       |
+| Package         | Why                                                                 |
+| --------------- | ------------------------------------------------------------------- |
+| express         | HTTP server and routing (version 4 as specified)                    |
+| ejs             | Server-rendered views                                               |
+| pg              | PostgreSQL driver and connection pool                               |
+| zod             | Schema validation of environment variables                          |
+| helmet          | Security headers, including the content security policy             |
+| compression     | Response compression                                                |
+| @node-rs/argon2 | Argon2id password hashing (prebuilt binaries, no compiler needed)   |
+| otpauth         | Time-based one-time codes (RFC 6238)                                |
+| qrcode          | Draws the authenticator QR code as inline SVG on the server         |
+| markdown-it     | Markdown rendering with raw HTML turned off (see `docs/CONTENT.md`) |
 
 Development and build:
 
@@ -77,6 +79,10 @@ Development and build:
 - `src/routes/admin/` holds the routes, one file per area. Every route sits behind the same chain: no-store headers, a general request limit, session loading, then `requireSignedIn` and `requirePermission` where needed.
 - `src/security/` holds the building blocks: key derivation and AES-GCM (`crypto.ts`), Argon2id and the password rules (`password.ts`), TOTP (`totp.ts`), roles and permissions (`permissions.ts`) and the shared Postgres rate limit store.
 - To add an admin section later: add one entry to `ADMIN_NAV`, add a route file that uses `requireSignedIn` and `requirePermission('<permission>')`, and add its permission to `permissions.ts`.
+
+## Content engine (1.2.0)
+
+See `docs/CONTENT.md` for how it works and how to add a content type. In short: `src/content/definitions/` describes types, `store.ts` is the only writer, `read.ts` is the only reader public code may use, and `src/routes/admin/content.ts` serves every type from one set of routes and views.
 
 ## Running the tests
 
