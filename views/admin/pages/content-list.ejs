@@ -1,0 +1,46 @@
+<div class="admin-head">
+  <h1 class="text-h2 font-semibold"><%= def.plural %></h1>
+  <% if (canCreate) { %><a class="btn btn-primary btn-sm" href="<%= adminBase %>/content/<%= def.id %>/new">New <%= def.singular.toLowerCase() %></a><% } %>
+</div>
+<% if (flash) { %><div class="mt-6"><%- include('../partials/alert', { kind: 'success', message: flash }) %></div><% } %>
+<form class="filters mt-6" method="get" action="<%= adminBase %>/content/<%= def.id %>">
+  <div class="field">
+    <label class="field__label" for="f-q">Search by title</label>
+    <input class="field__input" id="f-q" name="q" type="search" value="<%= q %>" maxlength="100" autocomplete="off">
+  </div>
+  <div class="field">
+    <label class="field__label" for="f-status">Status</label>
+    <select class="field__input" id="f-status" name="status">
+      <% statusOptions.forEach(function (o) { %><option value="<%= o.value %>"<%= o.value === status ? ' selected' : '' %>><%= o.label %></option><% }) %>
+    </select>
+  </div>
+  <button type="submit" class="btn btn-secondary">Filter</button>
+</form>
+<div class="table-wrap mt-6">
+  <table class="admin-table">
+    <thead><tr><th scope="col">Title</th><th scope="col">Status</th><th scope="col">Last updated (UTC)</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+      <% if (!rows.length) { %><tr><td colspan="4">Nothing matches.</td></tr><% } %>
+      <% rows.forEach(function (row) { %>
+      <tr>
+        <td data-label="Title"><strong><%= row.item.title || 'Untitled' %></strong><br><span class="text-caption text-muted"><%= row.item.slug %></span></td>
+        <td data-label="Status"><%- include('../partials/status-badge', { statusKey: row.statusKey, statusLabel: row.statusLabel }) %></td>
+        <td data-label="Last updated (UTC)" class="tabular-nums"><%= new Date(row.item.updatedAt).toISOString().replace('T', ' ').slice(0, 16) %></td>
+        <td data-label="Actions">
+          <div class="row-actions">
+            <a class="btn btn-secondary btn-sm" href="<%= adminBase %>/content/<%= def.id %>/<%= row.item.id %>">Edit</a>
+            <a class="btn btn-secondary btn-sm" href="<%= adminBase %>/content/<%= def.id %>/<%= row.item.id %>/history">History</a>
+            <% if (row.canUp) { %><form method="post" action="<%= adminBase %>/content/<%= def.id %>/<%= row.item.id %>/move/up" data-submit-once><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button type="submit" class="btn btn-secondary btn-sm" aria-label="Move <%= row.item.title %> up">Move up</button></form><% } %>
+            <% if (row.canDown) { %><form method="post" action="<%= adminBase %>/content/<%= def.id %>/<%= row.item.id %>/move/down" data-submit-once><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button type="submit" class="btn btn-secondary btn-sm" aria-label="Move <%= row.item.title %> down">Move down</button></form><% } %>
+          </div>
+        </td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<nav class="pager mt-6" aria-label="Pages">
+  <% if (newerHref !== null) { %><a class="btn btn-secondary btn-sm" href="<%= adminBase %>/content/<%= def.id %><%= newerHref %>">Newer</a><% } %>
+  <span class="text-caption text-muted">Page <span class="tabular-nums"><%= page %></span></span>
+  <% if (olderHref !== null) { %><a class="btn btn-secondary btn-sm" href="<%= adminBase %>/content/<%= def.id %><%= olderHref %>">Older</a><% } %>
+</nav>

@@ -1,0 +1,16 @@
+<%
+  var errorId = id + '-error';
+  var hintId = id + '-hint';
+  var invalid = !!error;
+  var describedBy = [];
+  if (typeof hint !== 'undefined' && hint) describedBy.push(hintId);
+  if (invalid) describedBy.push(errorId);
+%>
+<div class="field">
+  <div class="field__check">
+    <input class="field__checkbox" id="<%= id %>" name="<%= name %>" type="checkbox" value="on"<%= value ? ' checked' : '' %><% if (invalid) { %> aria-invalid="true"<% } %><% if (describedBy.length) { %> aria-describedby="<%= describedBy.join(' ') %>"<% } %>>
+    <label class="field__label" for="<%= id %>"><%= label %></label>
+  </div>
+  <% if (typeof hint !== 'undefined' && hint) { %><p class="field__hint" id="<%= hintId %>"><%= hint %></p><% } %>
+  <% if (invalid) { %><p class="field__error" id="<%= errorId %>"><%- icon('circle-alert', 'h-4 w-4') %><span><%= error %></span></p><% } %>
+</div>

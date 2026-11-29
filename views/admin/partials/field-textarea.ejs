@@ -1,0 +1,27 @@
+<%
+  var errorId = id + '-error';
+  var hintId = id + '-hint';
+  var invalid = !!error;
+  var describedBy = [];
+  if (typeof hint !== 'undefined' && hint) describedBy.push(hintId);
+  if (invalid) describedBy.push(errorId);
+  var isRequired = typeof required === 'undefined' ? true : required;
+  var isMarkdown = typeof markdown !== 'undefined' && markdown;
+%>
+<div class="field">
+  <label class="field__label" for="<%= id %>"><%= label %><% if (!isRequired) { %> <span class="text-muted font-normal">(optional)</span><% } %></label>
+  <% if (typeof hint !== 'undefined' && hint) { %><p class="field__hint" id="<%= hintId %>"><%= hint %></p><% } %>
+  <textarea class="field__input field__input--area<%= isMarkdown ? ' font-mono' : '' %>" id="<%= id %>" name="<%= name %>" rows="<%= isMarkdown ? 10 : 4 %>"
+    <% if (typeof maxlength !== 'undefined') { %>maxlength="<%= maxlength %>"<% } %>
+    <% if (isRequired) { %>required<% } %>
+    <% if (invalid) { %>aria-invalid="true"<% } %>
+    <% if (describedBy.length) { %>aria-describedby="<%= describedBy.join(' ') %>"<% } %>><%= typeof value === 'undefined' ? '' : value %></textarea>
+  <% if (isMarkdown) { %>
+  <div class="row-actions">
+    <button type="button" class="btn btn-secondary btn-sm" data-preview-toggle="<%= id %>" aria-expanded="false" hidden>Preview</button>
+  </div>
+  <div class="content-preview content-prose" data-preview-for="<%= id %>" aria-live="polite" hidden></div>
+  <% } %>
+  <% if (typeof maxlength !== 'undefined') { %><p class="field__hint" data-count-for="<%= id %>" data-max="<%= maxlength %>" hidden></p><% } %>
+  <% if (invalid) { %><p class="field__error" id="<%= errorId %>"><%- icon('circle-alert', 'h-4 w-4') %><span><%= error %></span></p><% } %>
+</div>

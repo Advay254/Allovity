@@ -1,0 +1,46 @@
+<div class="admin-head">
+  <h1 class="text-h2 font-semibold"><%= item ? (item.title || def.singular) : 'New ' + def.singular.toLowerCase() %></h1>
+  <% if (item) { %><%- include('../partials/status-badge', { statusKey: statusKey, statusLabel: statusLabel }) %><% } %>
+</div>
+<% if (item) { %>
+<p class="mt-2 text-small text-muted">Version <span class="tabular-nums"><%= item.currentVersion %></span><% if (item.publishedVersion && (statusKey === 'published' || statusKey === 'changed')) { %>, published version <span class="tabular-nums"><%= item.publishedVersion %></span><% } %>. Saving creates a draft version and never changes the public site.</p>
+<div class="row-actions mt-4">
+  <a class="btn btn-secondary btn-sm" href="<%= itemBase %>/history">History</a>
+  <% if (canPublish && !archived && (statusKey === 'draft' || statusKey === 'changed')) { %><a class="btn btn-primary btn-sm" href="<%= itemBase %>/publish">Publish</a><% } %>
+  <% if (canPublish && (statusKey === 'published' || statusKey === 'changed')) { %><a class="btn btn-secondary btn-sm" href="<%= itemBase %>/unpublish">Unpublish</a><% } %>
+  <% if (canArchive && !archived) { %><a class="btn btn-secondary btn-sm" href="<%= itemBase %>/archive">Archive</a><% } %>
+  <% if (canArchive && archived) { %><a class="btn btn-secondary btn-sm" href="<%= itemBase %>/unarchive">Restore from archive</a><% } %>
+  <% if (canDelete && archived) { %><a class="btn btn-danger btn-sm" href="<%= itemBase %>/delete">Delete permanently</a><% } %>
+</div>
+<% } %>
+<% if (flash) { %><div class="mt-6"><%- include('../partials/alert', { kind: 'success', message: flash }) %></div><% } %>
+<% if (conflict) { %><div class="mt-6"><%- include('../partials/alert', { kind: 'warning', title: 'Newer version saved', message: form.errors._form || 'Someone saved a newer version while you were editing.' }) %><p class="mt-3 text-small"><a class="link" href="<%= itemHref %>">Reload the latest version</a></p></div>
+<% } else if (form.errors._form) { %><div class="mt-6"><%- include('../partials/alert', { kind: 'danger', message: form.errors._form }) %></div><% } %>
+<% if (archived) { %><div class="mt-6"><%- include('../partials/alert', { kind: 'info', message: 'This item is archived and cannot be edited. Restore it from the archive to make changes.' }) %></div><% } %>
+<% if (statusKey === 'changed') { %><div class="mt-6"><%- include('../partials/alert', { kind: 'info', message: 'The current version differs from the published version. Publish to make the latest changes public.' }) %></div><% } %>
+<section class="admin-card mt-6" aria-labelledby="form-title">
+  <h2 id="form-title" class="text-h3 font-semibold"><%= item ? 'Edit content' : 'Content' %></h2>
+  <form class="form mt-6" method="post" action="<%= item ? itemBase : listHref %>" data-submit-once data-content-form data-preview-url="<%= previewUrl %>">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <% if (item) { %><input type="hidden" name="baseVersion" value="<%= baseVersion %>"><% } %>
+    <fieldset class="form min-w-0"<%= archived ? ' disabled' : '' %>>
+      <% fields.forEach(function (f) { %><%- include('../partials/content-field', { f: f, form: form, def: def, iconNames: iconNames }) %><% }) %>
+      <% if (showSlug) { %>
+        <% if (item && slugLocked) { %>
+        <div class="field">
+          <span class="field__label">Address segment</span>
+          <code><%= item.slug %></code>
+          <p class="field__hint">Locked once an item has been published, so public links keep working.</p>
+        </div>
+        <% } else { %>
+        <%- include('../partials/field-input', { id: 'slug', name: 'slug', label: 'Address segment', hint: 'Lowercase letters, digits and single hyphens. Leave empty to build it from the title. Locked after the first publish.', value: (typeof form.values.slug !== 'undefined' ? form.values.slug : (item ? item.slug : '')), error: form.errors.slug, required: false, maxlength: 80, spellcheck: 'false', extra: 'data-slug-field' }) %>
+        <% } %>
+      <% } %>
+      <%- include('../partials/field-input', { id: 'note', name: 'note', label: 'Change note', hint: 'A short reminder of what changed. It appears in the history.', value: form.values.note || '', error: form.errors.note, required: false, maxlength: 200 }) %>
+    </fieldset>
+    <div class="flex flex-wrap gap-3">
+      <% if (!archived) { %><button type="submit" class="btn btn-primary"><%= item ? 'Save draft' : 'Create draft' %></button><% } %>
+      <a class="btn btn-secondary" href="<%= item && !def.singleton ? listHref : (item ? adminBase + '/' : listHref) %>">Cancel</a>
+    </div>
+  </form>
+</section>

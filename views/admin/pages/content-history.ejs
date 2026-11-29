@@ -1,0 +1,30 @@
+<div class="admin-head">
+  <h1 class="text-h2 font-semibold">History</h1>
+  <a class="btn btn-secondary btn-sm" href="<%= backHref %>">Back to <%= def.singular.toLowerCase() %></a>
+</div>
+<p class="mt-2 text-small text-muted"><%= item.title || def.singular %>. Older versions are never changed. Restoring one saves a new version.</p>
+<div class="table-wrap mt-6">
+  <table class="admin-table">
+    <thead><tr><th scope="col">Version</th><th scope="col">Saved</th><th scope="col">Note and changes</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+      <% rows.forEach(function (row) { %>
+      <tr>
+        <td data-label="Version" class="tabular-nums"><%= row.version %><% if (row.isCurrent) { %> <span class="badge">Current</span><% } %><% if (row.isPublished) { %> <span class="badge border-success text-success">Published</span><% } %></td>
+        <td data-label="Saved"><%= row.who %><br><span class="text-caption text-muted tabular-nums"><%= new Date(row.createdAt).toISOString().replace('T', ' ').slice(0, 16) %> UTC</span></td>
+        <td data-label="Note and changes"><%= row.note || 'No note' %><br><span class="text-caption text-muted"><%= row.changed.length ? 'Changed: ' + row.changed.join(', ') : (row.version === 1 ? 'First version' : 'No field changes') %></span></td>
+        <td data-label="Actions">
+          <div class="row-actions">
+            <a class="btn btn-secondary btn-sm" href="<%= itemBase %>/versions/<%= row.version %>">View</a>
+            <% if (!archived && !row.isCurrent) { %><a class="btn btn-secondary btn-sm" href="<%= itemBase %>/versions/<%= row.version %>/restore">Restore</a><% } %>
+          </div>
+        </td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<nav class="pager mt-6" aria-label="Pages">
+  <% if (newerHref !== null) { %><a class="btn btn-secondary btn-sm" href="<%= newerHref %>">Newer</a><% } %>
+  <span class="text-caption text-muted">Page <span class="tabular-nums"><%= page %></span></span>
+  <% if (olderHref !== null) { %><a class="btn btn-secondary btn-sm" href="<%= olderHref %>">Older</a><% } %>
+</nav>

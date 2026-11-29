@@ -1,0 +1,28 @@
+<%
+  var fid = 'f-' + f.name;
+  var fval = typeof form.values[f.name] === 'undefined' ? '' : form.values[f.name];
+  var ferr = form.errors[f.name];
+  var req = !!f.required;
+  var kind = f.kind;
+%>
+<% if (kind === 'textarea') { %>
+<%- include('field-textarea', { id: fid, name: f.name, label: f.label, hint: f.help, value: fval, error: ferr, required: req, maxlength: f.maxlen }) %>
+<% } else if (kind === 'markdown') { %>
+<%- include('field-textarea', { id: fid, name: f.name, label: f.label, hint: f.help || 'Markdown. Raw HTML and images are not supported.', value: fval, error: ferr, required: req, maxlength: f.maxlen, markdown: true }) %>
+<% } else if (kind === 'select') { %>
+<%- include('field-select', { id: fid, name: f.name, label: f.label, hint: f.help, value: fval, error: ferr, required: req, options: f.options }) %>
+<% } else if (kind === 'icon') { %>
+<%- include('field-select', { id: fid, name: f.name, label: f.label, hint: f.help, value: fval, error: ferr, required: req, options: (f.options || iconNames.map(function (n) { return { value: n, label: n.replace(/-/g, ' ') }; })) }) %>
+<% } else if (kind === 'boolean') { %>
+<%- include('field-checkbox', { id: fid, name: f.name, label: f.label, hint: f.help, value: !!fval, error: ferr }) %>
+<% } else if (kind === 'number') { %>
+<%- include('field-input', { id: fid, name: f.name, label: f.label, hint: f.help, value: fval, error: ferr, required: req, type: 'number', inputmode: 'decimal', min: f.min, max: f.max, step: f.integer ? '1' : 'any' }) %>
+<% } else if (kind === 'date') { %>
+<%- include('field-input', { id: fid, name: f.name, label: f.label, hint: f.help || 'Year-month-day.', value: fval, error: ferr, required: req, type: 'date' }) %>
+<% } else if (kind === 'url') { %>
+<%- include('field-input', { id: fid, name: f.name, label: f.label, hint: f.help || 'A full address starting with https:// or http://.', value: fval, error: ferr, required: req, type: 'url', inputmode: 'url', maxlength: f.maxlen, spellcheck: 'false' }) %>
+<% } else if (kind === 'email') { %>
+<%- include('field-input', { id: fid, name: f.name, label: f.label, hint: f.help, value: fval, error: ferr, required: req, type: 'email', inputmode: 'email', maxlength: f.maxlen, spellcheck: 'false' }) %>
+<% } else { %>
+<%- include('field-input', { id: fid, name: f.name, label: f.label, hint: f.help, value: fval, error: ferr, required: req, maxlength: f.maxlen, extra: (f.name === def.titleField ? 'data-title-source' : '') }) %>
+<% } %>

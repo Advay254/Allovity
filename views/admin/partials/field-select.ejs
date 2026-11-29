@@ -1,0 +1,18 @@
+<%
+  var errorId = id + '-error';
+  var hintId = id + '-hint';
+  var invalid = !!error;
+  var describedBy = [];
+  if (typeof hint !== 'undefined' && hint) describedBy.push(hintId);
+  if (invalid) describedBy.push(errorId);
+  var isRequired = typeof required === 'undefined' ? true : required;
+%>
+<div class="field">
+  <label class="field__label" for="<%= id %>"><%= label %><% if (!isRequired) { %> <span class="text-muted font-normal">(optional)</span><% } %></label>
+  <% if (typeof hint !== 'undefined' && hint) { %><p class="field__hint" id="<%= hintId %>"><%= hint %></p><% } %>
+  <select class="field__input" id="<%= id %>" name="<%= name %>"<% if (isRequired) { %> required<% } %><% if (invalid) { %> aria-invalid="true"<% } %><% if (describedBy.length) { %> aria-describedby="<%= describedBy.join(' ') %>"<% } %>>
+    <% if (!isRequired || !value) { %><option value="">Choose one</option><% } %>
+    <% options.forEach(function (option) { %><option value="<%= option.value %>"<%= option.value === value ? ' selected' : '' %>><%= option.label %></option><% }) %>
+  </select>
+  <% if (invalid) { %><p class="field__error" id="<%= errorId %>"><%- icon('circle-alert', 'h-4 w-4') %><span><%= error %></span></p><% } %>
+</div>

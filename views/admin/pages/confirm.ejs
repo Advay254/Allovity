@@ -4,6 +4,7 @@
   <% if (form.errors.form) { %><div class="mt-4"><%- include('../partials/alert', { kind: 'danger', message: form.errors.form }) %></div><% } %>
   <form class="form mt-6" method="post" action="<%= spec.action %>" data-submit-once>
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <% if (spec.hidden) { Object.keys(spec.hidden).forEach(function (key) { %><input type="hidden" name="<%= key %>" value="<%= spec.hidden[key] %>"><% }) } %>
     <% if (spec.roleChoices) { %>
     <div class="field">
       <label class="field__label" for="role">New role</label>
