@@ -1,0 +1,19 @@
+<dialog class="picker" id="image-picker" aria-labelledby="picker-title" data-picker-url="<%= pickerUrl %>" data-upload-url="<%= uploadUrl %>" data-csrf="<%= csrfToken %>" data-max-mb="<%= maxFileMb %>" data-library-url="<%= libraryUrl %>">
+  <div class="picker__panel">
+    <div class="admin-head">
+      <h2 id="picker-title" class="text-h3 font-semibold">Choose an image</h2>
+      <button type="button" class="btn btn-secondary btn-sm" data-picker-close>Close</button>
+    </div>
+    <div class="field">
+      <label class="field__label" for="picker-search">Search by title</label>
+      <input class="field__input" id="picker-search" type="search" maxlength="100" autocomplete="off">
+    </div>
+    <div class="field">
+      <label class="field__label" for="picker-upload">Upload a new image</label>
+      <input class="field__input" id="picker-upload" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple>
+    </div>
+    <p class="text-small text-muted" role="status" aria-live="polite" data-picker-status></p>
+    <div class="image-grid" data-picker-grid></div>
+    <div class="row-actions"><button type="button" class="btn btn-secondary btn-sm" data-picker-more hidden>Load more</button></div>
+  </div>
+</dialog>

@@ -1,0 +1,26 @@
+<%
+  var errorId = id + '-error';
+  var hintId = id + '-hint';
+  var invalid = !!error;
+  var has = !!(typeof info !== 'undefined' && info && !info.missing);
+%>
+<div class="field" data-image-field>
+  <span class="field__label" id="<%= id %>-label"><%= label %><% if (!required) { %> <span class="text-muted font-normal">(optional)</span><% } %></span>
+  <% if (typeof hint !== 'undefined' && hint) { %><p class="field__hint" id="<%= hintId %>"><%= hint %></p><% } %>
+  <input type="hidden" id="<%= id %>" name="<%= name %>" value="<%= value %>" data-image-input>
+  <div class="image-field__preview" data-image-preview>
+    <% if (has) { %>
+      <img class="image-field__thumb" src="<%= info.url %>" alt="" width="80" height="80">
+      <p class="text-small"><%= info.title %><% if (info.decorative) { %><br><span class="text-caption text-muted">Marked as decorative</span><% } else { %><br><span class="text-caption text-muted">Alt text: <%= info.alt %></span><% } %></p>
+    <% } else if (value) { %>
+      <p class="text-small text-muted">The selected image is no longer in the library. Choose another or remove it.</p>
+    <% } else { %>
+      <p class="text-small text-muted">No image selected.</p>
+    <% } %>
+  </div>
+  <div class="row-actions">
+    <button type="button" class="btn btn-secondary btn-sm" data-image-choose aria-describedby="<%= id %>-label" hidden>Choose image</button>
+    <button type="button" class="btn btn-secondary btn-sm" data-image-remove hidden>Remove image</button>
+  </div>
+  <% if (invalid) { %><p class="field__error" id="<%= errorId %>"><%- icon('circle-alert', 'h-4 w-4') %><span><%= error %></span></p><% } %>
+</div>
