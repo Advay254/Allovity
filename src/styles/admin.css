@@ -7,6 +7,11 @@
 @tailwind utilities;
 
 @layer components {
+  /* The hidden attribute must win over component display rules such as .btn. */
+  [hidden] {
+    display: none !important;
+  }
+
   .admin-shell {
     @apply flex min-h-screen flex-col bg-bg;
   }
@@ -351,6 +356,80 @@
 
   .content-prose pre {
     @apply overflow-x-auto rounded-md border border-line p-3;
+  }
+
+  /* Media library: grid of images, upload area, image picker. */
+  .image-grid {
+    @apply grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4;
+  }
+
+  .image-card {
+    @apply flex min-w-0 flex-col gap-2 rounded-md border border-line bg-surface p-2 text-left text-small text-fg;
+  }
+
+  a.image-card:hover,
+  button.image-card:hover {
+    @apply border-line-strong;
+  }
+
+  .image-card__thumb {
+    @apply aspect-square w-full rounded-sm border border-line bg-bg object-cover;
+  }
+
+  .image-card__title {
+    @apply break-words font-medium;
+  }
+
+  .image-card__meta {
+    @apply text-caption text-muted;
+  }
+
+  .dropzone {
+    @apply flex flex-col items-start gap-3 rounded-lg border border-dashed border-line-strong p-5;
+  }
+
+  .dropzone[data-over='true'] {
+    @apply border-link bg-surface;
+  }
+
+  .upload-list {
+    @apply flex flex-col gap-2 text-small;
+  }
+
+  .upload-item {
+    @apply flex flex-col gap-1 rounded-md border border-line p-3;
+  }
+
+  .upload-item[data-state='failed'] {
+    @apply border-danger/50;
+  }
+
+  .upload-item progress {
+    @apply h-2 w-full;
+  }
+
+  .image-field__preview {
+    @apply flex items-center gap-3;
+  }
+
+  .image-field__thumb {
+    @apply h-20 w-20 shrink-0 rounded-md border border-line object-cover;
+  }
+
+  .detail-preview {
+    @apply max-h-[28rem] w-auto max-w-full rounded-md border border-line bg-bg object-contain;
+  }
+
+  .picker {
+    @apply max-h-[90vh] w-[min(56rem,94vw)] max-w-none overflow-y-auto rounded-lg border border-line bg-surface p-0 text-fg shadow-elev-2;
+  }
+
+  .picker::backdrop {
+    @apply bg-black/60;
+  }
+
+  .picker__panel {
+    @apply flex flex-col gap-5 p-5 xs:p-6;
   }
 
   .filters {
