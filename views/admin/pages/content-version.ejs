@@ -11,6 +11,7 @@
     <div>
       <dt class="field__label"><%= f.label %></dt>
       <% if (f.hidden) { %><dd class="mt-1 text-small text-muted">Hidden</dd>
+      <% } else if (f.image) { %><dd class="mt-1 text-small"><% if (f.image.missing) { %><span class="text-muted">Image removed</span><% } else { %><img class="image-field__thumb" src="<%= f.image.url %>" alt="" width="80" height="80"><br><%= f.image.title %><% } %></dd>
       <% } else if (f.html) { %><dd class="content-prose mt-1"><%- f.html %></dd>
       <% } else { %><dd class="mt-1 whitespace-pre-wrap break-words text-small"><%= f.text || 'Empty' %></dd><% } %>
     </div>

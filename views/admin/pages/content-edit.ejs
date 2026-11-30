@@ -24,7 +24,7 @@
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <% if (item) { %><input type="hidden" name="baseVersion" value="<%= baseVersion %>"><% } %>
     <fieldset class="form min-w-0"<%= archived ? ' disabled' : '' %>>
-      <% fields.forEach(function (f) { %><%- include('../partials/content-field', { f: f, form: form, def: def, iconNames: iconNames }) %><% }) %>
+      <% fields.forEach(function (f) { %><%- include('../partials/content-field', { f: f, form: form, def: def, iconNames: iconNames, imageInfo: imageInfo }) %><% }) %>
       <% if (showSlug) { %>
         <% if (item && slugLocked) { %>
         <div class="field">
@@ -44,3 +44,4 @@
     </div>
   </form>
 </section>
+<% if (hasImageField) { %><%- include('../partials/image-picker', { pickerUrl: pickerUrl, uploadUrl: uploadUrl, libraryUrl: libraryUrl, maxFileMb: maxFileMb }) %><% } %>

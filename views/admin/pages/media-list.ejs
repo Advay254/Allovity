@@ -1,0 +1,53 @@
+<div class="admin-head">
+  <h1 class="text-h2 font-semibold">Media</h1>
+</div>
+<p class="mt-2 text-small text-muted"><span class="tabular-nums"><%= files %></span> images, <span class="tabular-nums"><%= usedMb %></span> MB of <span class="tabular-nums"><%= totalMb %></span> MB used.</p>
+<% if (flash) { %><div class="mt-6"><%- include('../partials/alert', { kind: 'success', message: flash }) %></div><% } %>
+<% if (!storageConfigured) { %>
+<div class="mt-6"><%- include('../partials/alert', { kind: 'warning', title: 'Storage is not set up', message: canManageStorage ? 'Add your bucket details before uploading images.' : 'Ask an owner to set up media storage before uploading images.' }) %><% if (canManageStorage) { %><p class="mt-3 text-small"><a class="link" href="<%= settingsHref %>">Set up media storage</a></p><% } %></div>
+<% } else if (!storageOn) { %>
+<div class="mt-6"><%- include('../partials/alert', { kind: 'info', title: 'Uploads are off', message: 'Media storage is turned off, so new images cannot be uploaded.' }) %></div>
+<% } %>
+<% if (storageReady) { %>
+<section class="dropzone mt-6" aria-labelledby="upload-title" data-dropzone data-upload-url="<%= uploadUrl %>" data-csrf="<%= csrfToken %>" data-max-mb="<%= maxFileMb %>">
+  <h2 id="upload-title" class="text-h3 font-semibold">Upload images</h2>
+  <p class="text-small text-muted">JPEG, PNG, WebP or AVIF, up to <span class="tabular-nums"><%= maxFileMb %></span> MB each. Drop files here or choose them.</p>
+  <div class="field">
+    <label class="field__label" for="library-upload">Choose images</label>
+    <input class="field__input" id="library-upload" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple>
+  </div>
+  <noscript><p class="text-small text-muted">Uploading needs JavaScript.</p></noscript>
+  <ul class="upload-list" data-upload-list aria-live="polite"></ul>
+  <div class="row-actions"><a class="btn btn-secondary btn-sm" href="<%= adminBase %>/media" data-upload-done hidden>Show the new images</a></div>
+</section>
+<% } %>
+<form class="filters mt-6" method="get" action="<%= adminBase %>/media">
+  <div class="field">
+    <label class="field__label" for="m-q">Search by title</label>
+    <input class="field__input" id="m-q" name="q" type="search" value="<%= q %>" maxlength="100" autocomplete="off">
+  </div>
+  <div class="field">
+    <label class="field__label" for="m-filter">Show</label>
+    <select class="field__input" id="m-filter" name="filter">
+      <option value=""<%= filter === '' ? ' selected' : '' %>>All images</option>
+      <option value="unused"<%= filter === 'unused' ? ' selected' : '' %>>Not used anywhere</option>
+      <option value="noalt"<%= filter === 'noalt' ? ' selected' : '' %>>Missing alt text</option>
+    </select>
+  </div>
+  <button type="submit" class="btn btn-secondary">Filter</button>
+</form>
+<% if (!items.length) { %><p class="mt-6 text-small text-muted">No images match.</p><% } %>
+<div class="image-grid mt-6">
+  <% items.forEach(function (item) { %>
+  <a class="image-card" href="<%= adminBase %>/media/<%= item.id %>">
+    <img class="image-card__thumb" src="<%= item.thumb %>" alt="" width="<%= item.width %>" height="<%= item.height %>" loading="lazy" decoding="async">
+    <span class="image-card__title"><%= item.title %></span>
+    <span class="image-card__meta"><span class="tabular-nums"><%= item.width %> x <%= item.height %></span><% if (item.needsAlt) { %> | Needs alt text<% } %><% if (item.usedBy) { %> | Used by <span class="tabular-nums"><%= item.usedBy %></span><% } %></span>
+  </a>
+  <% }) %>
+</div>
+<nav class="pager mt-6" aria-label="Pages">
+  <% if (newerHref !== null) { %><a class="btn btn-secondary btn-sm" href="<%= adminBase %>/media<%= newerHref %>">Newer</a><% } %>
+  <span class="text-caption text-muted">Page <span class="tabular-nums"><%= page %></span></span>
+  <% if (olderHref !== null) { %><a class="btn btn-secondary btn-sm" href="<%= adminBase %>/media<%= olderHref %>">Older</a><% } %>
+</nav>

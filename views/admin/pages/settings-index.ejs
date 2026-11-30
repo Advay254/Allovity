@@ -1,0 +1,11 @@
+<div class="admin-head">
+  <h1 class="text-h2 font-semibold">Settings</h1>
+</div>
+<ul class="mt-6 flex max-w-[44rem] flex-col gap-4">
+  <% sections.forEach(function (section) { %>
+  <li class="admin-card">
+    <h2 class="text-h3 font-semibold"><a class="link" href="<%= section.href %>"><%= section.title %></a></h2>
+    <p class="mt-2 text-small text-muted"><%= section.text %></p>
+  </li>
+  <% }) %>
+</ul>

@@ -1,0 +1,46 @@
+<div class="admin-head">
+  <h1 class="text-h2 font-semibold">Media storage</h1>
+  <a class="btn btn-secondary btn-sm" href="<%= base %>/settings">All settings</a>
+</div>
+<p class="mt-2 max-w-[44rem] text-small text-muted">Images are kept in a bucket you own, on any S3-compatible service. Nothing is stored in this site's database except where each image is.</p>
+<% if (flash) { %><div class="mt-6"><%- include('../partials/alert', { kind: 'success', message: flash }) %></div><% } %>
+<% if (test) { %><div class="mt-6"><%- include('../partials/alert', { kind: test.ok ? 'success' : 'danger', title: test.ok ? 'Connection works' : 'Connection failed', message: test.message }) %></div><% } %>
+<section class="admin-card mt-6" aria-labelledby="status-title">
+  <h2 id="status-title" class="text-h3 font-semibold">Status</h2>
+  <dl class="admin-kv">
+    <dt>Uploads</dt><dd><%= view.enabled ? 'On' : 'Off' %></dd>
+    <dt>Keys</dt><dd><%= configured ? 'Saved' : 'Not saved' %></dd>
+    <dt>Images</dt><dd class="tabular-nums"><%= files %></dd>
+    <dt>Space used</dt><dd class="tabular-nums"><%= usedMb %> MB of <%= view.totalMb %> MB</dd>
+  </dl>
+</section>
+<section class="admin-card mt-6" aria-labelledby="form-title">
+  <h2 id="form-title" class="text-h3 font-semibold">Bucket and limits</h2>
+  <% if (locked) { %><div class="mt-4"><%- include('../partials/alert', { kind: 'info', message: 'The endpoint, region and bucket are locked while images are stored (' + lockedCount + '). Delete the images first to change them.' }) %></div><% } %>
+  <form class="form mt-6" method="post" action="<%= base %>/settings/media-storage" data-submit-once>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <%- include('../partials/field-switch', { id: 'enabled', name: 'enabled', label: 'Allow uploads', hint: 'When off, nobody can upload. Images already stored keep working.', value: values.enabled, error: form.errors.enabled }) %>
+    <% if (locked) { %>
+      <div class="field"><span class="field__label">Endpoint</span><code><%= view.endpoint %></code></div>
+      <div class="field"><span class="field__label">Bucket</span><code><%= view.bucket %></code></div>
+      <div class="field"><span class="field__label">Region</span><code><%= view.region %></code></div>
+    <% } else { %>
+      <%- include('../partials/field-input', { id: 'endpoint', name: 'endpoint', label: 'Endpoint', hint: allowPrivate ? 'The host of your storage service, for example s3.us-east-1.amazonaws.com. A leading http:// is allowed because private endpoints are on.' : 'The host of your storage service, for example s3.us-east-1.amazonaws.com. No https:// and no path.', value: values.endpoint, error: form.errors.endpoint, required: false, maxlength: 300, spellcheck: 'false' }) %>
+      <%- include('../partials/field-input', { id: 'bucket', name: 'bucket', label: 'Bucket', value: values.bucket, error: form.errors.bucket, required: false, maxlength: 100, spellcheck: 'false' }) %>
+      <%- include('../partials/field-input', { id: 'region', name: 'region', label: 'Region', hint: 'Use auto for Cloudflare R2, or the region your provider shows.', value: values.region, error: form.errors.region, required: false, maxlength: 60, spellcheck: 'false' }) %>
+    <% } %>
+    <%- include('../partials/field-input', { id: 'accessKeyId', name: 'accessKeyId', label: 'Access key ID', value: values.accessKeyId, error: form.errors.accessKeyId, required: false, maxlength: 200, spellcheck: 'false' }) %>
+    <%- include('../partials/field-input', { id: 'secretKey', name: 'secretKey', label: 'Secret access key', hint: view.hasSecret ? 'Saved. Leave blank to keep it.' : 'Paste the secret key from your provider. It is stored encrypted and never shown again.', value: '', type: 'password', autocomplete: 'new-password', error: form.errors.secretKey, required: false, maxlength: 300, spellcheck: 'false' }) %>
+    <%- include('../partials/field-input', { id: 'publicUrl', name: 'publicUrl', label: 'Public address', hint: 'Optional. If your bucket serves images publicly at its own address, enter it and visitors load images from there. Otherwise this site serves them.', value: values.publicUrl, error: form.errors.publicUrl, required: false, maxlength: 300, spellcheck: 'false' }) %>
+    <%- include('../partials/field-switch', { id: 'pathStyle', name: 'pathStyle', label: 'Use path-style addresses', hint: 'Needed by some self-hosted services such as MinIO.', value: values.pathStyle, error: form.errors.pathStyle }) %>
+    <%- include('../partials/field-input', { id: 'maxFileMb', name: 'maxFileMb', label: 'Largest upload (MB)', hint: 'Up to ' + hardMaxMb + ' MB.', value: values.maxFileMb, error: form.errors.maxFileMb, type: 'number', inputmode: 'numeric', min: 1, max: hardMaxMb, step: '1' }) %>
+    <%- include('../partials/field-input', { id: 'totalMb', name: 'totalMb', label: 'Total space limit (MB)', hint: 'New uploads are refused once the library reaches this.', value: values.totalMb, error: form.errors.totalMb, type: 'number', inputmode: 'numeric', min: 10, max: 100000, step: '1' }) %>
+    <%- include('../partials/reauth', { needsPassword: needsPassword, form: form }) %>
+    <div class="flex flex-wrap gap-3">
+      <button type="submit" class="btn btn-primary">Save settings</button>
+      <button type="submit" class="btn btn-secondary" formaction="<%= base %>/settings/media-storage/test" formnovalidate>Test saved settings</button>
+      <a class="btn btn-secondary" href="<%= base %>/settings">Cancel</a>
+    </div>
+  </form>
+  <% if (view.hasSecret || view.accessKeyId) { %><p class="mt-6 text-small"><a class="link" href="<%= base %>/settings/media-storage/remove">Remove saved keys</a></p><% } %>
+</section>
