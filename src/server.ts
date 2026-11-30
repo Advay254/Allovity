@@ -12,6 +12,7 @@ import { createAdminServices } from './admin/services.js';
 import { bootstrapAdmin } from './admin/bootstrap.js';
 import { pruneSessions } from './admin/sessions.js';
 import { seedContent } from './content/seed.js';
+import { sweepMedia } from './media/services.js';
 
 const CONNECT_ATTEMPTS = 5;
 
@@ -72,6 +73,7 @@ async function main(): Promise<void> {
   );
   const adminServices = createAdminServices({ config, logger, pool, store: adminStore });
   let sessionTimer: NodeJS.Timeout | undefined;
+  let mediaTimer: NodeJS.Timeout | undefined;
   if (!adminServices) {
     // Loud, but not fatal: the public site keeps working and admin answers 503.
     logger.error(
@@ -89,6 +91,14 @@ async function main(): Promise<void> {
       );
     }, 3_600_000);
     sessionTimer.unref();
+    await adminServices.media.settings.refresh();
+    // Finish uploads and deletions that a crash left half done. Bounded work, safe on many instances.
+    mediaTimer = setInterval(() => {
+      sweepMedia(adminServices.media).catch((error: unknown) =>
+        logger.error('Media sweep failed', { err: error }),
+      );
+    }, 600_000);
+    mediaTimer.unref();
   }
 
   const app = createApp({ config, logger, pool, rateLimitStore: store, adminServices });
@@ -114,6 +124,8 @@ async function main(): Promise<void> {
       store.close();
       adminStore.close();
       if (sessionTimer) clearInterval(sessionTimer);
+      if (mediaTimer) clearInterval(mediaTimer);
+      adminServices?.media.close();
       pool
         .end()
         .catch((error: unknown) => logger.error('Pool close failed', { err: error }))

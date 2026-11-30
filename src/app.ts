@@ -11,6 +11,7 @@ import { securityHeaders } from './http/security.js';
 import { loadAssetResolver, type AssetResolver } from './lib/assets.js';
 import type { Logger } from './lib/logger.js';
 import { ROOT_FILES_DIR, STATIC_DIR, VIEWS_DIR } from './lib/paths.js';
+import { mediaRouter } from './media/serve.js';
 import { adminRouter } from './routes/admin/index.js';
 import { createAdminServices, type AdminServices } from './admin/services.js';
 import { PostgresRateLimitStore } from './security/pg-rate-limit-store.js';
@@ -46,6 +47,20 @@ export function createApp(deps: AppDependencies): Express {
   const store =
     deps.rateLimitStore ?? new MemoryRateLimitStore({ maxKeys: config.rateLimit.maxKeys });
 
+  const adminServices =
+    deps.adminServices !== undefined
+      ? deps.adminServices
+      : createAdminServices({
+          config,
+          logger,
+          pool,
+          store:
+            deps.adminRateLimitStore ??
+            new PostgresRateLimitStore(pool, { maxRows: 50_000 }, (error) =>
+              logger.error('Admin rate limit store error', { err: error }),
+            ),
+        });
+
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', config.trustedProxyHops);
@@ -56,7 +71,7 @@ export function createApp(deps: AppDependencies): Express {
   app.set('view cache', config.isProduction);
 
   app.use(requestContext(logger, config.adminPathSlug));
-  app.use(securityHeaders(config));
+  app.use(securityHeaders(config, () => adminServices?.media.settings.publicOrigin() ?? null));
   app.use(compression({ threshold: 1024 }));
   app.use(templateLocals(config, asset));
 
@@ -86,6 +101,7 @@ export function createApp(deps: AppDependencies): Express {
       dotfiles: 'ignore',
     }),
   );
+  if (adminServices) app.use(mediaRouter(adminServices.media, logger));
   app.get('/favicon.ico', (req, res, next) => {
     res.setHeader('Cache-Control', 'public, max-age=86400');
     res.sendFile('favicon.ico', { root: ROOT_FILES_DIR, dotfiles: 'deny' }, (error) => {
@@ -96,19 +112,6 @@ export function createApp(deps: AppDependencies): Express {
   app.use(readinessRouter(health));
   app.use(seoRouter(config));
   app.use(publicRouter());
-  const adminServices =
-    deps.adminServices !== undefined
-      ? deps.adminServices
-      : createAdminServices({
-          config,
-          logger,
-          pool,
-          store:
-            deps.adminRateLimitStore ??
-            new PostgresRateLimitStore(pool, { maxRows: 50_000 }, (error) =>
-              logger.error('Admin rate limit store error', { err: error }),
-            ),
-        });
   app.use(`/${config.adminPathSlug}`, adminRouter(adminServices, config));
 
   app.use(notFoundHandler);
