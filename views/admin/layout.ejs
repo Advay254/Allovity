@@ -53,6 +53,6 @@
   </div>
   <script src="<%= asset('admin/shell.js') %>" defer></script>
   <% if (meta.pageScript) { %><script src="<%= asset(meta.pageScript) %>" defer></script><% } %>
-  <% if (meta.extraScript) { %><script src="<%= asset(meta.extraScript) %>" defer></script><% } %>
+  <% [].concat(meta.extraScript || []).forEach(function (src) { %><script src="<%= asset(src) %>" defer></script><% }) %>
 </body>
 </html>
