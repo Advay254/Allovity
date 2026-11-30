@@ -13,6 +13,9 @@ export const PERMISSIONS = [
   'content.edit',
   'content.publish',
   'content.delete',
+  'media.upload',
+  'media.delete',
+  'storage.manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -26,8 +29,10 @@ const GRANTS: Record<Role, readonly Permission[]> = {
     'content.edit',
     'content.publish',
     'content.delete',
+    'media.upload',
+    'media.delete',
   ],
-  editor: ['account.self', 'content.edit'],
+  editor: ['account.self', 'content.edit', 'media.upload'],
 };
 
 const RANK: Record<Role, number> = { owner: 3, admin: 2, editor: 1 };
