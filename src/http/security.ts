@@ -18,12 +18,16 @@ const PERMISSIONS_POLICY = [
  * proxy or platform setting. The policy allows only the site's own resources and
  * has no inline allowances: scripts and styles must come from files.
  */
-export function securityHeaders(config: Pick<AppConfig, 'isProduction'>): RequestHandler[] {
-  const csp: Record<string, string[]> = {
+export function securityHeaders(
+  config: Pick<AppConfig, 'isProduction'>,
+  /** The origin of the media public address, when one is set. The only addition to img-src. */
+  imageOrigin: () => string | null = () => null,
+): RequestHandler[] {
+  const csp: Record<string, Array<string | ((req: unknown, res: unknown) => string)>> = {
     'default-src': ["'self'"],
     'script-src': ["'self'"],
     'style-src': ["'self'"],
-    'img-src': ["'self'"],
+    'img-src': ["'self'", () => imageOrigin() ?? "'self'"],
     'font-src': ["'self'"],
     'connect-src': ["'self'"],
     'manifest-src': ["'self'"],
