@@ -31,6 +31,13 @@ export type AuditAction =
   | 'content.version_restored'
   | 'content.reordered'
   | 'content.deleted'
+  | 'media.uploaded'
+  | 'media.updated'
+  | 'media.deleted'
+  | 'media.upload_rejected'
+  | 'storage.settings_updated'
+  | 'storage.connection_tested'
+  | 'storage.credentials_removed'
   | 'system.first_owner_created'
   | 'system.emergency_recovery';
 
@@ -63,6 +70,13 @@ export const AUDIT_ACTIONS: readonly AuditAction[] = [
   'content.version_restored',
   'content.reordered',
   'content.deleted',
+  'media.uploaded',
+  'media.updated',
+  'media.deleted',
+  'media.upload_rejected',
+  'storage.settings_updated',
+  'storage.connection_tested',
+  'storage.credentials_removed',
   'system.first_owner_created',
   'system.emergency_recovery',
 ];

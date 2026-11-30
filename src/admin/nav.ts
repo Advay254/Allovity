@@ -28,7 +28,15 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
   { id: 'dashboard', label: 'Dashboard', path: '/', icon: 'house', permission: 'account.self' },
   { id: 'account', label: 'Account', path: '/account', icon: 'user', permission: 'account.self' },
   ...CONTENT_NAV,
+  { id: 'media', label: 'Media', path: '/media', icon: 'image', permission: 'media.upload' },
   { id: 'users', label: 'Users', path: '/users', icon: 'users', permission: 'users.manage' },
+  {
+    id: 'settings',
+    label: 'Settings',
+    path: '/settings',
+    icon: 'settings',
+    permission: 'storage.manage',
+  },
   {
     id: 'audit',
     label: 'Audit log',

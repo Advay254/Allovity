@@ -118,7 +118,7 @@ export async function renderAdminShell(
     title: string;
     navId: string;
     data?: Record<string, unknown>;
-    extraScript?: string;
+    extraScript?: string | string[];
   },
 ): Promise<void> {
   const loaded = stateOf(res).loaded as LoadedSession;
