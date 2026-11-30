@@ -28,6 +28,10 @@ const ICONS = [
   'circle-check',
   'triangle-alert',
   'info',
+  'image',
+  'settings',
+  'upload',
+  'trash-2',
 ];
 
 const require = createRequire(import.meta.url);
