@@ -22,7 +22,21 @@ export interface AppConfig {
   shutdownTimeoutMs: number;
   /** Versions kept per content item. The current and published versions are always kept. */
   contentMaxVersions: number;
+  media: MediaConfig;
   admin: AdminConfig;
+}
+
+export interface MediaConfig {
+  /** Hard ceiling for the upload size the owner can set, in MB. */
+  hardMaxMb: number;
+  maxPixels: number;
+  /** Images processed at the same time. */
+  concurrency: number;
+  uploadsPerHour: number;
+  /** In-memory cache of served images in MB. 0 turns it off. */
+  cacheMb: number;
+  /** Allows plain http and private network endpoints. Off unless the owner chooses it. */
+  allowPrivateEndpoints: boolean;
 }
 
 export interface AdminConfig {
@@ -253,6 +267,8 @@ export function loadConfig(env: Env = process.env): LoadedConfig {
     warnings,
   );
 
+  const media = loadMediaConfig(env, warnings);
+
   const admin = loadAdminConfig(env, isProduction, warnings);
 
   if (isProduction && trustedProxyHops === 0) {
@@ -293,9 +309,55 @@ export function loadConfig(env: Env = process.env): LoadedConfig {
       rateLimit: { max: rateMax, windowMs: rateWindowSeconds * 1000, maxKeys: rateMaxKeys },
       shutdownTimeoutMs,
       contentMaxVersions,
+      media,
       admin,
     },
     warnings,
+  };
+}
+
+function loadMediaConfig(env: Env, warnings: string[]): MediaConfig {
+  const allowPrivateEndpoints = readOptional(
+    env,
+    'MEDIA_ALLOW_PRIVATE_ENDPOINTS',
+    booleanSchema,
+    false,
+    'must be true or false',
+    warnings,
+  );
+  if (allowPrivateEndpoints) {
+    warnings.push(
+      'MEDIA_ALLOW_PRIVATE_ENDPOINTS is true. The media storage endpoint may use plain http and private network addresses. Turn it off unless you run a gateway on a private network.',
+    );
+  }
+  return {
+    hardMaxMb: readOptional(
+      env,
+      'MEDIA_MAX_UPLOAD_MB',
+      int(1, 100),
+      25,
+      'must be 1 to 100',
+      warnings,
+    ),
+    maxPixels: readOptional(
+      env,
+      'MEDIA_MAX_PIXELS',
+      int(1_000_000, 268_000_000),
+      40_000_000,
+      'must be 1000000 to 268000000',
+      warnings,
+    ),
+    concurrency: readOptional(env, 'MEDIA_CONCURRENCY', int(1, 4), 1, 'must be 1 to 4', warnings),
+    uploadsPerHour: readOptional(
+      env,
+      'MEDIA_UPLOADS_PER_HOUR',
+      int(1, 10_000),
+      30,
+      'must be 1 to 10000',
+      warnings,
+    ),
+    cacheMb: readOptional(env, 'MEDIA_CACHE_MB', int(0, 1024), 32, 'must be 0 to 1024', warnings),
+    allowPrivateEndpoints,
   };
 }
 
