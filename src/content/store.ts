@@ -1,6 +1,7 @@
 import type pg from 'pg';
 import { writeAudit, type AuditAction } from '../admin/audit.js';
 import { checkSlug } from './slug.js';
+import { checkImages, syncReferences } from './images.js';
 import type { ContentDefinition, DisplayStatus, FieldValues, ItemStatus } from './types.js';
 import { changedFields, defaultSlug, NOTE_MAX, titleOf, validateValues } from './validate.js';
 
@@ -137,7 +138,7 @@ async function run<T>(
   }
 }
 
-async function bumpRevision(client: pg.PoolClient): Promise<void> {
+export async function bumpRevision(client: pg.PoolClient): Promise<void> {
   await client.query(
     `INSERT INTO site_settings (key, value) VALUES ($1, '{"n": 1}'::jsonb)
      ON CONFLICT (key) DO UPDATE
@@ -368,6 +369,10 @@ export async function createItem(
       ]);
       if (existing.rows.length > 0) throw new Abort(fail('refused', 'This item already exists.'));
     }
+    const imageErrors = await checkImages(client, def, checked.values);
+    if (Object.keys(imageErrors).length > 0) {
+      throw new Abort(fail('invalid', 'Fix the highlighted fields.', imageErrors));
+    }
     await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`content-order:${def.id}`]);
     const sort =
       options.sortOrder ??
@@ -408,6 +413,7 @@ export async function createItem(
        VALUES ($1, 1, $2::jsonb, $3, $4, $5)`,
       [row.id, JSON.stringify(checked.values), title, note, ctx.actor],
     );
+    await syncReferences(client, def, row.id);
     await audit(client, ctx, 'content.created', row, 1);
     if (options.published) {
       await audit(client, ctx, 'content.published', row, 1);
@@ -491,6 +497,7 @@ export async function saveDraft(
     } else if (input.slug.trim() !== '' && input.slug.trim() !== item.slug) {
       errors.slug = 'The address is locked once an item has been published.';
     }
+    Object.assign(errors, await checkImages(client, def, checked.values));
     if (Object.keys(errors).length > 0) {
       throw new Abort(fail('invalid', 'Fix the highlighted fields.', errors));
     }
@@ -520,6 +527,7 @@ export async function saveDraft(
     // A slug change on a published item changes a public address at once.
     if (slug !== item.slug && item.status === 'published') await bumpRevision(client);
     const updated = { ...item, currentVersion: next, title, slug };
+    await syncReferences(client, def, item.id);
     await audit(client, ctx, 'content.saved', updated, next);
     return { ok: true, item: updated, unchanged: false };
   });
@@ -556,6 +564,7 @@ export async function publishItem(
        WHERE id = $1`,
       [item.id, ctx.actor],
     );
+    await syncReferences(client, def, item.id);
     await bumpRevision(client);
     await audit(client, ctx, 'content.published', item, item.currentVersion);
     return {
@@ -582,6 +591,7 @@ export async function unpublishItem(
        WHERE id = $1`,
       [item.id, ctx.actor],
     );
+    await syncReferences(client, def, item.id);
     await bumpRevision(client);
     await audit(client, ctx, 'content.unpublished', item, item.publishedVersion);
     return { ok: true, item: { ...item, status: 'draft', publishedVersion: null }, changed: true };
@@ -606,6 +616,7 @@ export async function archiveItem(
        WHERE id = $1`,
       [item.id, ctx.actor],
     );
+    await syncReferences(client, def, item.id);
     if (item.status === 'published') await bumpRevision(client);
     await audit(client, ctx, 'content.archived', item, item.currentVersion);
     return { ok: true, item: { ...item, status: 'archived' }, changed: true };
@@ -629,6 +640,7 @@ export async function unarchiveItem(
        WHERE id = $1`,
       [item.id, wasPublished ? 'published' : 'draft', ctx.actor],
     );
+    await syncReferences(client, def, item.id);
     if (wasPublished) await bumpRevision(client);
     await audit(client, ctx, 'content.restored', item, item.currentVersion);
     return {
@@ -685,6 +697,15 @@ export async function restoreVersion(
         fail('invalid', 'That version no longer fits the current rules for this content type.'),
       );
     }
+    const imageErrors = await checkImages(client, def, checked.values);
+    if (Object.keys(imageErrors).length > 0) {
+      throw new Abort(
+        fail(
+          'invalid',
+          'That version uses an image that was deleted or no longer has alt text, so it cannot be restored.',
+        ),
+      );
+    }
     const current = await currentVersionRow(client, item);
     if (changedFields(def, current.data, checked.values).length === 0) {
       return { ok: true, item, unchanged: true, version: item.currentVersion };
@@ -699,6 +720,7 @@ export async function restoreVersion(
       `Restored from version ${version}`,
       item.slug,
     );
+    await syncReferences(client, def, item.id);
     await audit(client, ctx, 'content.version_restored', item, next, { from: version });
     return {
       ok: true,
@@ -756,4 +778,29 @@ export async function moveItem(
     });
     return { ok: true, moved: true };
   });
+}
+
+export interface UsageRow {
+  itemId: string;
+  type: string;
+  title: string;
+  field: string;
+  scope: 'current' | 'published';
+}
+
+/** Which content items use an image, for the media library's "used by" list. */
+export async function listUsage(pool: Db, assetId: string): Promise<UsageRow[]> {
+  const result = await pool.query(
+    `SELECT i.id, i.type, i.title, r.field_name, r.scope
+     FROM media_references r JOIN content_items i ON i.id = r.item_id
+     WHERE r.asset_id = $1 ORDER BY i.title ASC, r.field_name ASC, r.scope ASC LIMIT 100`,
+    [assetId],
+  );
+  return result.rows.map((row) => ({
+    itemId: row.id as string,
+    type: row.type as string,
+    title: row.title as string,
+    field: row.field_name as string,
+    scope: row.scope as 'current' | 'published',
+  }));
 }

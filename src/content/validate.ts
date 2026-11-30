@@ -20,6 +20,7 @@ export const DEFAULT_MAX_LENGTH: Record<FieldKind, number> = {
   boolean: 5,
   number: 20,
   date: 10,
+  image: 36,
 };
 /** Hard ceiling no definition can exceed. */
 export const MAX_LENGTH_CEILING = 100_000;
@@ -141,6 +142,13 @@ export function checkField(field: FieldDefinition, input: unknown): FieldCheck {
             : 'Choose an icon from the list.',
       };
     }
+    case 'image':
+      return {
+        value: text,
+        error: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(text)
+          ? null
+          : 'Choose an image from the library.',
+      };
     case 'date': {
       const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
       const date = match ? new Date(`${text}T00:00:00Z`) : null;
@@ -231,11 +239,17 @@ export function changedFields(
   before: Record<string, unknown> | null,
   after: Record<string, unknown>,
 ): string[] {
+  // A field that did not exist yet, or is empty, counts the same as an empty value, so adding
+  // a field to a definition does not make every untouched save look like a change.
+  const normal = (kind: string, value: unknown): unknown => {
+    if (kind === 'boolean') return value === true;
+    return value === undefined || value === null || value === '' ? null : value;
+  };
   const names: string[] = [];
   for (const field of def.fields) {
-    const a = before ? before[field.name] : undefined;
-    const b = after[field.name];
-    if (JSON.stringify(a ?? null) !== JSON.stringify(b ?? null)) names.push(field.label);
+    const a = normal(field.kind, before ? before[field.name] : undefined);
+    const b = normal(field.kind, after[field.name]);
+    if (JSON.stringify(a) !== JSON.stringify(b)) names.push(field.label);
   }
   return names;
 }

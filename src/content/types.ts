@@ -13,6 +13,7 @@ export const FIELD_KINDS = [
   'boolean',
   'number',
   'date',
+  'image',
 ] as const;
 export type FieldKind = (typeof FIELD_KINDS)[number];
 
