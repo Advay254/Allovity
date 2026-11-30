@@ -13,6 +13,8 @@ import { accountRouter } from './account.js';
 import { auditRouter } from './audit.js';
 import { authRouter } from './auth.js';
 import { contentRouter } from './content.js';
+import { mediaRouter } from './media.js';
+import { settingsRouter } from './settings.js';
 import { usersRouter } from './users.js';
 
 /**
@@ -51,6 +53,8 @@ export function adminRouter(
   router.use(accountRouter(services));
   router.use(usersRouter(services));
   router.use(contentRouter(services));
+  router.use(mediaRouter(services));
+  router.use(settingsRouter(services));
   router.use(auditRouter(services));
   return router;
 }

@@ -52,6 +52,12 @@ const FLASH: Record<string, string> = {
   'content-version-restored': 'Version restored as a new draft version.',
   'content-moved': 'Order updated.',
   'content-deleted': 'Deleted permanently.',
+  'media-saved': 'Image details saved.',
+  'media-deleted': 'The image was deleted.',
+  'media-delete-pending':
+    'The image was removed from the library. Its files will be cleared from storage shortly.',
+  'settings-saved': 'Storage settings saved.',
+  'settings-credentials-removed': 'The saved keys were removed and storage is off.',
 };
 
 /** Success messages come from a fixed list, never from the query string itself. */

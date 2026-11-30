@@ -20,6 +20,7 @@ import { listUsers } from '../../admin/users.js';
 import { getDefinition } from '../../content/registry.js';
 import { ICON_NAMES, maxLengthOf } from '../../content/validate.js';
 import { MARKDOWN_MAX_CHARS, renderMarkdown } from '../../content/markdown.js';
+import { getReadyAsset, getVariants } from '../../media/assets.js';
 import {
   archiveItem,
   createItem,
@@ -158,11 +159,38 @@ export function contentRouter(svc: AdminServices): Router {
     const role = me(res).user.role;
     const state = item ? displayStatus(item) : null;
     const archived = state === 'archived';
+    const imageNames = def.fields.filter((f) => f.kind === 'image').map((f) => f.name);
+    const imageInfo: Record<string, unknown> = {};
+    for (const name of imageNames) {
+      const id = form.values[name];
+      if (!id || imageInfo[id]) continue;
+      const asset = await getReadyAsset(svc.pool, id);
+      if (!asset) {
+        imageInfo[id] = { missing: true };
+        continue;
+      }
+      const variants = await getVariants(svc.pool, asset.id);
+      imageInfo[id] = {
+        url: svc.media.url(asset.id, variants.some((v) => v.name === 'w480') ? 'w480' : 'original'),
+        title: asset.title || asset.displayName,
+        alt: asset.alt,
+        decorative: asset.decorative,
+        missing: false,
+      };
+    }
+    const settings = svc.media.settings.get();
     await renderAdminShell(req, res, 'admin/pages/content-edit', {
       title: item ? `Edit ${def.singular.toLowerCase()}` : `New ${def.singular.toLowerCase()}`,
       navId: `content-${def.id}`,
-      extraScript: 'admin/content.js',
+      extraScript:
+        imageNames.length > 0 ? ['admin/content.js', 'admin/image-field.js'] : 'admin/content.js',
       data: {
+        imageInfo,
+        hasImageField: imageNames.length > 0,
+        pickerUrl: `${base(res)}/media/picker.json`,
+        uploadUrl: `${base(res)}/media/upload`,
+        libraryUrl: `${base(res)}/media`,
+        maxFileMb: settings.maxFileMb,
         def,
         fields: def.fields.map((f) => ({ ...f, maxlen: maxLengthOf(f) })),
         iconNames: ICON_NAMES,
@@ -413,24 +441,50 @@ export function contentRouter(svc: AdminServices): Router {
       if (!found) return;
       const def = defOf(res);
       const nameMap = await names();
-      const fields = def.fields.map((f) => {
-        const raw = found.version.data[f.name];
-        if (f.sensitive) return { label: f.label, hidden: true, text: '', html: '' };
-        const text =
-          f.kind === 'boolean'
-            ? raw === true
-              ? 'Yes'
-              : 'No'
-            : raw === null || raw === undefined
-              ? ''
-              : String(raw);
-        return {
-          label: f.label,
-          hidden: false,
-          text,
-          html: f.kind === 'markdown' && text ? renderMarkdown(text) : '',
-        };
-      });
+      const fields = await Promise.all(
+        def.fields.map(async (f) => {
+          const raw = found.version.data[f.name];
+          if (f.sensitive) return { label: f.label, hidden: true, text: '', html: '' };
+          if (f.kind === 'image' && typeof raw === 'string' && raw !== '') {
+            const asset = await getReadyAsset(svc.pool, raw);
+            if (!asset)
+              return {
+                label: f.label,
+                hidden: false,
+                text: '',
+                html: '',
+                image: { missing: true },
+              };
+            const variants = await getVariants(svc.pool, asset.id);
+            const thumb = variants.some((v) => v.name === 'w480') ? 'w480' : 'original';
+            return {
+              label: f.label,
+              hidden: false,
+              text: '',
+              html: '',
+              image: {
+                missing: false,
+                url: svc.media.url(asset.id, thumb),
+                title: asset.title || asset.displayName,
+              },
+            };
+          }
+          const text =
+            f.kind === 'boolean'
+              ? raw === true
+                ? 'Yes'
+                : 'No'
+              : raw === null || raw === undefined
+                ? ''
+                : String(raw);
+          return {
+            label: f.label,
+            hidden: false,
+            text,
+            html: f.kind === 'markdown' && text ? renderMarkdown(text) : '',
+          };
+        }),
+      );
       const itemBase = `${base(res)}/content/${def.id}/${found.item.id}`;
       await renderAdminShell(req, res, 'admin/pages/content-version', {
         title: `Version ${found.version.version}`,
