@@ -15,6 +15,9 @@ Access is denied unless a role is explicitly granted the permission. The list li
 | `content.edit`    | yes   | yes   | yes    |
 | `content.publish` | yes   | yes   | no     |
 | `content.delete`  | yes   | yes   | no     |
+| `media.upload`    | yes   | yes   | yes    |
+| `media.delete`    | yes   | yes   | no     |
+| `storage.manage`  | yes   | no    | no     |
 
 Rules for managing people:
 

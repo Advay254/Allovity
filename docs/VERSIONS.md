@@ -1,5 +1,21 @@
 # Version log
 
+## 1.3.0: Media library
+
+- An image library at Media in the admin: upload, search, edit title and alt text, see where an image is used, delete unused images. Images live in a bucket the owner controls (any S3-compatible service); the database holds only records.
+- Storage settings at Settings, Media storage (Owner only): endpoint, bucket, region, keys, optional public address, size and space limits, a switch for uploads, and a connection test with plain explanations. The secret key is encrypted and never shown again.
+- Every upload is identified from its first bytes, checked from its header (pixel limit), de-duplicated by content hash, and re-encoded by the server into WebP sizes (480, 960 and 1600 wide when the source is at least that wide, plus an original capped at 2400). Metadata, including location data, is dropped. The uploaded file itself is never stored.
+- Images are served through the site (`/media/<id>/<size>.webp`) with a locked-down policy, or straight from the bucket when a public address is set. The security policy gains only that one origin, for images.
+- A new `image` field kind, an image picker on content forms, a default share image on Site settings, and an image tag helper that writes a responsive `img` with width, height, alt text and a placeholder colour.
+- References: which content uses which image, for the current and the published version, kept in the same transaction as every content write. An image in use cannot be deleted. Changing alt text or title of an image that published content uses raises the content revision.
+- Crash safety: uploads and deletions are two-step, and a sweeper finishes anything stuck for over an hour.
+- Safe outbound connections: the bucket address is checked on every connection (no private, loopback, link-local or metadata addresses), redirects are never followed, and time and size are limited.
+- New permissions: `media.upload` (Owner, Admin, Editor), `media.delete` (Owner, Admin), `storage.manage` (Owner).
+- Migration `0004_media_library.sql` adds `media_assets`, `media_variants` and `media_references`.
+- New runtime dependencies: sharp (moved from build-time to runtime) and busboy 1.6.0. Six new settings, all optional: `MEDIA_MAX_UPLOAD_MB`, `MEDIA_MAX_PIXELS`, `MEDIA_CONCURRENCY`, `MEDIA_UPLOADS_PER_HOUR`, `MEDIA_CACHE_MB`, `MEDIA_ALLOW_PRIVATE_ENDPOINTS`.
+- Icons added to the set: image, settings, upload, trash-2.
+- Public pages are unchanged.
+
 ## 1.2.0: Content engine
 
 - A generic content engine in `src/content/`: a definition file describes a content type (fields, title, address rules, who may edit, publish and delete), and the admin screens, validation, versions and read layer follow from it.

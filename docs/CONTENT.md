@@ -41,9 +41,13 @@ A definition sets:
 - `fields`: name, label, kind, help text, `required`, `maxLength`, `sensitive`, and kind-specific options
 - `seed`: optional starting content, created once and published
 
-Field kinds: `text`, `textarea`, `markdown`, `url`, `email`, `slug`, `select`, `icon`, `boolean`, `number`, `date`. Definitions are checked at startup, so a mistake stops the app from starting instead of reaching production.
+Field kinds: `text`, `textarea`, `markdown`, `url`, `email`, `slug`, `select`, `icon`, `boolean`, `number`, `date`, `image`. Definitions are checked at startup, so a mistake stops the app from starting instead of reaching production.
 
 Fields marked `sensitive` are never shown in version history and never returned by the read layer.
+
+## Image fields
+
+An `image` field stores the id of an image from the media library (see `docs/MEDIA.md`). On save the image must exist, be ready, and have alt text or be marked decorative. The editor shows a picker. Where content uses an image is tracked, so a used image cannot be deleted. The read layer returns the id; turn it into a tag with the image helper.
 
 ## Validation
 

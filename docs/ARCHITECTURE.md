@@ -46,18 +46,20 @@ Dependencies point one way: routes call services, services call db, views receiv
 
 Runtime:
 
-| Package         | Why                                                                 |
-| --------------- | ------------------------------------------------------------------- |
-| express         | HTTP server and routing (version 4 as specified)                    |
-| ejs             | Server-rendered views                                               |
-| pg              | PostgreSQL driver and connection pool                               |
-| zod             | Schema validation of environment variables                          |
-| helmet          | Security headers, including the content security policy             |
-| compression     | Response compression                                                |
-| @node-rs/argon2 | Argon2id password hashing (prebuilt binaries, no compiler needed)   |
-| otpauth         | Time-based one-time codes (RFC 6238)                                |
-| qrcode          | Draws the authenticator QR code as inline SVG on the server         |
-| markdown-it     | Markdown rendering with raw HTML turned off (see `docs/CONTENT.md`) |
+| Package         | Why                                                                       |
+| --------------- | ------------------------------------------------------------------------- |
+| express         | HTTP server and routing (version 4 as specified)                          |
+| ejs             | Server-rendered views                                                     |
+| pg              | PostgreSQL driver and connection pool                                     |
+| zod             | Schema validation of environment variables                                |
+| helmet          | Security headers, including the content security policy                   |
+| compression     | Response compression                                                      |
+| @node-rs/argon2 | Argon2id password hashing (prebuilt binaries, no compiler needed)         |
+| otpauth         | Time-based one-time codes (RFC 6238)                                      |
+| qrcode          | Draws the authenticator QR code as inline SVG on the server               |
+| markdown-it     | Markdown rendering with raw HTML turned off (see `docs/CONTENT.md`)       |
+| sharp           | Reads, checks and re-encodes uploaded images (runtime, prebuilt binaries) |
+| busboy          | Reads multipart uploads as a stream, with hard limits                     |
 
 Development and build:
 
@@ -83,6 +85,10 @@ Development and build:
 ## Content engine (1.2.0)
 
 See `docs/CONTENT.md` for how it works and how to add a content type. In short: `src/content/definitions/` describes types, `store.ts` is the only writer, `read.ts` is the only reader public code may use, and `src/routes/admin/content.ts` serves every type from one set of routes and views.
+
+## Media library (1.3.0)
+
+See `docs/MEDIA.md`. In short: `src/media/` holds the storage client (own Signature Version 4 signer, checked against AWS published examples), the outbound address guard, the image pipeline, the upload parser and the serving route; `src/routes/admin/media.ts` and `settings.ts` hold the screens. Nothing outside `src/media/` talks to the bucket.
 
 ## Running the tests
 
