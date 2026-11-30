@@ -30,6 +30,12 @@ export const siteSettings: ContentDefinition = {
       maxLength: 2000,
     },
     { name: 'contactEmail', label: 'Public contact email', kind: 'email' },
+    {
+      name: 'defaultShareImage',
+      label: 'Default share image',
+      kind: 'image',
+      help: 'Shown when a page is shared and has no image of its own.',
+    },
     { name: 'githubUrl', label: 'GitHub link', kind: 'url' },
     { name: 'linkedinUrl', label: 'LinkedIn link', kind: 'url' },
     { name: 'xUrl', label: 'X link', kind: 'url' },
