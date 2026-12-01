@@ -24,7 +24,7 @@
     @apply inline-flex items-center gap-2.5 font-mono text-caption font-medium uppercase tracking-[0.14em] text-muted;
   }
 
-  .admin-brand svg {
+  .admin-brand .brand-mark {
     @apply h-6 w-6 shrink-0;
   }
 
