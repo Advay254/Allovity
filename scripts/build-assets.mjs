@@ -4,9 +4,9 @@
 //   fonts      copied from the @fontsource-variable packages (self-hosted)
 //   css        public and admin bundles compiled with Tailwind
 //   client js  copied from src/client
-//   brand      PNG icons and the social image rasterised from brand/*.svg
+//   brand      favicons, app icons and the logo files made from the official artwork in brand/
 //
-// No binary file is committed to the repository: raster assets are produced here.
+// The official artwork is committed as PNG in brand/; every size derived from it is made here.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
@@ -130,30 +130,39 @@ function collectScripts(dir, prefix = '') {
 }
 collectScripts(join(root, 'src', 'client'));
 
-// 4. Brand assets (placeholders, see brand/README.md) -------------------------
+// 4. Brand assets (official artwork, see brand/README.md) ---------------------
 const brandDir = join(root, 'brand');
-const symbolSvg = readFileSync(join(brandDir, 'symbol.svg'));
-const appIconSvg = readFileSync(join(brandDir, 'app-icon.svg'));
-const ogSvg = readFileSync(join(brandDir, 'og-image.svg'));
+const markPng = readFileSync(join(brandDir, 'mark.png'));
+const logoPng = readFileSync(join(brandDir, 'logo-on-light.png'));
+const ogPng = readFileSync(join(brandDir, 'og-image.png'));
+const clear = { r: 0, g: 0, b: 0, alpha: 0 };
 
-const raster = (svg, size) =>
-  sharp(svg, { density: 1200 }).resize(size, size).png({ compressionLevel: 9 }).toBuffer();
+// The mark on a transparent square, for the header, footer and favicons.
+const mark = (size) =>
+  sharp(markPng)
+    .resize(size, size, { fit: 'contain', background: clear })
+    .png({ compressionLevel: 9 })
+    .toBuffer();
 
-emit('brand.symbol.svg', 'symbol.svg', symbolSvg);
-emit('brand.favicon-16.png', 'favicon-16x16.png', await raster(symbolSvg, 16));
-emit('brand.favicon-32.png', 'favicon-32x32.png', await raster(symbolSvg, 32));
-emit('brand.apple-touch-icon.png', 'apple-touch-icon.png', await raster(appIconSvg, 180));
-emit('brand.icon-192.png', 'icon-192.png', await raster(appIconSvg, 192));
-emit('brand.icon-512.png', 'icon-512.png', await raster(appIconSvg, 512));
-emit(
-  'brand.og-image.png',
-  'og-image.png',
-  await sharp(ogSvg, { density: 96 }).resize(1200, 630).png({ compressionLevel: 9 }).toBuffer(),
-);
+// App icons: the mark centred on the brand's dark navy square, as in the brand sheet.
+const appIcon = async (size) =>
+  sharp({ create: { width: size, height: size, channels: 4, background: '#050b1e' } })
+    .composite([{ input: await mark(Math.round(size * 0.64)), gravity: 'center' }])
+    .png({ compressionLevel: 9 })
+    .toBuffer();
+
+emit('brand.mark.png', 'mark.png', await mark(96));
+emit('brand.logo-on-light.png', 'logo-on-light.png', logoPng);
+emit('brand.favicon-16.png', 'favicon-16x16.png', await mark(16));
+emit('brand.favicon-32.png', 'favicon-32x32.png', await mark(32));
+emit('brand.apple-touch-icon.png', 'apple-touch-icon.png', await appIcon(180));
+emit('brand.icon-192.png', 'icon-192.png', await appIcon(192));
+emit('brand.icon-512.png', 'icon-512.png', await appIcon(512));
+emit('brand.og-image.png', 'og-image.png', ogPng);
 
 // favicon.ico at a stable URL (browsers and crawlers request /favicon.ico directly).
 const icoSizes = [16, 32, 48];
-const pngs = await Promise.all(icoSizes.map((size) => raster(symbolSvg, size)));
+const pngs = await Promise.all(icoSizes.map((size) => mark(size)));
 const header = Buffer.alloc(6);
 header.writeUInt16LE(0, 0);
 header.writeUInt16LE(1, 2);
