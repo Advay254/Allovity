@@ -4,6 +4,9 @@ import type { ContentDefinition } from '../types.js';
 
 const ICON_CHOICES = [
   'messages-square',
+  'hexagon-box',
+  'layers',
+  'heart',
   'workflow',
   'server',
   'app-window',
