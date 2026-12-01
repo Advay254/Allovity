@@ -22,7 +22,7 @@ export const footerLinks: readonly NavItem[] = [
 
 export const capabilities = [
   { label: 'Communication', icon: 'messages-square' },
-  { label: 'Automation', icon: 'workflow' },
-  { label: 'Infrastructure', icon: 'server' },
-  { label: 'Digital Experiences', icon: 'app-window' },
+  { label: 'Automation', icon: 'hexagon-box' },
+  { label: 'Infrastructure', icon: 'layers' },
+  { label: 'Digital Experiences', icon: 'heart' },
 ] as const;
