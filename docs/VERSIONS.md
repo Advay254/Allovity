@@ -1,5 +1,12 @@
 # Version log
 
+## 1.3.1: Official brand artwork
+
+- The header, footer, admin, favicons, `favicon.ico`, app icons and social image now use the official Allovity artwork instead of the placeholders. Sources are three PNG files in `brand/`: `mark.png`, `logo-on-light.png` (wordmark recoloured to dark navy for the light site) and `og-image.png`.
+- App icons are the mark on the brand's dark navy square. The SVG favicon link was removed in favour of PNG links.
+- The capability icons now match the brand banner: chat bubbles, a cube in a hexagon, stacked layers and a heart. New icons: layers, heart and hexagon-box (drawn from Lucide shapes). The icon choices for Capabilities include them.
+- Removed the placeholder SVG files `symbol.svg`, `app-icon.svg`, `og-image.svg` and `wordmark-on-light.svg`.
+
 ## 1.3.0: Media library
 
 - An image library at Media in the admin: upload, search, edit title and alt text, see where an image is used, delete unused images. Images live in a bucket the owner controls (any S3-compatible service); the database holds only records.

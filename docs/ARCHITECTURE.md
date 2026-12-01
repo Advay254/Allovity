@@ -21,7 +21,7 @@ src/
   styles/            Tailwind entry files and shared component CSS
 views/               EJS layout, partials, pages and admin views
 migrations/          Numbered SQL files
-brand/               Placeholder brand sources (SVG)
+brand/               Official brand artwork (PNG sources)
 deploy/              Optional example configuration for specific hosts
 scripts/             Asset build and icon generation
 tests/               Vitest suites; tests/browser holds the Chromium checks
@@ -36,7 +36,7 @@ Dependencies point one way: routes call services, services call db, views receiv
 - **Security does not depend on the host.** The content security policy, headers, rate limiting and error handling are all set by the app. Platform settings are an extra layer.
 - **No inline scripts or styles.** The content security policy has no `unsafe-inline`. A small external script in the head adds the `js` class before first paint, for the no-JavaScript navigation fallback.
 - **Hashed static files.** `scripts/build-assets.mjs` writes content-hashed files and a manifest, so static files can be cached for a year while HTML stays on a 60 second cache.
-- **Raster assets are built, not committed.** The favicon, app icons and social image are rendered from the SVG files in `brand/` during the build. Replacing a placeholder means replacing an SVG.
+- **Sizes are built, not committed.** The official artwork is committed as three PNG files in `brand/`. The favicons, `favicon.ico`, app icons and the header mark are made from them during the build. Replacing the artwork means replacing those files.
 - **Two CSS bundles, one token file.** `tailwind.theme.cjs` defines the palette once and generates the CSS variables. The site is light only, so there is one palette and no theme switching. Colours are RGB triplets so opacity utilities work.
 - **Rate limit storage behind an interface.** `RateLimitStore` can be replaced by a shared store later without touching the middleware. The in-memory store is bounded by a key cap and scheduled pruning.
 - **The admin path is an extra layer only.** It is hidden from robots.txt, logs and search engines, but nothing relies on its secrecy for protection.
@@ -63,17 +63,17 @@ Runtime:
 
 Development and build:
 
-| Package                                                   | Why                                                                               |
-| --------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| typescript, tsx                                           | Strict compilation, and running TypeScript in development                         |
-| tailwindcss                                               | CSS compiler (3.4)                                                                |
-| sharp                                                     | Renders PNG icons and the social image from the brand SVG files at build time     |
-| @fontsource-variable/space-grotesk, inter, jetbrains-mono | Font files that the build copies so fonts are self-hosted                         |
-| lucide-static                                             | Source of the inline SVG icons (copied into code by `scripts/generate-icons.mjs`) |
-| vitest, supertest                                         | Test runner and HTTP assertions                                                   |
-| playwright-core                                           | Browser checks, driven against an installed Chrome or Chromium                    |
-| eslint, typescript-eslint, @eslint/js, prettier           | Linting and formatting                                                            |
-| @types/*                                                  | Type definitions                                                                  |
+| Package                                                   | Why                                                                                |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| typescript, tsx                                           | Strict compilation, and running TypeScript in development                          |
+| tailwindcss                                               | CSS compiler (3.4)                                                                 |
+| sharp                                                     | Makes the favicons, app icons and header mark from the brand artwork at build time |
+| @fontsource-variable/space-grotesk, inter, jetbrains-mono | Font files that the build copies so fonts are self-hosted                          |
+| lucide-static                                             | Source of the inline SVG icons (copied into code by `scripts/generate-icons.mjs`)  |
+| vitest, supertest                                         | Test runner and HTTP assertions                                                    |
+| playwright-core                                           | Browser checks, driven against an installed Chrome or Chromium                     |
+| eslint, typescript-eslint, @eslint/js, prettier           | Linting and formatting                                                             |
+| @types/*                                                  | Type definitions                                                                   |
 
 ## Admin area (1.1.0)
 
