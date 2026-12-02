@@ -3,6 +3,7 @@ import type { AppConfig } from '../../config/env.js';
 import {
   adminHeaders,
   adminRequestLimiter,
+  exposeNavState,
   exposeSessionCsrf,
   loadAdminState,
   renderAdminPlain,
@@ -14,6 +15,10 @@ import { auditRouter } from './audit.js';
 import { authRouter } from './auth.js';
 import { contentRouter } from './content.js';
 import { mediaRouter } from './media.js';
+import { notificationsRouter } from './notifications.js';
+import { dashboardRouter } from './dashboard.js';
+import { passkeysRouter } from './passkeys.js';
+import { reviewRouter } from './review.js';
 import { settingsRouter } from './settings.js';
 import { usersRouter } from './users.js';
 
@@ -49,9 +54,14 @@ export function adminRouter(
   router.use(adminRequestLimiter(services));
   router.use(loadAdminState(services));
   router.use(exposeSessionCsrf(services));
+  router.use(exposeNavState(services));
   router.use(authRouter(services));
   router.use(accountRouter(services));
+  router.use(dashboardRouter(services));
+  router.use(passkeysRouter(services));
   router.use(usersRouter(services));
+  router.use(reviewRouter(services));
+  router.use(notificationsRouter(services));
   router.use(contentRouter(services));
   router.use(mediaRouter(services));
   router.use(settingsRouter(services));

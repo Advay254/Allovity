@@ -57,7 +57,13 @@ export function settingsRouter(svc: AdminServices): Router {
         title: 'Settings',
         navId: 'settings',
         data: {
+          flash: flashFrom(req),
           sections: [
+            {
+              title: 'Team policy',
+              text: 'How many admins and editors there can be, and who can review submissions.',
+              href: `${base(res)}/settings/team`,
+            },
             {
               title: 'Media storage',
               text: 'Where uploaded images are kept: the bucket, keys and limits.',

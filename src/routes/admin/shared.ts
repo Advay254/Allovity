@@ -33,7 +33,9 @@ export function reauthFailure(
 
 const FLASH: Record<string, string> = {
   password: 'Your password was changed. Your other sessions were signed out.',
-  'two-step-disabled': 'Two-step verification was turned off.',
+  'two-step-disabled': 'The authenticator app was turned off.',
+  'passkey-added': 'Passkey added. You can choose it at the second step when you sign in.',
+  'passkey-removed': 'The passkey was removed.',
   'session-revoked': 'That session was signed out.',
   'others-revoked': 'Your other sessions were signed out.',
   created: 'The account was created. They must change the temporary password at first sign-in.',
@@ -56,6 +58,14 @@ const FLASH: Record<string, string> = {
   'media-deleted': 'The image was deleted.',
   'media-delete-pending':
     'The image was removed from the library. Its files will be cleared from storage shortly.',
+  updated: 'The account was updated.',
+  'password-reset':
+    'The password was reset. They must choose a new one at next sign-in, and their sessions were signed out.',
+  manager: 'The manager was changed.',
+  sections: 'Sections updated. The change applies on their next request.',
+  'user-deleted': 'The account was deleted permanently.',
+  submitted: 'Submitted for review.',
+  'team-policy': 'Team policy saved.',
   'settings-saved': 'Storage settings saved.',
   'settings-credentials-removed': 'The saved keys were removed and storage is off.',
 };

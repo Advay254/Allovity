@@ -25,6 +25,7 @@ import {
   revokeSession,
   revokeUserSessions,
 } from '../../admin/sessions.js';
+import { listPasskeys } from '../../admin/passkeys.js';
 import { countRecoveryCodes } from '../../admin/users.js';
 import { formBody } from '../../http/parsers.js';
 import { emptyForm, field, flashFrom, reauthFailure, type FormState } from './shared.js';
@@ -41,34 +42,6 @@ export function accountRouter(svc: AdminServices): Router {
   const needsPassword = (res: Response): boolean =>
     !recentlyReauthenticated(me(res).session, svc.now());
 
-  router.get(
-    '/',
-    signedIn,
-    self,
-    wrap(async (req, res) => {
-      const { user, session } = me(res);
-      const sessions = await listActiveSessions(svc.pool, user.id, svc.now());
-      const previous = await svc.pool.query<{ created_at: Date }>(
-        `SELECT created_at FROM audit_log WHERE actor = $1 AND action = 'auth.sign_in'
-         ORDER BY id DESC OFFSET 1 LIMIT 1`,
-        [`user:${user.id}`],
-      );
-      await renderAdminShell(req, res, 'admin/pages/dashboard', {
-        title: 'Dashboard',
-        navId: 'dashboard',
-        data: {
-          summary: {
-            twoStep: user.twoStepEnabled,
-            twoStepRequired: svc.config.admin.requireTwoFactor,
-            previousSignIn: previous.rows[0]?.created_at ?? null,
-            activeSessions: sessions.length,
-            sessionStarted: session.createdAt,
-          },
-        },
-      });
-    }),
-  );
-
   const renderAccount = async (
     req: Request,
     res: Response,
@@ -80,11 +53,19 @@ export function accountRouter(svc: AdminServices): Router {
     await renderAdminShell(req, res, 'admin/pages/account', {
       title: 'Account',
       navId: 'account',
+      extraScript: 'admin/passkey.js',
       data: {
         form,
         flash,
         needsPassword: needsPassword(res),
+        canTurnOffAuthenticator: canTurnOffAuthenticator(user),
         recoveryCodesLeft: user.twoStepEnabled ? await countRecoveryCodes(svc.pool, user.id) : 0,
+        passkeys: await listPasskeys(svc.pool, user.id),
+        totpEnabled: user.totpEnabled,
+        errorText:
+          req.query.error === 'passkey'
+            ? 'The passkey could not be added. Check your password, use the site address that is set as the public site, and try again.'
+            : null,
         twoStepRequired: svc.config.admin.requireTwoFactor,
         sessions: sessions.map((item) => ({
           id: item.id,
@@ -163,10 +144,14 @@ export function accountRouter(svc: AdminServices): Router {
       },
     });
 
+  /** The authenticator can go when something else remains, or when two-step is optional. */
+  const canTurnOffAuthenticator = (user: { totpEnabled: boolean; passkeyCount: number }): boolean =>
+    user.totpEnabled && (!svc.config.admin.requireTwoFactor || user.passkeyCount > 0);
+
   const disableSpec = {
-    title: 'Turn off two-step verification',
+    title: 'Turn off the authenticator app',
     message:
-      'Your account will be protected by your password alone. Your recovery codes will stop working.',
+      'Codes from your authenticator app will stop working. If you have no passkey, your account will be protected by your password alone and your recovery codes will stop working.',
     action: '/account/two-step/disable',
     button: 'Turn off',
     danger: true,
@@ -177,7 +162,7 @@ export function accountRouter(svc: AdminServices): Router {
     signedIn,
     self,
     wrap(async (req, res) => {
-      if (svc.config.admin.requireTwoFactor || !me(res).user.twoStepEnabled) {
+      if (!canTurnOffAuthenticator(me(res).user)) {
         res.redirect(303, `${base(res)}/account`);
         return;
       }
@@ -190,7 +175,7 @@ export function accountRouter(svc: AdminServices): Router {
     ...sensitive,
     wrap(async (req, res) => {
       const loaded = me(res);
-      if (svc.config.admin.requireTwoFactor || !loaded.user.twoStepEnabled) {
+      if (!canTurnOffAuthenticator(loaded.user)) {
         res.redirect(303, `${base(res)}/account`);
         return;
       }

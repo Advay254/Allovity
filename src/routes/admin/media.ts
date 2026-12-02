@@ -8,6 +8,7 @@ import {
   requireCsrf,
   requirePermission,
   requireSignedIn,
+  sectionAllowed,
   stateOf,
   wrap,
 } from '../../admin/middleware.js';
@@ -295,6 +296,8 @@ export function mediaRouter(svc: AdminServices): Router {
     ]);
     const items = new Map<string, { title: string; href: string; where: string[] }>();
     for (const row of usage) {
+      // Titles from sections the person cannot open are not shown to them.
+      if (!sectionAllowed(res, row.type)) continue;
       const def = getDefinition(row.type);
       const href = def?.singleton
         ? `${base(res)}/content/${row.type}`

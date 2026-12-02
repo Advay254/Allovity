@@ -16,6 +16,8 @@ import {
 } from '../../admin/middleware.js';
 import type { AdminServices } from '../../admin/services.js';
 import { recentlyReauthenticated } from '../../admin/sessions.js';
+import { sectionAllowed } from '../../admin/middleware.js';
+import { latestSubmissionFor, reviewStatusFor } from '../../admin/review.js';
 import { listUsers } from '../../admin/users.js';
 import { getDefinition } from '../../content/registry.js';
 import { ICON_NAMES, maxLengthOf } from '../../content/validate.js';
@@ -70,6 +72,24 @@ const isAction = (value: string): value is ActionKey =>
 
 const defOf = (res: Response): ContentDefinition => res.locals.contentDef as ContentDefinition;
 
+/**
+ * The status shown to a person. Review overrides the plain state, and people who cannot
+ * publish see "Live" instead of "Published".
+ */
+function shownStatus(
+  state: string,
+  review: { pending: boolean; changesRequested: boolean } | undefined,
+  publishes: boolean,
+): { key: string; label: string } {
+  if (review?.pending) return { key: 'review', label: 'In review' };
+  if (review?.changesRequested && state !== 'archived') {
+    return { key: 'changes', label: 'Changes requested' };
+  }
+  if (!publishes && state === 'published') return { key: 'published', label: 'Live' };
+  if (!publishes && state === 'changed') return { key: 'changed', label: 'Live, newer draft' };
+  return { key: state, label: (STATUS_LABELS as Record<string, string>)[state] ?? state };
+}
+
 /** What the form shows for each field, as strings, from stored data. */
 function displayValues(
   def: ContentDefinition,
@@ -103,6 +123,11 @@ export function contentRouter(svc: AdminServices): Router {
     wrap(async (req, res, next: NextFunction) => {
       const def = getDefinition(String(req.params.type ?? ''));
       if (!def) {
+        res.redirect(303, `${base(res)}/`);
+        return;
+      }
+      // A section the person does not have is answered exactly like a section that does not exist.
+      if (!sectionAllowed(res, def.id)) {
         res.redirect(303, `${base(res)}/`);
         return;
       }
@@ -179,6 +204,20 @@ export function contentRouter(svc: AdminServices): Router {
       };
     }
     const settings = svc.media.settings.get();
+    const latest = item ? await latestSubmissionFor(svc.pool, item.id) : null;
+    const publishes = can(role, def.permissions.publish);
+    const shown = state
+      ? shownStatus(
+          state,
+          latest
+            ? {
+                pending: latest.status === 'pending',
+                changesRequested: latest.status === 'changes_requested',
+              }
+            : undefined,
+          publishes,
+        )
+      : null;
     await renderAdminShell(req, res, 'admin/pages/content-edit', {
       title: item ? `Edit ${def.singular.toLowerCase()}` : `New ${def.singular.toLowerCase()}`,
       navId: `content-${def.id}`,
@@ -200,7 +239,10 @@ export function contentRouter(svc: AdminServices): Router {
         baseVersion: extra.baseVersion ?? item?.currentVersion ?? 0,
         conflict: extra.conflict === true,
         statusKey: state,
-        statusLabel: state ? STATUS_LABELS[state] : '',
+        statusLabel: shown ? shown.label : '',
+        shownKey: shown ? shown.key : '',
+        canSubmit: can(role, 'content.submit') && !!item && !archived,
+        latest,
         archived,
         slugLocked: item ? slugLocked(def, item) : false,
         showSlug: def.slug.kind !== 'fixed',
@@ -296,12 +338,17 @@ export function contentRouter(svc: AdminServices): Router {
       const canPublish = can(role, def.permissions.publish);
       const reorder =
         def.order === 'manual' && canPublish && !q && (status === '' || status === 'all');
+      const reviews = await reviewStatusFor(
+        svc.pool,
+        result.rows.map((item) => item.id),
+      );
       const rows = result.rows.map((item, index) => {
         const state = displayStatus(item);
+        const shown = shownStatus(state, reviews.get(item.id), canPublish);
         return {
           item,
-          statusKey: state,
-          statusLabel: STATUS_LABELS[state],
+          statusKey: shown.key,
+          statusLabel: shown.label,
           canUp: reorder && state !== 'archived' && (index > 0 || page > 1),
           canDown:
             reorder && state !== 'archived' && (index < result.rows.length - 1 || result.hasMore),

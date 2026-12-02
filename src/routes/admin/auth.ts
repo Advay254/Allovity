@@ -19,8 +19,9 @@ import {
   wrap,
 } from '../../admin/middleware.js';
 import type { AdminServices } from '../../admin/services.js';
-import { revokeSession } from '../../admin/sessions.js';
-import { formBody } from '../../http/parsers.js';
+import { recentlyReauthenticated, revokeSession } from '../../admin/sessions.js';
+import { startAuthentication } from '../../admin/passkeys.js';
+import { formBody, jsonBody } from '../../http/parsers.js';
 import { emptyForm, field, throttleMessage } from './shared.js';
 
 /** Sign-in, two-step verification, sign-out, forced password change and enrolment. */
@@ -96,14 +97,52 @@ export function authRouter(svc: AdminServices): Router {
     return true;
   };
 
+  const renderTwoStep = async (
+    req: Request,
+    res: Response,
+    form: ReturnType<typeof emptyForm>,
+    recoveryMode: boolean,
+  ): Promise<void> => {
+    const loaded = stateOf(res).loaded as NonNullable<ReturnType<typeof stateOf>['loaded']>;
+    const { totpEnabled, passkeyCount } = loaded.user;
+    await renderAdminPlain(
+      req,
+      res,
+      'admin/pages/two-step',
+      'Two-step verification',
+      {
+        form,
+        recoveryMode,
+        hasTotp: totpEnabled,
+        hasPasskey: passkeyCount > 0,
+        csrf: res.locals.csrfToken as string,
+      },
+      'admin/passkey.js',
+    );
+  };
+
   router.get(
     '/login/two-step',
     wrap(async (req, res) => {
       if (!pendingOnly(req, res)) return;
-      await renderAdminPlain(req, res, 'admin/pages/two-step', 'Two-step verification', {
-        form: emptyForm(),
-        recoveryMode: req.query.mode === 'recovery',
-      });
+      await renderTwoStep(req, res, emptyForm(), req.query.mode === 'recovery');
+    }),
+  );
+
+  router.post(
+    '/login/passkey/options',
+    jsonBody,
+    requireCsrf(svc, 'session'),
+    wrap(async (req, res) => {
+      if (!pendingOnly(req, res)) return;
+      const loaded = stateOf(res).loaded as NonNullable<ReturnType<typeof stateOf>['loaded']>;
+      const options = await startAuthentication(svc, loaded, 'sign-in');
+      if (!options) {
+        res.status(409).json({ error: 'No passkey is registered.' });
+        return;
+      }
+      res.setHeader('Cache-Control', 'no-store');
+      res.json(options);
     }),
   );
 
@@ -114,11 +153,17 @@ export function authRouter(svc: AdminServices): Router {
     wrap(async (req, res) => {
       if (!pendingOnly(req, res)) return;
       const loaded = stateOf(res).loaded as NonNullable<ReturnType<typeof stateOf>['loaded']>;
-      const recoveryMode = field(req, 'mode', 10) === 'recovery';
+      const mode = field(req, 'mode', 10);
+      const recoveryMode = mode === 'recovery';
+      const passkeyMode = mode === 'passkey';
       const result = await verifyTwoStep(
         svc,
         loaded,
-        recoveryMode ? { recovery: field(req, 'recovery', 40) } : { code: field(req, 'code', 20) },
+        passkeyMode
+          ? { passkey: field(req, 'passkey', 8000) }
+          : recoveryMode
+            ? { recovery: field(req, 'recovery', 40) }
+            : { code: field(req, 'code', 20) },
         requestInfo(req),
       );
       if (result.kind === 'ok') {
@@ -133,14 +178,13 @@ export function authRouter(svc: AdminServices): Router {
         form.errors.code = throttleMessage(result.retryAfterSeconds);
       } else {
         res.status(401);
-        form.errors.code = recoveryMode
-          ? 'That recovery code did not work.'
-          : 'That code did not work. Check the time on your phone and try the newest code.';
+        form.errors.code = passkeyMode
+          ? 'The passkey was not accepted. Try again, or use another method.'
+          : recoveryMode
+            ? 'That recovery code did not work.'
+            : 'That code did not work. Check the time on your phone and try the newest code.';
       }
-      await renderAdminPlain(req, res, 'admin/pages/two-step', 'Two-step verification', {
-        form,
-        recoveryMode,
-      });
+      await renderTwoStep(req, res, form, recoveryMode);
     }),
   );
 
@@ -225,11 +269,21 @@ export function authRouter(svc: AdminServices): Router {
   const renderSetup = async (req: Request, res: Response, form = emptyForm()): Promise<void> => {
     const loaded = stateOf(res).loaded as NonNullable<ReturnType<typeof stateOf>['loaded']>;
     const details = await beginEnrolment(svc, loaded.user);
-    await renderAdminPlain(req, res, 'admin/pages/two-step-setup', 'Set up two-step verification', {
-      form,
-      details,
-      required: svc.config.admin.requireTwoFactor && !loaded.user.twoStepEnabled,
-    });
+    await renderAdminPlain(
+      req,
+      res,
+      'admin/pages/two-step-setup',
+      'Set up two-step verification',
+      {
+        form,
+        details,
+        required: svc.config.admin.requireTwoFactor && !loaded.user.twoStepEnabled,
+        passkeyFailed: req.query.passkey === 'failed',
+        needsPassword: !recentlyReauthenticated(loaded.session, svc.now()),
+        csrf: res.locals.csrfToken as string,
+      },
+      'admin/passkey.js',
+    );
   };
 
   router.get(
@@ -237,7 +291,7 @@ export function authRouter(svc: AdminServices): Router {
     enrolGate,
     wrap(async (req, res) => {
       const loaded = stateOf(res).loaded as NonNullable<ReturnType<typeof stateOf>['loaded']>;
-      if (loaded.user.twoStepEnabled) {
+      if (loaded.user.totpEnabled) {
         res.redirect(303, `${base(res)}/account`);
         return;
       }
@@ -252,7 +306,7 @@ export function authRouter(svc: AdminServices): Router {
     requireCsrf(svc, 'session'),
     wrap(async (req, res) => {
       const loaded = stateOf(res).loaded as NonNullable<ReturnType<typeof stateOf>['loaded']>;
-      if (loaded.user.twoStepEnabled) {
+      if (loaded.user.totpEnabled) {
         res.redirect(303, `${base(res)}/account`);
         return;
       }
