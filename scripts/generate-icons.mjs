@@ -34,6 +34,10 @@ const ICONS = [
   'trash-2',
   'layers',
   'heart',
+  'bell',
+  'inbox',
+  'clipboard-check',
+  'fingerprint',
 ];
 
 const require = createRequire(import.meta.url);
