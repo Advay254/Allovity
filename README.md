@@ -4,7 +4,7 @@ Allovity is an independent software engineering studio. Tagline: "Engineering wh
 
 This repository is the production website: one Node application backed by Postgres.
 
-Current version: 1.3.1 (official brand artwork). See `docs/VERSIONS.md`, `docs/CONTENT.md` and `docs/MEDIA.md`.
+Current version: 1.4.0 (team, review and passkeys). See `docs/VERSIONS.md`, `docs/TEAM.md`, `docs/CONTENT.md` and `docs/MEDIA.md`.
 
 ## Where to look
 
