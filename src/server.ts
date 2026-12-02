@@ -10,6 +10,8 @@ import { MemoryRateLimitStore } from './security/rate-limit-store.js';
 import { PostgresRateLimitStore } from './security/pg-rate-limit-store.js';
 import { createAdminServices } from './admin/services.js';
 import { bootstrapAdmin } from './admin/bootstrap.js';
+import { pruneNotifications } from './admin/notifications.js';
+import { pruneChallenges } from './admin/passkeys.js';
 import { pruneSessions } from './admin/sessions.js';
 import { seedContent } from './content/seed.js';
 import { sweepMedia } from './media/services.js';
@@ -88,6 +90,12 @@ async function main(): Promise<void> {
     sessionTimer = setInterval(() => {
       pruneSessions(pool).catch((error: unknown) =>
         logger.error('Session pruning failed', { err: error }),
+      );
+      pruneNotifications(pool).catch((error: unknown) =>
+        logger.error('Notification pruning failed', { err: error }),
+      );
+      pruneChallenges(pool).catch((error: unknown) =>
+        logger.error('Passkey challenge pruning failed', { err: error }),
       );
     }, 3_600_000);
     sessionTimer.unref();
