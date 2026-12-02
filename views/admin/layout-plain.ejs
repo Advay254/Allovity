@@ -25,5 +25,6 @@
     <p class="admin-foot">&copy; <span class="tabular-nums"><%= year %></span> <%= site.name %></p>
   </div>
   <% if (meta.pageScript) { %><script src="<%= asset(meta.pageScript) %>" defer></script><% } %>
+  <% [].concat(meta.extraScript || []).forEach(function (src) { %><script src="<%= asset(src) %>" defer></script><% }) %>
 </body>
 </html>
