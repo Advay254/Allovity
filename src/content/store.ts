@@ -167,7 +167,11 @@ async function audit(
   if (!ok) throw new Error('Audit event could not be written');
 }
 
-async function lockItem(client: pg.PoolClient, type: string, id: string): Promise<ItemRow | null> {
+export async function lockItem(
+  client: pg.PoolClient,
+  type: string,
+  id: string,
+): Promise<ItemRow | null> {
   if (!isUuid(id)) return null;
   const result = await client.query(
     'SELECT * FROM content_items WHERE id = $1 AND type = $2 FOR UPDATE',
@@ -184,7 +188,9 @@ async function prune(client: pg.PoolClient, itemId: string, keep: number): Promi
          (SELECT version FROM content_versions WHERE item_id = $1
           ORDER BY version DESC OFFSET $2 LIMIT 1), 0)
        AND version IS DISTINCT FROM (SELECT published_version FROM content_items WHERE id = $1)
-       AND version <> (SELECT current_version FROM content_items WHERE id = $1)`,
+       AND version <> (SELECT current_version FROM content_items WHERE id = $1)
+       AND version NOT IN (
+         SELECT version FROM content_submissions WHERE item_id = $1 AND status = 'pending')`,
     [itemId, Math.max(1, keep) - 1],
   );
 }
@@ -533,6 +539,56 @@ export async function saveDraft(
   });
 }
 
+/**
+ * Publishes one specific saved version. The caller has already locked the item row inside
+ * its own transaction, so this routine is shared by direct publishing and by approving a
+ * submission: versions, references, the revision counter and audit behave identically.
+ */
+export async function publishLockedVersion(
+  client: pg.PoolClient,
+  def: ContentDefinition,
+  ctx: Ctx,
+  item: ItemRow,
+  version: number,
+): Promise<Outcome<{ item: ItemRow; changed: boolean }>> {
+  if (item.status === 'archived') {
+    return fail('refused', 'Restore the item from the archive before publishing.');
+  }
+  const saved = await client.query(
+    'SELECT data FROM content_versions WHERE item_id = $1 AND version = $2',
+    [item.id, version],
+  );
+  if (!saved.rows[0]) return fail('missing', 'That version no longer exists.');
+  if (version !== item.currentVersion) {
+    // An older version can point to an image that was removed since it was saved.
+    const imageErrors = await checkImages(client, def, saved.rows[0].data as FieldValues);
+    if (Object.keys(imageErrors).length > 0) {
+      return fail(
+        'invalid',
+        'That version uses an image that was deleted or no longer has alt text, so it cannot be published.',
+      );
+    }
+  }
+  if (item.status === 'published' && item.publishedVersion === version) {
+    return { ok: true, item, changed: false };
+  }
+  await client.query(
+    `UPDATE content_items
+       SET status = 'published', published_version = $3,
+           published_at = now(), updated_at = now(), updated_by = $2
+     WHERE id = $1`,
+    [item.id, ctx.actor, version],
+  );
+  await syncReferences(client, def, item.id);
+  await bumpRevision(client);
+  await audit(client, ctx, 'content.published', item, version);
+  return {
+    ok: true,
+    item: { ...item, status: 'published', publishedVersion: version },
+    changed: true,
+  };
+}
+
 export async function publishItem(
   pool: Db,
   def: ContentDefinition,
@@ -554,24 +610,9 @@ export async function publishItem(
         ),
       );
     }
-    if (item.status === 'published' && item.publishedVersion === item.currentVersion) {
-      return { ok: true, item, changed: false };
-    }
-    await client.query(
-      `UPDATE content_items
-         SET status = 'published', published_version = current_version,
-             published_at = now(), updated_at = now(), updated_by = $2
-       WHERE id = $1`,
-      [item.id, ctx.actor],
-    );
-    await syncReferences(client, def, item.id);
-    await bumpRevision(client);
-    await audit(client, ctx, 'content.published', item, item.currentVersion);
-    return {
-      ok: true,
-      item: { ...item, status: 'published', publishedVersion: item.currentVersion },
-      changed: true,
-    };
+    const result = await publishLockedVersion(client, def, ctx, item, item.currentVersion);
+    if (!result.ok) throw new Abort(result);
+    return result;
   });
 }
 
