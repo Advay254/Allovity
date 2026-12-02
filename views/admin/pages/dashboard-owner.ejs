@@ -1,0 +1,66 @@
+<h1 class="text-h2 font-semibold">Dashboard</h1>
+<p class="mt-2 text-small text-muted">Signed in as <%= me.displayName %>, owner.</p>
+
+<section class="admin-card mt-8" aria-labelledby="team-title">
+  <h2 id="team-title" class="text-h3 font-semibold">Team</h2>
+  <dl class="admin-kv">
+    <dt>Admins</dt><dd class="tabular-nums"><%= owner.counts.admins %> of <%= owner.policy.maxAdmins %></dd>
+    <dt>Editors</dt><dd class="tabular-nums"><%= owner.counts.editors %><%= owner.policy.maxEditors === null ? ' (no limit)' : ' of ' + owner.policy.maxEditors %></dd>
+    <dt>Inactive accounts</dt><dd class="tabular-nums"><%= owner.counts.inactive %></dd>
+  </dl>
+  <div class="row-actions mt-6">
+    <a class="btn btn-secondary btn-sm" href="<%= adminBase %>/users">Open team</a>
+    <a class="btn btn-secondary btn-sm" href="<%= adminBase %>/settings/team">Team policy</a>
+  </div>
+</section>
+
+<section class="admin-card mt-6" aria-labelledby="wait-title">
+  <h2 id="wait-title" class="text-h3 font-semibold">Waiting for review</h2>
+  <dl class="admin-kv">
+    <dt>Submissions</dt><dd class="tabular-nums"><%= owner.waiting %></dd>
+    <% if (owner.oldestWaiting) { %><dt>Oldest waiting since</dt><dd><%= new Date(owner.oldestWaiting).toUTCString() %></dd><% } %>
+  </dl>
+  <a class="btn btn-secondary btn-sm mt-6" href="<%= adminBase %>/review">Open review queue</a>
+</section>
+
+<section class="admin-card mt-6" aria-labelledby="content-title">
+  <h2 id="content-title" class="text-h3 font-semibold">Content by section</h2>
+  <div class="table-wrap mt-4">
+    <table class="admin-table">
+      <thead><tr><th scope="col">Section</th><th scope="col">Draft</th><th scope="col">Live</th><th scope="col">Live, newer draft</th><th scope="col">In review</th></tr></thead>
+      <tbody>
+        <% owner.content.forEach(function (row) { %>
+        <tr>
+          <td data-label="Section"><a class="link" href="<%= adminBase %>/content/<%= row.id %>"><%= row.label %></a></td>
+          <td data-label="Draft" class="tabular-nums"><%= row.draft %></td>
+          <td data-label="Live" class="tabular-nums"><%= row.published %></td>
+          <td data-label="Live, newer draft" class="tabular-nums"><%= row.changed %></td>
+          <td data-label="In review" class="tabular-nums"><%= row.inReview %></td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="admin-card mt-6" aria-labelledby="events-title">
+  <h2 id="events-title" class="text-h3 font-semibold">Recent security and team events</h2>
+  <% if (!owner.events.length) { %><p class="mt-2 text-small text-muted">Nothing yet.</p><% } else { %>
+  <div class="table-wrap mt-4">
+    <table class="admin-table">
+      <thead><tr><th scope="col">Event</th><th scope="col">By</th><th scope="col">When (UTC)</th></tr></thead>
+      <tbody>
+        <% owner.events.forEach(function (event) { %>
+        <tr>
+          <td data-label="Event"><code><%= event.action %></code></td>
+          <td data-label="By"><%= names[event.actor] || (event.actor.indexOf('user:') === 0 ? 'Removed user' : event.actor) %></td>
+          <td data-label="When (UTC)" class="tabular-nums"><%= new Date(event.createdAt).toISOString().replace('T', ' ').slice(0, 16) %></td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <a class="btn btn-secondary btn-sm mt-6" href="<%= adminBase %>/audit">Open audit log</a>
+  <% } %>
+</section>
+<%- include('../partials/security-summary') %>

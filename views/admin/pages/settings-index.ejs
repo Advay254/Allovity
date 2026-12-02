@@ -1,6 +1,7 @@
 <div class="admin-head">
   <h1 class="text-h2 font-semibold">Settings</h1>
 </div>
+<% if (flash) { %><div class="mt-6"><%- include('../partials/alert', { kind: 'success', message: flash }) %></div><% } %>
 <ul class="mt-6 flex max-w-[44rem] flex-col gap-4">
   <% sections.forEach(function (section) { %>
   <li class="admin-card">

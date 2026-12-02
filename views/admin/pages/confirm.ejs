@@ -13,6 +13,15 @@
       </select>
     </div>
     <% } %>
+    <% if (spec.note) { %><%- include('../partials/field-input', { id: 'note', name: 'note', label: spec.note.label, hint: spec.note.hint, value: form.values.note || '', maxlength: 500, required: spec.note.required, error: form.errors.note }) %><% } %>
+    <% if (spec.checkbox) { %>
+    <div class="field">
+      <div class="field__check">
+        <input class="field__checkbox" id="<%= spec.checkbox.name %>" name="<%= spec.checkbox.name %>" type="checkbox" value="on" required>
+        <label class="field__label" for="<%= spec.checkbox.name %>"><%= spec.checkbox.label %></label>
+      </div>
+    </div>
+    <% } %>
     <%- include('../partials/reauth') %>
     <div class="flex flex-wrap gap-3">
       <button type="submit" class="btn <%= spec.danger ? 'btn-danger' : 'btn-primary' %>"><%= spec.button %></button>

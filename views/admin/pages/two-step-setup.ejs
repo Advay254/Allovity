@@ -14,6 +14,19 @@
     <%- include('../partials/field', { id: 'code', name: 'code', label: 'Code from the app', hint: 'Enter the 6 digit code to confirm it works.', autocomplete: 'one-time-code', inputmode: 'numeric', maxlength: 20, error: form.errors.code }) %>
     <button type="submit" class="btn btn-primary w-full">Turn on</button>
   </form>
+  <div class="mt-8 border-t border-line pt-6">
+    <h2 class="text-h3 font-semibold">Or use a passkey</h2>
+    <p class="mt-2 text-small text-muted">A passkey uses your device's screen lock, fingerprint or a security key. You can add an authenticator app later too.</p>
+    <% if (passkeyFailed) { %><div class="mt-4"><%- include('../partials/alert', { kind: 'danger', message: 'The passkey could not be added. Check your password, use the site address that is set as the public site, and try again.' }) %></div><% } %>
+    <form class="form mt-4" method="post" action="<%= adminBase %>/two-step/passkey" data-submit-once>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="passkey" value="" data-passkey-field>
+      <%- include('../partials/field-input', { id: 'name', name: 'name', label: 'Passkey name', hint: 'For example, Work laptop or Phone.', value: '', maxlength: 60, required: false, error: '' }) %>
+      <%- include('../partials/reauth', { form: form }) %>
+      <button type="button" class="btn btn-secondary w-full" data-passkey="create" data-options-url="<%= adminBase %>/two-step/passkey/options" data-csrf="<%= csrf %>"><%- icon('fingerprint', 'h-5 w-5') %><span>Register a passkey</span></button>
+      <p class="passkey-status" role="status" data-passkey-status></p>
+    </form>
+  </div>
   <% if (!required) { %><a class="btn btn-secondary btn-sm mt-4" href="<%= adminBase %>/account">Cancel</a><% } else { %>
   <form method="post" action="<%= adminBase %>/logout" class="mt-4"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button type="submit" class="btn btn-secondary btn-sm">Sign out</button></form><% } %>
 </section>

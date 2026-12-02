@@ -1,0 +1,52 @@
+<h1 class="text-h2 font-semibold">Dashboard</h1>
+<p class="mt-2 text-small text-muted">Signed in as <%= me.displayName %>, admin.</p>
+
+<section class="admin-card mt-8" aria-labelledby="wait-title">
+  <h2 id="wait-title" class="text-h3 font-semibold">Waiting for review</h2>
+  <dl class="admin-kv"><dt>Submissions</dt><dd class="tabular-nums"><%= admin.waiting %></dd></dl>
+  <a class="btn btn-secondary btn-sm mt-6" href="<%= adminBase %>/review">Open review queue</a>
+</section>
+
+<section class="admin-card mt-6" aria-labelledby="editors-title">
+  <h2 id="editors-title" class="text-h3 font-semibold">Your editors</h2>
+  <% if (!admin.editors.length) { %><p class="mt-2 text-small text-muted">You do not manage any editors yet.</p><% } else { %>
+  <div class="table-wrap mt-4">
+    <table class="admin-table">
+      <thead><tr><th scope="col">Name</th><th scope="col">Sections</th><th scope="col">Last sign-in (UTC)</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+        <% admin.editors.forEach(function (editor) { %>
+        <tr>
+          <td data-label="Name"><%= editor.name %></td>
+          <td data-label="Sections"><%= editor.sections %></td>
+          <td data-label="Last sign-in (UTC)" class="tabular-nums"><%= editor.lastSignIn ? new Date(editor.lastSignIn).toISOString().replace('T', ' ').slice(0, 16) : 'Never' %></td>
+          <td data-label="Status"><%= editor.active ? 'Active' : 'Inactive' %></td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <a class="btn btn-secondary btn-sm mt-6" href="<%= adminBase %>/users">Open team</a>
+  <% } %>
+</section>
+
+<section class="admin-card mt-6" aria-labelledby="recent-title">
+  <h2 id="recent-title" class="text-h3 font-semibold">Recent submissions by your editors</h2>
+  <% if (!admin.recent.length) { %><p class="mt-2 text-small text-muted">Nothing yet.</p><% } else { %>
+  <div class="table-wrap mt-4">
+    <table class="admin-table">
+      <thead><tr><th scope="col">Item</th><th scope="col">Editor</th><th scope="col">Outcome</th><th scope="col">Submitted (UTC)</th></tr></thead>
+      <tbody>
+        <% admin.recent.forEach(function (row) { %>
+        <tr>
+          <td data-label="Item"><strong><%= row.title %></strong><br><span class="text-caption text-muted"><%= row.section %></span></td>
+          <td data-label="Editor"><%= row.editor %></td>
+          <td data-label="Outcome"><%= row.status %></td>
+          <td data-label="Submitted (UTC)" class="tabular-nums"><%= new Date(row.at).toISOString().replace('T', ' ').slice(0, 16) %></td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <% } %>
+</section>
+<%- include('../partials/security-summary') %>

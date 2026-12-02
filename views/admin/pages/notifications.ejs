@@ -1,0 +1,23 @@
+<div class="admin-head">
+  <h1 class="text-h2 font-semibold">Notifications</h1>
+  <% if (anyUnread) { %><form method="post" action="<%= adminBase %>/notifications/read-all" data-submit-once><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button type="submit" class="btn btn-secondary btn-sm">Mark all read</button></form><% } %>
+</div>
+<% if (!rows.length) { %><p class="mt-6 text-small text-muted">Nothing here yet.</p><% } %>
+<ul class="mt-6 flex max-w-[44rem] flex-col gap-4">
+  <% rows.forEach(function (row) { %>
+  <li class="admin-card">
+    <h2 class="text-small font-semibold"><%= row.title %><% if (!row.readAt) { %> <span class="badge border-warning text-warning">Unread</span><% } %></h2>
+    <% if (row.body) { %><p class="mt-2 text-small text-muted"><%= row.body %></p><% } %>
+    <p class="mt-2 text-caption text-muted tabular-nums"><%= new Date(row.createdAt).toISOString().replace('T', ' ').slice(0, 16) %> UTC</p>
+    <div class="row-actions mt-4">
+      <% if (row.link) { %><a class="btn btn-secondary btn-sm" href="<%= adminBase %><%= row.link %>">Open</a><% } %>
+      <% if (!row.readAt) { %><form method="post" action="<%= adminBase %>/notifications/<%= row.id %>/read" data-submit-once><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button type="submit" class="btn btn-secondary btn-sm">Mark read</button></form><% } %>
+    </div>
+  </li>
+  <% }) %>
+</ul>
+<nav class="pager mt-6" aria-label="Pages">
+  <% if (newerHref !== null) { %><a class="btn btn-secondary btn-sm" href="<%= newerHref %>">Newer</a><% } %>
+  <span class="text-caption text-muted">Page <span class="tabular-nums"><%= page %></span></span>
+  <% if (olderHref !== null) { %><a class="btn btn-secondary btn-sm" href="<%= olderHref %>">Older</a><% } %>
+</nav>

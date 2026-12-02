@@ -15,17 +15,52 @@
 <section class="admin-card mt-6" aria-labelledby="ts-title">
   <h2 id="ts-title" class="text-h3 font-semibold">Two-step verification</h2>
   <% if (me.twoStepEnabled) { %>
-    <p class="mt-2 text-small text-muted">On. <span class="tabular-nums"><%= recoveryCodesLeft %></span> unused recovery codes.</p>
+    <p class="mt-2 text-small text-muted">On. At sign-in you can choose any method you have set up. <span class="tabular-nums"><%= recoveryCodesLeft %></span> unused recovery codes.</p>
     <div class="mt-4 flex flex-wrap gap-3">
       <a class="btn btn-secondary btn-sm" href="<%= adminBase %>/account/recovery-codes">New recovery codes</a>
-      <% if (!twoStepRequired) { %><a class="btn btn-secondary btn-sm" href="<%= adminBase %>/account/two-step/disable">Turn off</a><% } %>
     </div>
-    <% if (twoStepRequired) { %><p class="mt-3 text-caption text-muted">Two-step verification is required for admin users, so it cannot be turned off.</p><% } %>
   <% } else { %>
-    <p class="mt-2 text-small text-muted">Off. Add an authenticator app to protect your account.</p>
-    <a class="btn btn-primary btn-sm mt-4" href="<%= adminBase %>/two-step/setup">Set up</a>
+    <p class="mt-2 text-small text-muted">Off. Set up an authenticator app or a passkey to protect your account.</p>
   <% } %>
+  <% if (errorText) { %><div class="mt-4"><%- include('../partials/alert', { kind: 'danger', message: errorText }) %></div><% } %>
   <% if (form.errors.form) { %><div class="mt-4"><%- include('../partials/alert', { kind: 'danger', message: form.errors.form }) %></div><% } %>
+
+  <h3 class="mt-8 text-small font-semibold">Authenticator app</h3>
+  <% if (totpEnabled) { %>
+    <p class="mt-1 text-small text-muted">On.</p>
+    <% if (canTurnOffAuthenticator) { %><a class="btn btn-secondary btn-sm mt-3" href="<%= adminBase %>/account/two-step/disable">Turn off</a>
+    <% } else if (twoStepRequired) { %><p class="mt-2 text-caption text-muted">Two-step verification is required, so add a passkey before turning this off.</p><% } %>
+  <% } else { %>
+    <p class="mt-1 text-small text-muted">Off.</p>
+    <a class="btn btn-secondary btn-sm mt-3" href="<%= adminBase %>/two-step/setup">Set up an authenticator app</a>
+  <% } %>
+
+  <h3 class="mt-8 text-small font-semibold">Passkeys</h3>
+  <% if (!passkeys.length) { %><p class="mt-1 text-small text-muted">None registered.</p><% } else { %>
+  <div class="table-wrap mt-3">
+    <table class="admin-table">
+      <thead><tr><th scope="col">Name</th><th scope="col">Added (UTC)</th><th scope="col">Last used (UTC)</th><th scope="col"><span class="sr-only">Action</span></th></tr></thead>
+      <tbody>
+        <% passkeys.forEach(function (key) { %>
+        <tr>
+          <td data-label="Name"><%= key.name %></td>
+          <td data-label="Added (UTC)" class="tabular-nums"><%= new Date(key.createdAt).toISOString().replace('T', ' ').slice(0, 16) %></td>
+          <td data-label="Last used (UTC)" class="tabular-nums"><%= key.lastUsedAt ? new Date(key.lastUsedAt).toISOString().replace('T', ' ').slice(0, 16) : 'Never' %></td>
+          <td data-label="Action"><a class="btn btn-secondary btn-sm" href="<%= adminBase %>/account/passkeys/<%= key.id %>/remove">Remove</a></td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <% } %>
+  <form class="form mt-4" method="post" action="<%= adminBase %>/account/passkeys" data-submit-once>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="passkey" value="" data-passkey-field>
+    <%- include('../partials/field-input', { id: 'passkey-name', name: 'name', label: 'Passkey name', hint: 'For example, Work laptop or Phone.', value: '', maxlength: 60, required: false, error: '' }) %>
+    <%- include('../partials/reauth') %>
+    <button type="button" class="btn btn-primary btn-sm self-start" data-passkey="create" data-options-url="<%= adminBase %>/account/passkeys/options" data-csrf="<%= csrfToken %>"><%- icon('fingerprint', 'h-5 w-5') %><span>Add a passkey</span></button>
+    <p class="passkey-status" role="status" data-passkey-status></p>
+  </form>
 </section>
 
 <section class="admin-card mt-6" aria-labelledby="sess-title">

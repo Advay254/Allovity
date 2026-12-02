@@ -13,6 +13,17 @@
       </select>
       <% if (form.errors.role) { %><p class="field__error" id="role-error"><%- icon('circle-alert', 'h-4 w-4') %><span><%= form.errors.role %></span></p><% } %>
     </div>
+    <% if (managers.length) { %>
+    <div class="field">
+      <label class="field__label" for="managerId">Manager (editors only)</label>
+      <select class="field__input" id="managerId" name="managerId">
+        <% managers.forEach(function (manager) { %><option value="<%= manager.id %>"<%= (form.values.managerId || ownerId) === manager.id ? ' selected' : '' %>><%= manager.name %></option><% }) %>
+      </select>
+      <p class="field__hint">Ignored when you create an admin. Admins report to you.</p>
+    </div>
+    <% } %>
+    <%- include('../partials/sections-picker', { sections: sections, mode: form.values.sectionMode, selected: (form.values.sections || '').split(',') }) %>
+    <p class="field__hint">Sections apply to editors only.</p>
     <%- include('../partials/field', { id: 'password', name: 'password', label: 'Temporary password', hint: 'Generated for you. You can replace it.', value: form.values.password || '', autocomplete: 'off', maxlength: 128, spellcheck: 'false', error: form.errors.password }) %>
     <%- include('../partials/reauth') %>
     <div class="flex flex-wrap gap-3">

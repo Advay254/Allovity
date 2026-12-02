@@ -1,0 +1,27 @@
+<section class="admin-card admin-card--narrow" aria-labelledby="page-title">
+  <h1 id="page-title" class="text-h3 font-semibold">Hand over ownership</h1>
+  <p class="mt-2 text-small text-muted">The person you choose becomes the owner. You become an admin and keep the editors you manage. You are both signed out everywhere. There is always exactly one owner.</p>
+  <% if (form.errors.form) { %><div class="mt-4"><%- include('../partials/alert', { kind: 'danger', message: form.errors.form }) %></div><% } %>
+  <% if (!ready) { %><div class="mt-4"><%- include('../partials/alert', { kind: 'warning', message: 'Turn on two-step verification on your own account first. Handing over ownership needs a fresh authenticator code or passkey.' }) %></div>
+  <% } else if (!candidates.length) { %><div class="mt-4"><%- include('../partials/alert', { kind: 'info', message: 'No admin can receive ownership yet. They must be active and have two-step verification on.' }) %></div>
+  <% } else { %>
+  <form class="form mt-6" method="post" action="<%= adminBase %>/ownership/transfer" data-submit-once>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="passkey" value="" data-passkey-field>
+    <div class="field">
+      <label class="field__label" for="targetId">New owner</label>
+      <select class="field__input" id="targetId" name="targetId" required>
+        <% candidates.forEach(function (c) { %><option value="<%= c.id %>"<%= form.values.targetId === c.id ? ' selected' : '' %>><%= c.name %> (<%= c.email %>)</option><% }) %>
+      </select>
+    </div>
+    <%- include('../partials/field', { id: 'currentPassword', name: 'currentPassword', label: 'Your password', hint: 'Always asked for this action.', type: 'password', autocomplete: 'current-password', maxlength: 1024, error: form.errors.currentPassword }) %>
+    <% if (hasTotp) { %><%- include('../partials/field-input', { id: 'code', name: 'code', label: 'Authenticator code', hint: hasPasskey ? 'Enter a fresh code, or use a passkey below.' : 'Enter a fresh code from your authenticator app.', value: '', autocomplete: 'one-time-code', inputmode: 'numeric', maxlength: 20, required: !hasPasskey, error: form.errors.code }) %><% } else if (form.errors.code) { %><%- include('../partials/alert', { kind: 'danger', message: form.errors.code }) %><% } %>
+    <div class="flex flex-wrap gap-3">
+      <button type="submit" class="btn btn-danger">Hand over ownership</button>
+      <% if (hasPasskey) { %><button type="button" class="btn btn-secondary" data-passkey="get" data-options-url="<%= adminBase %>/ownership/passkey-options" data-csrf="<%= csrfToken %>"><%- icon('fingerprint', 'h-5 w-5') %><span>Confirm with a passkey</span></button><% } %>
+      <a class="btn btn-secondary" href="<%= adminBase %>/users">Cancel</a>
+    </div>
+    <p class="passkey-status" role="status" data-passkey-status></p>
+  </form>
+  <% } %>
+</section>

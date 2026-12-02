@@ -1,0 +1,29 @@
+<h1 class="text-h2 font-semibold">My submissions</h1>
+<% if (flash) { %><div class="mt-6"><%- include('../partials/alert', { kind: 'success', message: flash }) %></div><% } %>
+<div class="table-wrap mt-6">
+  <table class="admin-table">
+    <thead><tr><th scope="col">Item</th><th scope="col">Status</th><th scope="col">Submitted (UTC)</th><th scope="col">Reviewer note</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+      <% if (!rows.length) { %><tr><td colspan="5">You have not submitted anything yet.</td></tr><% } %>
+      <% rows.forEach(function (row) { %>
+      <tr>
+        <td data-label="Item"><strong><%= row.label %></strong><br><span class="text-caption text-muted"><%= row.section %>, version <%= row.version %></span></td>
+        <td data-label="Status"><%= row.statusLabel %></td>
+        <td data-label="Submitted (UTC)" class="tabular-nums"><%= new Date(row.createdAt).toISOString().replace('T', ' ').slice(0, 16) %></td>
+        <td data-label="Reviewer note"><%= row.reviewNote || 'None' %></td>
+        <td data-label="Actions">
+          <div class="row-actions">
+            <a class="btn btn-secondary btn-sm" href="<%= row.href %>"><%= row.status === 'changes_requested' ? 'Edit and resubmit' : 'Open item' %></a>
+            <% if (row.status === 'pending') { %><form method="post" action="<%= adminBase %>/submissions/<%= row.id %>/withdraw" data-submit-once><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button type="submit" class="btn btn-secondary btn-sm">Withdraw</button></form><% } %>
+          </div>
+        </td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<nav class="pager mt-6" aria-label="Pages">
+  <% if (newerHref !== null) { %><a class="btn btn-secondary btn-sm" href="<%= newerHref %>">Newer</a><% } %>
+  <span class="text-caption text-muted">Page <span class="tabular-nums"><%= page %></span></span>
+  <% if (olderHref !== null) { %><a class="btn btn-secondary btn-sm" href="<%= olderHref %>">Older</a><% } %>
+</nav>

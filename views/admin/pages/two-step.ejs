@@ -3,21 +3,34 @@
   <h1 id="page-title" class="text-h3 font-semibold">Two-step verification</h1>
   <% if (recoveryMode) { %>
     <p class="mt-2 text-small text-muted">Enter one of your unused recovery codes. Each code works once.</p>
-  <% } else { %>
-    <p class="mt-2 text-small text-muted">Enter the 6 digit code from your authenticator app.</p>
-  <% } %>
-  <form class="form mt-6" method="post" action="<%= adminBase %>/login/two-step" data-submit-once>
-    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-    <% if (recoveryMode) { %>
+    <form class="form mt-6" method="post" action="<%= adminBase %>/login/two-step" data-submit-once>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <input type="hidden" name="mode" value="recovery">
       <%- include('../partials/field', { id: 'recovery', name: 'recovery', label: 'Recovery code', autocomplete: 'off', maxlength: 40, spellcheck: 'false', autofocus: true, error: form.errors.code }) %>
-    <% } else { %>
-      <%- include('../partials/field', { id: 'code', name: 'code', label: 'Authentication code', autocomplete: 'one-time-code', inputmode: 'numeric', maxlength: 20, autofocus: true, error: form.errors.code }) %>
+      <button type="submit" class="btn btn-primary w-full">Verify</button>
+    </form>
+  <% } else { %>
+    <p class="mt-2 text-small text-muted"><%= hasTotp && hasPasskey ? 'Choose how to verify it is you.' : (hasPasskey ? 'Use your passkey to verify it is you.' : 'Enter the 6 digit code from your authenticator app.') %></p>
+    <% if (!hasTotp && form.errors.code) { %><div class="mt-4"><%- include('../partials/alert', { kind: 'danger', message: form.errors.code }) %></div><% } %>
+    <% if (hasTotp) { %>
+    <form class="form mt-6" method="post" action="<%= adminBase %>/login/two-step" data-submit-once>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <%- include('../partials/field', { id: 'code', name: 'code', label: 'Authentication code', autocomplete: 'one-time-code', inputmode: 'numeric', maxlength: 20, autofocus: !hasPasskey, error: form.errors.code }) %>
+      <button type="submit" class="btn btn-primary w-full">Verify</button>
+    </form>
     <% } %>
-    <button type="submit" class="btn btn-primary w-full">Verify</button>
-  </form>
+    <% if (hasPasskey) { %>
+    <form class="form mt-6" method="post" action="<%= adminBase %>/login/two-step" data-submit-once>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="mode" value="passkey">
+      <input type="hidden" name="passkey" value="" data-passkey-field>
+      <button type="button" class="btn <%= hasTotp ? 'btn-secondary' : 'btn-primary' %> w-full" data-passkey="get" data-options-url="<%= adminBase %>/login/passkey/options" data-csrf="<%= csrf %>"><%- icon('fingerprint', 'h-5 w-5') %><span>Use a passkey</span></button>
+      <p class="passkey-status" role="status" data-passkey-status></p>
+    </form>
+    <% } %>
+  <% } %>
   <p class="mt-6 text-small">
-    <% if (recoveryMode) { %><a class="link" href="<%= adminBase %>/login/two-step">Use an authenticator code instead</a>
+    <% if (recoveryMode) { %><a class="link" href="<%= adminBase %>/login/two-step">Use <%= hasTotp && hasPasskey ? 'a code or passkey' : (hasPasskey ? 'a passkey' : 'an authenticator code') %> instead</a>
     <% } else { %><a class="link" href="<%= adminBase %>/login/two-step?mode=recovery">Use a recovery code instead</a><% } %>
   </p>
   <form method="post" action="<%= adminBase %>/logout" class="mt-4">

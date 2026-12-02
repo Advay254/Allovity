@@ -1,0 +1,54 @@
+<h1 class="text-h2 font-semibold">Dashboard</h1>
+<p class="mt-2 text-small text-muted">Signed in as <%= me.displayName %>, editor.</p>
+<% if (editor.changesRequested > 0) { %><div class="mt-6"><%- include('../partials/alert', { kind: 'warning', title: 'Changes requested', message: editor.changesRequested === 1 ? 'A reviewer sent one item back to you.' : 'A reviewer sent ' + editor.changesRequested + ' items back to you.' }) %><p class="mt-3 text-small"><a class="link" href="<%= adminBase %>/submissions">Open my submissions</a></p></div><% } %>
+
+<section class="admin-card mt-8" aria-labelledby="sections-title">
+  <h2 id="sections-title" class="text-h3 font-semibold">Your sections</h2>
+  <% if (!editor.sections.length) { %><p class="mt-2 text-small text-muted">You have no sections yet. Ask your manager to give you access.</p><% } else { %>
+  <ul class="mt-4 flex flex-wrap gap-3">
+    <% editor.sections.forEach(function (section) { %><li><a class="btn btn-secondary btn-sm" href="<%= adminBase %>/content/<%= section.id %>"><%= section.label %></a></li><% }) %>
+  </ul>
+  <% } %>
+</section>
+
+<section class="admin-card mt-6" aria-labelledby="drafts-title">
+  <h2 id="drafts-title" class="text-h3 font-semibold">Your drafts</h2>
+  <% if (!editor.drafts.length) { %><p class="mt-2 text-small text-muted">No drafts right now.</p><% } else { %>
+  <div class="table-wrap mt-4">
+    <table class="admin-table">
+      <thead><tr><th scope="col">Title</th><th scope="col">Section</th><th scope="col">Updated (UTC)</th></tr></thead>
+      <tbody>
+        <% editor.drafts.forEach(function (draft) { %>
+        <tr>
+          <td data-label="Title"><a class="link" href="<%= adminBase %>/content/<%= draft.type %>/<%= draft.id %>"><%= draft.title %></a></td>
+          <td data-label="Section"><%= draft.section %></td>
+          <td data-label="Updated (UTC)" class="tabular-nums"><%= new Date(draft.updatedAt).toISOString().replace('T', ' ').slice(0, 16) %></td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <% } %>
+</section>
+
+<section class="admin-card mt-6" aria-labelledby="subs-title">
+  <h2 id="subs-title" class="text-h3 font-semibold">Your submissions</h2>
+  <% if (!editor.submissions.length) { %><p class="mt-2 text-small text-muted">Nothing submitted yet.</p><% } else { %>
+  <div class="table-wrap mt-4">
+    <table class="admin-table">
+      <thead><tr><th scope="col">Item</th><th scope="col">Status</th><th scope="col">Submitted (UTC)</th></tr></thead>
+      <tbody>
+        <% editor.submissions.forEach(function (row) { %>
+        <tr>
+          <td data-label="Item"><strong><%= row.title %></strong><br><span class="text-caption text-muted"><%= row.section %></span></td>
+          <td data-label="Status"><%= row.status %><% if (row.note) { %><br><span class="text-caption text-muted"><%= row.note %></span><% } %></td>
+          <td data-label="Submitted (UTC)" class="tabular-nums"><%= new Date(row.at).toISOString().replace('T', ' ').slice(0, 16) %></td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <a class="btn btn-secondary btn-sm mt-6" href="<%= adminBase %>/submissions">Open my submissions</a>
+  <% } %>
+</section>
+<%- include('../partials/security-summary') %>
