@@ -466,6 +466,31 @@
     @apply mt-6 grid grid-cols-2 gap-3 rounded-md border border-line p-4;
   }
 
+  /* Counts beside navigation labels, and the review comparison. */
+  .admin-count {
+    @apply ml-auto inline-flex min-w-[1.5rem] items-center justify-center rounded-sm border border-line-strong px-1.5 font-mono text-caption tabular-nums text-fg;
+  }
+
+  .compare {
+    @apply mt-4 grid gap-3 md:grid-cols-2;
+  }
+
+  .compare__side {
+    @apply min-w-0 rounded-md border border-line p-4;
+  }
+
+  .compare__text {
+    @apply mt-2 whitespace-pre-wrap break-words text-small text-fg;
+  }
+
+  .passkey-status {
+    @apply mt-3 text-small text-muted;
+  }
+
+  .check-list {
+    @apply flex flex-col gap-3;
+  }
+
   html.is-locked {
     overflow: hidden;
   }
