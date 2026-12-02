@@ -1,0 +1,17 @@
+<fieldset class="field min-w-0">
+  <legend class="field__label">Sections</legend>
+  <p class="field__hint" id="sections-hint">Editors only see and edit the sections you choose. New editors start with none.</p>
+  <div class="field__check mt-3">
+    <input class="field__checkbox" id="sectionMode" name="sectionMode" type="checkbox" value="all"<%= mode === 'all' ? ' checked' : '' %> aria-describedby="sections-hint">
+    <label class="field__label" for="sectionMode">All sections, including ones added later</label>
+  </div>
+  <div class="check-list mt-3">
+    <% sections.forEach(function (section) { %>
+    <div class="field__check">
+      <input class="field__checkbox" id="section-<%= section.id %>" name="sections" type="checkbox" value="<%= section.id %>"<%= selected.indexOf(section.id) !== -1 ? ' checked' : '' %>>
+      <label class="field__label" for="section-<%= section.id %>"><%= section.label %></label>
+    </div>
+    <% }) %>
+  </div>
+  <p class="field__hint mt-3">The list is used when "All sections" is off.</p>
+</fieldset>

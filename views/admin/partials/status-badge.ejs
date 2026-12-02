@@ -1,1 +1,1 @@
-<span class="badge<%= statusKey === 'published' ? ' border-success text-success' : (statusKey === 'changed' ? ' border-warning text-warning' : '') %>"><%= statusLabel %></span>
+<span class="badge<%= statusKey === 'published' ? ' border-success text-success' : (statusKey === 'changed' || statusKey === 'review' ? ' border-warning text-warning' : (statusKey === 'changes' ? ' border-danger text-danger' : '')) %>"><%= statusLabel %></span>
