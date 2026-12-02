@@ -3,6 +3,7 @@ import { decryptText, encryptText, hmacHex } from '../security/crypto.js';
 import { passwordProblem } from '../security/password.js';
 import * as totp from '../security/totp.js';
 import { writeAudit, type AuditAction } from './audit.js';
+import { finishAuthentication } from './passkeys.js';
 import {
   accountId,
   checkFailureLimits,
@@ -197,7 +198,7 @@ function mfaKeys(svc: AdminServices, user: AdminUserRecord, ip: string): LimitKe
 export async function verifyTwoStep(
   svc: AdminServices,
   pending: LoadedSession,
-  input: { code?: string; recovery?: string },
+  input: { code?: string; recovery?: string; passkey?: string },
   info: RequestInfo,
 ): Promise<TwoStepResult> {
   const { user } = pending;
@@ -216,13 +217,15 @@ export async function verifyTwoStep(
     return { kind: 'throttled', retryAfterSeconds: limit.retryAfterSeconds };
   }
 
-  let method: 'totp' | 'recovery' | null = null;
+  let method: 'totp' | 'recovery' | 'passkey' | null = null;
   const recovery = input.recovery?.trim();
-  if (recovery) {
+  if (input.passkey !== undefined) {
+    if (await finishAuthentication(svc, pending, 'sign-in', input.passkey)) method = 'passkey';
+  } else if (recovery) {
     if (await consumeRecoveryCode(svc.pool, user.id, recoveryHash(svc, recovery))) {
       method = 'recovery';
     }
-  } else if (input.code && user.totpSecretEncrypted) {
+  } else if (input.code && user.totpSecretEncrypted && user.totpEnabled) {
     const secret = decryptText(svc.keys.totp, user.totpSecretEncrypted);
     const step = secret ? totp.matchStep(secret, input.code.replace(/\s/g, ''), svc.now()) : null;
     if (step !== null && (await consumeTotpStep(svc.pool, user.id, step))) method = 'totp';
@@ -391,6 +394,79 @@ export async function requireRecentPassword(
   }
   await markReauthenticated(svc.pool, loaded.session.id, svc.now());
   loaded.session.reauthenticatedAt = new Date(svc.now());
+  return { kind: 'ok' };
+}
+
+/* Fresh checks for the most sensitive actions ------------------------------------------ */
+
+export type FreshResult =
+  { kind: 'ok' } | { kind: 'invalid' } | { kind: 'throttled'; retryAfterSeconds: number };
+
+/**
+ * Checks the password now, ignoring the five minute window. Used where a recent
+ * sign-in is not enough, such as handing over ownership.
+ */
+export async function verifyPasswordNow(
+  svc: AdminServices,
+  loaded: LoadedSession,
+  password: string | undefined,
+  info: RequestInfo,
+): Promise<FreshResult> {
+  const keys = signInKeys(svc, loaded.user.email, info.ip, 'login');
+  const limit = await checkFailureLimits(svc, keys);
+  if (limit.blocked) {
+    await svc.hasher.spendTime(password ?? '');
+    return { kind: 'throttled', retryAfterSeconds: limit.retryAfterSeconds };
+  }
+  const matches =
+    typeof password === 'string' &&
+    password.length > 0 &&
+    (await svc.hasher.verify(loaded.user.passwordHash, password));
+  if (!matches) {
+    if (!password) await svc.hasher.spendTime('');
+    await recordFailure(svc, keys);
+    return { kind: 'invalid' };
+  }
+  await markReauthenticated(svc.pool, loaded.session.id, svc.now());
+  loaded.session.reauthenticatedAt = new Date(svc.now());
+  return { kind: 'ok' };
+}
+
+/**
+ * Checks a fresh second step: an authenticator code (each time step works once, so a
+ * replayed code is refused) or a passkey signature over a one-time challenge. Recovery
+ * codes are not accepted here.
+ */
+export async function verifyFreshSecondStep(
+  svc: AdminServices,
+  loaded: LoadedSession,
+  input: { code?: string; passkey?: string },
+  info: RequestInfo,
+): Promise<FreshResult> {
+  const { user } = loaded;
+  const keys = mfaKeys(svc, user, info.ip);
+  const limit = await checkFailureLimits(svc, keys);
+  if (limit.blocked) return { kind: 'throttled', retryAfterSeconds: limit.retryAfterSeconds };
+
+  let ok = false;
+  if (input.passkey) {
+    ok = await finishAuthentication(svc, loaded, 'confirm', input.passkey);
+  } else if (input.code && user.totpSecretEncrypted && user.totpEnabled) {
+    const secret = decryptText(svc.keys.totp, user.totpSecretEncrypted);
+    const step = secret ? totp.matchStep(secret, input.code.replace(/\s/g, ''), svc.now()) : null;
+    ok = step !== null && (await consumeTotpStep(svc.pool, user.id, step));
+  }
+  if (!ok) {
+    await recordFailure(svc, keys);
+    await audit(svc, 'auth.two_step_failed', {
+      actor: actorOf(user),
+      entity: 'admin_user',
+      entityId: user.id,
+      metadata: { scope: 'sensitive_action' },
+      ip: info.ip,
+    });
+    return { kind: 'invalid' };
+  }
   return { kind: 'ok' };
 }
 

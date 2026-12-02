@@ -9,8 +9,15 @@ export interface AdminUser {
   role: Role;
   active: boolean;
   mustChangePassword: boolean;
+  /** True when a second step is set up: an authenticator, a passkey, or both. */
   twoStepEnabled: boolean;
+  totpEnabled: boolean;
+  passkeyCount: number;
   twoStepPending: boolean;
+  /** The account that manages this one. Null for the owner. */
+  managerId: string | null;
+  /** Editors only: "all" sections or a "selected" list. */
+  sectionMode: 'all' | 'selected';
   lastLoginAt: Date | null;
   createdAt: Date;
 }
@@ -22,9 +29,13 @@ export interface AdminUserRecord extends AdminUser {
 }
 
 const COLUMNS = `id, email, display_name, password_hash, role, active, must_change_password,
-  totp_secret_encrypted, totp_enabled_at, totp_last_step, last_login_at, created_at`;
+  totp_secret_encrypted, totp_enabled_at, totp_last_step, last_login_at, created_at,
+  manager_id, section_mode,
+  (SELECT count(*)::int FROM admin_passkeys p WHERE p.user_id = admin_users.id) AS passkey_count`;
 
 function toRecord(row: Record<string, unknown>): AdminUserRecord {
+  const totpEnabled = row.totp_enabled_at !== null && row.totp_enabled_at !== undefined;
+  const passkeyCount = Number(row.passkey_count ?? 0);
   return {
     id: row.id as string,
     email: row.email as string,
@@ -34,7 +45,11 @@ function toRecord(row: Record<string, unknown>): AdminUserRecord {
     active: row.active as boolean,
     mustChangePassword: row.must_change_password as boolean,
     totpSecretEncrypted: (row.totp_secret_encrypted as string | null) ?? null,
-    twoStepEnabled: row.totp_enabled_at !== null && row.totp_enabled_at !== undefined,
+    twoStepEnabled: totpEnabled || passkeyCount > 0,
+    totpEnabled,
+    passkeyCount,
+    managerId: (row.manager_id as string | null) ?? null,
+    sectionMode: row.section_mode === 'all' ? 'all' : 'selected',
     twoStepPending:
       (row.totp_enabled_at === null || row.totp_enabled_at === undefined) &&
       row.totp_secret_encrypted !== null &&
@@ -84,12 +99,45 @@ export async function findUserById(db: Queryable, id: string): Promise<AdminUser
   return res.rows[0] ? toRecord(res.rows[0]) : null;
 }
 
+const ORDER = `ORDER BY CASE role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END, lower(display_name), email`;
+
+/** Every account. Only the owner's screens use this. */
 export async function listUsers(db: Queryable): Promise<AdminUser[]> {
+  const res = await db.query(`SELECT ${COLUMNS} FROM admin_users ${ORDER}`);
+  return res.rows.map((row) => publicUser(toRecord(row)));
+}
+
+/** The accounts a person may see on the team screens: the owner sees all, others see themselves and the accounts they manage. */
+export async function listTeamFor(
+  db: Queryable,
+  viewer: { id: string; seesAll: boolean },
+): Promise<AdminUser[]> {
+  if (viewer.seesAll) return listUsers(db);
   const res = await db.query(
-    `SELECT ${COLUMNS} FROM admin_users
-     ORDER BY CASE role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END, lower(display_name), email`,
+    `SELECT ${COLUMNS} FROM admin_users WHERE id = $1 OR manager_id = $1 ${ORDER}`,
+    [viewer.id],
   );
   return res.rows.map((row) => publicUser(toRecord(row)));
+}
+
+/** Display names for a set of actor identifiers such as \"user:<id>\". Unknown people are left out. */
+export async function displayNames(db: Queryable, actors: string[]): Promise<Map<string, string>> {
+  const ids = [
+    ...new Set(
+      actors
+        .filter((actor) => actor.startsWith('user:'))
+        .map((actor) => actor.slice(5))
+        .filter((id) => /^[0-9a-f-]{36}$/i.test(id)),
+    ),
+  ];
+  const map = new Map<string, string>([['system', 'System']]);
+  if (ids.length === 0) return map;
+  const res = await db.query(
+    'SELECT id, display_name FROM admin_users WHERE id = ANY($1::uuid[])',
+    [ids],
+  );
+  for (const row of res.rows) map.set(`user:${row.id as string}`, row.display_name as string);
+  return map;
 }
 
 export async function countUsers(db: Queryable): Promise<number> {
@@ -104,19 +152,27 @@ export async function countActiveOwners(db: Queryable): Promise<number> {
   return res.rows[0].n as number;
 }
 
+export async function findOwner(db: Queryable): Promise<AdminUserRecord | null> {
+  const res = await db.query(`SELECT ${COLUMNS} FROM admin_users WHERE role = 'owner' LIMIT 1`);
+  return res.rows[0] ? toRecord(res.rows[0]) : null;
+}
+
 export interface NewUser {
   email: string;
   displayName: string;
   passwordHash: string;
   role: Role;
   mustChangePassword: boolean;
+  managerId?: string | null;
+  sectionMode?: 'all' | 'selected';
 }
 
 /** Returns null when the email is already taken. */
 export async function insertUser(db: Queryable, user: NewUser): Promise<AdminUserRecord | null> {
   const res = await db.query(
-    `INSERT INTO admin_users (email, display_name, password_hash, role, must_change_password)
-     VALUES ($1, $2, $3, $4, $5)
+    `INSERT INTO admin_users
+       (email, display_name, password_hash, role, must_change_password, manager_id, section_mode)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
      ON CONFLICT (email) DO NOTHING
      RETURNING ${COLUMNS}`,
     [
@@ -125,6 +181,8 @@ export async function insertUser(db: Queryable, user: NewUser): Promise<AdminUse
       user.passwordHash,
       user.role,
       user.mustChangePassword,
+      user.managerId ?? null,
+      user.sectionMode ?? 'selected',
     ],
   );
   return res.rows[0] ? toRecord(res.rows[0]) : null;
@@ -140,10 +198,6 @@ export async function setPassword(
     'UPDATE admin_users SET password_hash = $2, must_change_password = $3, updated_at = now() WHERE id = $1',
     [id, passwordHash, mustChange],
   );
-}
-
-export async function setRole(db: Queryable, id: string, role: Role): Promise<void> {
-  await db.query('UPDATE admin_users SET role = $2, updated_at = now() WHERE id = $1', [id, role]);
 }
 
 export async function setActive(db: Queryable, id: string, active: boolean): Promise<void> {
@@ -175,6 +229,18 @@ export async function clearTotp(db: Queryable, id: string): Promise<void> {
      WHERE id = $1`,
     [id],
   );
+  // Recovery codes stay while a passkey remains, because they still protect that second step.
+  await db.query(
+    `DELETE FROM admin_recovery_codes
+     WHERE user_id = $1 AND NOT EXISTS (SELECT 1 FROM admin_passkeys WHERE user_id = $1)`,
+    [id],
+  );
+}
+
+/** Removes every second step: authenticator, passkeys and recovery codes. Used by resets and recovery. */
+export async function clearSecondStep(db: Queryable, id: string): Promise<void> {
+  await db.query('DELETE FROM admin_passkeys WHERE user_id = $1', [id]);
+  await clearTotp(db, id);
   await db.query('DELETE FROM admin_recovery_codes WHERE user_id = $1', [id]);
 }
 

@@ -1,7 +1,7 @@
 import { writeAudit } from './audit.js';
 import type { AdminServices } from './services.js';
 import { revokeUserSessions } from './sessions.js';
-import { clearTotp, countUsers, findUserByEmail, insertUser, setPassword } from './users.js';
+import { clearSecondStep, countUsers, findUserByEmail, insertUser, setPassword } from './users.js';
 import { passwordProblem } from '../security/password.js';
 
 /**
@@ -82,7 +82,7 @@ export async function bootstrapAdmin(svc: AdminServices): Promise<void> {
   }
 
   await setPassword(svc.pool, owner.id, await svc.hasher.hash(initialPassword), true);
-  await clearTotp(svc.pool, owner.id);
+  await clearSecondStep(svc.pool, owner.id);
   await revokeUserSessions(svc.pool, owner.id);
   await writeAudit(svc.pool, {
     actor: 'system',
@@ -91,6 +91,6 @@ export async function bootstrapAdmin(svc: AdminServices): Promise<void> {
     entityId: owner.id,
   });
   logger.warn(
-    'EMERGENCY RECOVERY APPLIED: the owner password was replaced, two-step verification was cleared and all sessions were revoked. Sign in, then set ADMIN_EMERGENCY_RESET to false and REMOVE ADMIN_INITIAL_PASSWORD.',
+    'EMERGENCY RECOVERY APPLIED: the owner password was replaced, two-step verification (authenticator and passkeys) was cleared and all sessions were revoked. Sign in, then set ADMIN_EMERGENCY_RESET to false and REMOVE ADMIN_INITIAL_PASSWORD.',
   );
 }

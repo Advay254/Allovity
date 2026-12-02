@@ -39,6 +39,19 @@ export type AuditAction =
   | 'storage.connection_tested'
   | 'storage.credentials_removed'
   | 'system.first_owner_created'
+  | 'user.updated'
+  | 'user.deleted'
+  | 'user.sections_changed'
+  | 'user.manager_changed'
+  | 'ownership.transferred'
+  | 'team.policy_changed'
+  | 'review.submitted'
+  | 'review.withdrawn'
+  | 'review.approved'
+  | 'review.changes_requested'
+  | 'review.rejected'
+  | 'passkey.added'
+  | 'passkey.removed'
   | 'system.emergency_recovery';
 
 export const AUDIT_ACTIONS: readonly AuditAction[] = [
@@ -78,6 +91,19 @@ export const AUDIT_ACTIONS: readonly AuditAction[] = [
   'storage.connection_tested',
   'storage.credentials_removed',
   'system.first_owner_created',
+  'user.updated',
+  'user.deleted',
+  'user.sections_changed',
+  'user.manager_changed',
+  'ownership.transferred',
+  'team.policy_changed',
+  'review.submitted',
+  'review.withdrawn',
+  'review.approved',
+  'review.changes_requested',
+  'review.rejected',
+  'passkey.added',
+  'passkey.removed',
   'system.emergency_recovery',
 ];
 
@@ -148,12 +174,25 @@ export interface AuditRow {
 
 export const AUDIT_PAGE_SIZE = 25;
 
+/** Whose events a viewer may see. The restriction is part of the query, not the view. */
+export type AuditScope = { kind: 'all' } | { kind: 'team'; adminId: string };
+
 export async function listAudit(
   db: Queryable,
-  filter: { action?: string; actor?: string; page: number },
+  filter: { action?: string; actor?: string; page: number; scope?: AuditScope },
 ): Promise<{ rows: AuditRow[]; hasMore: boolean }> {
   const where: string[] = [];
   const params: unknown[] = [];
+  const scope = filter.scope ?? { kind: 'all' };
+  if (scope.kind === 'team') {
+    params.push(scope.adminId);
+    const me = `$${params.length}`;
+    // Events where the actor or the target account is the admin or one of their editors.
+    where.push(
+      `(actor IN (SELECT 'user:' || id::text FROM admin_users WHERE id = ${me}::uuid OR manager_id = ${me}::uuid)
+        OR (entity = 'admin_user' AND entity_id IN (SELECT id::text FROM admin_users WHERE id = ${me}::uuid OR manager_id = ${me}::uuid)))`,
+    );
+  }
   if (filter.action) {
     params.push(filter.action);
     where.push(`action = $${params.length}`);

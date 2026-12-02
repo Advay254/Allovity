@@ -11,7 +11,11 @@ import {
   verifyPreSignInToken,
   verifySessionCsrf,
 } from './csrf.js';
-import { navFor } from './nav.js';
+import { navFor, type NavState } from './nav.js';
+import { unreadCount } from './notifications.js';
+import { queueCount } from './review.js';
+import { allows, sectionAccessFor, type SectionAccess } from './sections.js';
+import { getTeamPolicy } from './team.js';
 import type { AdminServices } from './services.js';
 import { loadSession, touchSession, type LoadedSession } from './sessions.js';
 import type { RequestInfo } from './auth.js';
@@ -98,12 +102,19 @@ export async function renderAdminPlain(
   view: string,
   title: string,
   data: Record<string, unknown> = {},
+  extraScript?: string,
 ): Promise<void> {
   await renderPage(
     req,
     res,
     view,
-    { pageId: 'admin-plain', title, noindex: true, pageScript: 'admin/forms.js' },
+    {
+      pageId: 'admin-plain',
+      title,
+      noindex: true,
+      pageScript: 'admin/forms.js',
+      ...(extraScript ? { extraScript } : {}),
+    },
     { adminBase: res.locals.adminBase, ...data },
     'admin/layout-plain',
   );
@@ -137,12 +148,55 @@ export async function renderAdminShell(
       adminBase: res.locals.adminBase,
       me: publicUser(loaded.user),
       csrfToken: res.locals.csrfToken,
-      navItems: navFor(loaded.user.role),
+      navItems: navFor(loaded.user.role, navStateOf(res)),
       navId: options.navId,
       ...options.data,
     },
     'admin/layout',
   );
+}
+
+const EMPTY_NAV: NavState = {
+  sections: { all: true, ids: new Set() },
+  badges: { notifications: 0, review: 0 },
+};
+
+export function navStateOf(res: Response): NavState {
+  return (res.locals.navState as NavState | undefined) ?? EMPTY_NAV;
+}
+
+/** The sections the signed-in person can open right now, read fresh for this request. */
+export function sectionsOf(res: Response): SectionAccess {
+  return navStateOf(res).sections;
+}
+
+export function sectionAllowed(res: Response, typeId: string): boolean {
+  return allows(sectionsOf(res), typeId);
+}
+
+/**
+ * Loads, once per request, what navigation and the section check need: the person's
+ * current sections and the unread and review counts. Nothing is kept in the session, so a
+ * change to someone's sections or role applies on their very next request.
+ */
+export function exposeNavState(svc: AdminServices): RequestHandler {
+  return wrap(async (_req, res, next) => {
+    const loaded = stateOf(res).loaded;
+    if (loaded && loaded.session.stage === 'active') {
+      const user = loaded.user;
+      const [sections, notifications] = await Promise.all([
+        sectionAccessFor(svc.pool, user),
+        unreadCount(svc.pool, user.id),
+      ]);
+      let review = 0;
+      if (can(user.role, 'review.decide')) {
+        const policy = await getTeamPolicy(svc.pool);
+        review = await queueCount(svc.pool, user, policy.reviewPolicy);
+      }
+      res.locals.navState = { sections, badges: { notifications, review } } satisfies NavState;
+    }
+    next();
+  });
 }
 
 /** Creates (once) the random pre-sign-in cookie and exposes a signed form token for it. */
