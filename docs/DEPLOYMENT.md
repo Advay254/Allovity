@@ -34,7 +34,7 @@ This guide is for whoever deploys the site. It does not assume a particular host
 Anyone who can edit your host's environment settings already controls the site, so recovery is done there, with no extra account to protect.
 
 1. Set `ADMIN_INITIAL_EMAIL` to the owner's email and `ADMIN_INITIAL_PASSWORD` to a new passphrase.
-2. Set `ADMIN_EMERGENCY_RESET` to `true` and restart. The logs print a loud notice. The owner's password is replaced, two-step verification is cleared, all their sessions end and they must choose a new password. No other account is touched.
+2. Set `ADMIN_EMERGENCY_RESET` to `true` and restart. The logs print a loud notice. The owner's password is replaced, two-step verification (authenticator, passkeys and recovery codes) is cleared, all their sessions end and they must choose a new password. No other account is touched.
 3. Sign in, change the password, set up two-step verification again.
 4. **Set `ADMIN_EMERGENCY_RESET` back to `false` and delete `ADMIN_INITIAL_PASSWORD`.** While it stays on, every restart repeats the reset.
 

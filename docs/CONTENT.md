@@ -22,6 +22,8 @@ The content engine lets people with the right role edit parts of the site from t
 | Publish, unpublish, archive, restore from archive, reorder | `content.publish`                 | yes   | yes   | no                      |
 | Delete permanently                                         | `content.delete` and the password | yes   | yes   | no                      |
 
+Editors cannot publish. They use `content.submit` to send a saved version for review, and only in the sections they have. See `docs/TEAM.md`.
+
 Site settings use `settings.manage` for editing, so editors cannot see it. Every route checks the permission on the server. Every change is a POST with the forgery token.
 
 ## Adding a content type

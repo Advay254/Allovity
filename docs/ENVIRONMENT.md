@@ -58,6 +58,8 @@ The first two rows decide whether the admin area works at all. The rest have saf
 
 Boolean values accept `true`, `false`, `1`, `0`, `yes` and `no`.
 
+Passkeys add no variables. They are tied to the host of `PUBLIC_SITE_URL`, so open the admin on that address.
+
 ## Warnings you may see in the logs
 
 - `ADMIN_PATH_SLUG is short`: values under 12 characters are accepted but easier to guess.

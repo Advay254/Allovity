@@ -1,5 +1,17 @@
 # Version log
 
+## 1.4.0: Team, review and passkeys
+
+- A team hierarchy with one owner. Every admin and editor has a manager. Admins manage only the editors they manage. New screens and rules are in `docs/TEAM.md`.
+- Editors work in sections (content types) chosen for them, and submit drafts for review instead of publishing. Owners and admins approve, request changes or reject. Approving publishes exactly the submitted version.
+- A review queue, a review screen that compares live and submitted values, My submissions, in-app notifications and one dashboard per role.
+- Team policy (owner only): most admins, most editors, and who can review.
+- Hand over ownership with the password and a fresh second step.
+- Passkeys as an alternative to authenticator codes, for sign-in and for handing over ownership. Each person chooses which methods to set up and which to use at sign-in.
+- Admins see only the audit events about themselves and the editors they manage.
+- Emergency recovery and "Reset two-step" now also remove passkeys.
+- New dependency: `@simplewebauthn/server` (passkey verification). Migration `0005_team_review.sql`. No new environment variables.
+
 ## 1.3.1: Official brand artwork
 
 - The header, footer, admin, favicons, `favicon.ico`, app icons and social image now use the official Allovity artwork instead of the placeholders. Sources are three PNG files in `brand/`: `mark.png`, `logo-on-light.png` (wordmark recoloured to dark navy for the light site) and `og-image.png`.
