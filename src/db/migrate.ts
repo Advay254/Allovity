@@ -58,6 +58,10 @@ export async function runMigrations(
   try {
     // Migrations may legitimately run longer than the normal query timeout.
     await client.query("SET statement_timeout = '300s'");
+    // A migration may raise a WARNING on purpose (for example a skipped index). Surface it.
+    client.on('notice', (notice) => {
+      if (notice.severity === 'WARNING') logger.warn(notice.message ?? 'Migration warning');
+    });
     await client.query('SELECT pg_advisory_lock($1)', [ADVISORY_LOCK_KEY]);
 
     await client.query(`
