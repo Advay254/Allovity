@@ -1,6 +1,7 @@
 import type pg from 'pg';
 import { writeAudit, type AuditAction } from '../admin/audit.js';
 import { bumpRevision } from '../content/store.js';
+import { searchPage, SEARCH_BOUNDS } from '../admin/search.js';
 import { isAssetId, VARIANT_NAMES, variantKey, type VariantName } from './types.js';
 
 export interface AssetRow {
@@ -18,6 +19,8 @@ export interface AssetRow {
   createdBy: string;
   createdAt: Date;
   updatedAt: Date;
+  /** Library images appear in the media library. Avatars never do. */
+  purpose: 'library' | 'avatar';
 }
 
 export interface VariantRow {
@@ -52,6 +55,7 @@ export function mapAsset(row: Record<string, unknown>): AssetRow {
     createdBy: row.created_by as string,
     createdAt: row.created_at as Date,
     updatedAt: row.updated_at as Date,
+    purpose: row.purpose === 'avatar' ? 'avatar' : 'library',
   };
 }
 
@@ -131,7 +135,7 @@ export async function findByHash(db: Db, hash: string): Promise<AssetRow | null>
 
 export async function libraryTotals(db: Db): Promise<{ files: number; bytes: number }> {
   const result = await db.query(
-    "SELECT count(*)::int AS n, COALESCE(SUM(total_bytes), 0)::bigint AS bytes FROM media_assets WHERE state = 'ready'",
+    "SELECT count(*) FILTER (WHERE purpose = 'library')::int AS n, COALESCE(SUM(total_bytes), 0)::bigint AS bytes FROM media_assets WHERE state = 'ready'",
   );
   return { files: result.rows[0].n as number, bytes: Number(result.rows[0].bytes) };
 }
@@ -149,30 +153,42 @@ export interface LibraryRow extends AssetRow {
   usedBy: number;
 }
 
+/** Candidates read for a search. A library with more images than this tells the person so. */
+export const LIBRARY_SEARCH_BOUND = SEARCH_BOUNDS.media;
+
 export async function listLibrary(
   db: Db,
   filter: { q: string; filter: LibraryFilter; page: number },
-): Promise<{ rows: LibraryRow[]; hasMore: boolean }> {
-  const params: unknown[] = [];
-  const where = ["a.state = 'ready'"];
-  if (filter.q) {
-    params.push(`%${filter.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`);
-    where.push(`(a.title ILIKE $${params.length} OR a.display_name ILIKE $${params.length})`);
-  }
+): Promise<{ rows: LibraryRow[]; hasMore: boolean; truncated: boolean }> {
+  // Profile pictures are never part of the library.
+  const where = ["a.state = 'ready'", "a.purpose = 'library'"];
   if (filter.filter === 'unused') {
     where.push('NOT EXISTS (SELECT 1 FROM media_references r WHERE r.asset_id = a.id)');
   } else if (filter.filter === 'noalt') {
     where.push("a.alt_text = '' AND NOT a.decorative");
   }
-  params.push(PAGE_SIZE + 1, (Math.max(1, filter.page) - 1) * PAGE_SIZE);
-  const result = await db.query(
-    `SELECT a.*, (SELECT count(DISTINCT r.item_id) FROM media_references r WHERE r.asset_id = a.id)::int AS used_by
+  const select = `SELECT a.*, (SELECT count(DISTINCT r.item_id) FROM media_references r WHERE r.asset_id = a.id)::int AS used_by
      FROM media_assets a WHERE ${where.join(' AND ')}
-     ORDER BY a.created_at DESC, a.id DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-    params,
-  );
+     ORDER BY a.created_at DESC, a.id DESC`;
+  if (filter.q) {
+    const result = await db.query(`${select} LIMIT $1`, [LIBRARY_SEARCH_BOUND + 1]);
+    const all = result.rows.map((row) => ({ ...mapAsset(row), usedBy: row.used_by as number }));
+    const loaded = all.slice(0, LIBRARY_SEARCH_BOUND);
+    return searchPage(
+      loaded,
+      filter.q,
+      (row) => ({ primary: row.title, secondary: row.displayName }),
+      filter.page,
+      PAGE_SIZE,
+      all.length <= LIBRARY_SEARCH_BOUND,
+    );
+  }
+  const result = await db.query(`${select} LIMIT $1 OFFSET $2`, [
+    PAGE_SIZE + 1,
+    (Math.max(1, filter.page) - 1) * PAGE_SIZE,
+  ]);
   const rows = result.rows.map((row) => ({ ...mapAsset(row), usedBy: row.used_by as number }));
-  return { rows: rows.slice(0, PAGE_SIZE), hasMore: rows.length > PAGE_SIZE };
+  return { rows: rows.slice(0, PAGE_SIZE), hasMore: rows.length > PAGE_SIZE, truncated: false };
 }
 
 export async function usedByCount(db: Db, id: string): Promise<number> {
@@ -210,14 +226,15 @@ export interface NewAsset {
   dominant: string;
   totalBytes: number;
   createdBy: string;
+  purpose?: 'library' | 'avatar';
 }
 
 /** Step one of storing: the row exists in the uploading state. */
 export async function insertUploading(db: Db, input: NewAsset): Promise<AssetRow> {
   const result = await db.query(
     `INSERT INTO media_assets
-       (state, content_hash, display_name, title, width, height, dominant_color, total_bytes, created_by)
-     VALUES ('uploading', $1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
+       (state, content_hash, display_name, title, width, height, dominant_color, total_bytes, created_by, purpose)
+     VALUES ('uploading', $1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
     [
       input.hash,
       input.displayName,
@@ -227,6 +244,7 @@ export async function insertUploading(db: Db, input: NewAsset): Promise<AssetRow
       input.dominant,
       input.totalBytes,
       input.createdBy,
+      input.purpose ?? 'library',
     ],
   );
   return mapAsset(result.rows[0]);
@@ -254,7 +272,9 @@ export async function markReady(
       [asset.id],
     );
     if (updated.rows.length === 0) throw new Error('Asset is no longer uploading');
-    await audit(client, ctx, 'media.uploaded', asset, { bytes: asset.totalBytes });
+    if (asset.purpose === 'library') {
+      await audit(client, ctx, 'media.uploaded', asset, { bytes: asset.totalBytes });
+    }
     await client.query('COMMIT');
     return mapAsset(updated.rows[0]);
   } catch (error) {

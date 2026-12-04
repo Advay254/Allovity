@@ -1,5 +1,5 @@
 import sharp, { type Metadata, type Sharp } from 'sharp';
-import { ORIGINAL_MAX_SIDE, VARIANT_WIDTHS, type VariantName } from './types.js';
+import { AVATAR_SIZES, ORIGINAL_MAX_SIDE, VARIANT_WIDTHS, type VariantName } from './types.js';
 
 // Small hosts: no internal cache, few threads. Memory is released after each image.
 sharp.cache(false);
@@ -147,6 +147,42 @@ export async function processImage(bytes: Buffer, maxPixels: number): Promise<Pr
       height: original.height,
       dominant: `#${hexByte(r)}${hexByte(g)}${hexByte(b)}`,
     };
+  } catch (error) {
+    if (error instanceof ImageError) throw error;
+    const message = String((error as Error)?.message ?? '');
+    if (/pixel limit|exceeds/i.test(message))
+      throw new ImageError('too_many_pixels', MESSAGES.too_many_pixels);
+    throw new ImageError('corrupt', MESSAGES.corrupt);
+  }
+}
+
+export interface ProcessedAvatar {
+  variants: ProcessedVariant[];
+  dominant: string;
+}
+
+/**
+ * A profile picture: the image is cropped to a centred square, then made into two small WebP
+ * sizes. Orientation is applied and all metadata is dropped, as for library images.
+ */
+export async function processAvatar(bytes: Buffer, maxPixels: number): Promise<ProcessedAvatar> {
+  try {
+    const variants: ProcessedVariant[] = [];
+    for (const { name, side } of AVATAR_SIZES) {
+      const { data, info } = await sharp(bytes, {
+        limitInputPixels: maxPixels,
+        failOn: 'error',
+        sequentialRead: true,
+      })
+        .rotate()
+        .resize(side, side, { fit: 'cover', position: 'centre', withoutEnlargement: false })
+        .webp({ quality: 82, effort: 4 })
+        .toBuffer({ resolveWithObject: true });
+      variants.push({ name, width: info.width, height: info.height, bytes: data });
+    }
+    const stats = await sharp((variants[variants.length - 1] as ProcessedVariant).bytes).stats();
+    const { r, g, b } = stats.dominant;
+    return { variants, dominant: `#${hexByte(r)}${hexByte(g)}${hexByte(b)}` };
   } catch (error) {
     if (error instanceof ImageError) throw error;
     const message = String((error as Error)?.message ?? '');

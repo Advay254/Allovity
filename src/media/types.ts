@@ -1,8 +1,13 @@
 /** The only variant names that exist. Anything else is refused before any lookup. */
-export const VARIANT_NAMES = ['w480', 'w960', 'w1600', 'original'] as const;
+export const VARIANT_NAMES = ['w480', 'w960', 'w1600', 'original', 'a64', 'a192'] as const;
 export type VariantName = (typeof VARIANT_NAMES)[number];
 export const VARIANT_WIDTHS = [480, 960, 1600] as const;
 export const ORIGINAL_MAX_SIDE = 2400;
+/** Profile pictures are square crops in two sizes. */
+export const AVATAR_SIZES = [
+  { name: 'a192', side: 192 },
+  { name: 'a64', side: 64 },
+] as const;
 
 /** Every object of the library lives under this folder in the bucket, and nowhere else. */
 export const KEY_PREFIX = 'allovity-media';
