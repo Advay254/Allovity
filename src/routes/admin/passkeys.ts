@@ -110,7 +110,7 @@ export function passkeysRouter(svc: AdminServices): Router {
     }
     res.redirect(
       303,
-      from === 'setup' ? `${base(res)}/` : `${base(res)}/account?done=passkey-added`,
+      from === 'setup' ? `${base(res)}/` : `${base(res)}/account/passkeys?done=passkey-added`,
     );
   };
 
@@ -119,7 +119,7 @@ export function passkeysRouter(svc: AdminServices): Router {
     res: Response,
     _form: FormState,
   ): Promise<void> => {
-    res.redirect(303, `${base(res)}/account?error=passkey`);
+    res.redirect(303, `${base(res)}/account/passkeys?error=passkey`);
   };
 
   router.post(
@@ -151,7 +151,7 @@ export function passkeysRouter(svc: AdminServices): Router {
   ): Promise<void> => {
     const passkey = (await listPasskeys(svc.pool, me(res).user.id)).find((row) => row.id === id);
     if (!passkey) {
-      res.redirect(303, `${base(res)}/account`);
+      res.redirect(303, `${base(res)}/account/passkeys`);
       return;
     }
     await renderAdminShell(req, res, 'admin/pages/confirm', {
@@ -166,7 +166,7 @@ export function passkeysRouter(svc: AdminServices): Router {
           button: 'Remove passkey',
           danger: true,
           action: `${base(res)}/account/passkeys/${passkey.id}/remove`,
-          cancel: `${base(res)}/account`,
+          cancel: `${base(res)}/account/passkeys`,
         },
       },
     });
@@ -229,7 +229,7 @@ export function passkeysRouter(svc: AdminServices): Router {
           ip: requestInfo(req).ip,
         });
       }
-      res.redirect(303, `${base(res)}/account?done=passkey-removed`);
+      res.redirect(303, `${base(res)}/account/passkeys?done=passkey-removed`);
     }),
   );
 

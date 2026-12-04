@@ -10,6 +10,8 @@ import {
   wrap,
 } from '../../admin/middleware.js';
 import type { AdminServices } from '../../admin/services.js';
+import { isConfigured } from '../../media/types.js';
+import { avatarTone, initialsOf } from '../../admin/avatar-ui.js';
 import { accountRouter } from './account.js';
 import { auditRouter } from './audit.js';
 import { authRouter } from './auth.js';
@@ -36,6 +38,9 @@ export function adminRouter(
   const router = Router();
   router.use((_req, res, next) => {
     res.locals.adminBase = `/${config.adminPathSlug}`;
+    res.locals.initials = initialsOf;
+    res.locals.avatarTone = avatarTone;
+    res.locals.utc = (value: Date | string | number): string => new Date(value).toISOString();
     next();
   });
   router.use(adminHeaders);
@@ -51,6 +56,13 @@ export function adminRouter(
     return router;
   }
 
+  router.use((_req, res, next) => {
+    res.locals.avatarUrl = (id: string | null, name: 'a64' | 'a192' = 'a64'): string =>
+      id && services.media.settings.get().enabled && isConfigured(services.media.settings.get())
+        ? services.media.url(id, name)
+        : '';
+    next();
+  });
   router.use(adminRequestLimiter(services));
   router.use(loadAdminState(services));
   router.use(exposeSessionCsrf(services));

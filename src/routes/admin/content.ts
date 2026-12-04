@@ -5,6 +5,7 @@ import {
   type RequestHandler,
   type Response,
 } from 'express';
+import { requirePermission } from '../../admin/middleware.js';
 import { requireRecentPassword } from '../../admin/auth.js';
 import {
   renderAdminShell,
@@ -19,9 +20,11 @@ import { recentlyReauthenticated } from '../../admin/sessions.js';
 import { sectionAllowed } from '../../admin/middleware.js';
 import { latestSubmissionFor, reviewStatusFor } from '../../admin/review.js';
 import { listUsers } from '../../admin/users.js';
-import { getDefinition } from '../../content/registry.js';
+import { contentCounts } from '../../admin/dashboard.js';
+import { allDefinitions, getDefinition } from '../../content/registry.js';
 import { ICON_NAMES, maxLengthOf } from '../../content/validate.js';
 import { MARKDOWN_MAX_CHARS, renderMarkdown } from '../../content/markdown.js';
+import { CONTENT_SEARCH_BOUND } from '../../content/store.js';
 import { getReadyAsset, getVariants } from '../../media/assets.js';
 import {
   archiveItem,
@@ -221,6 +224,10 @@ export function contentRouter(svc: AdminServices): Router {
     await renderAdminShell(req, res, 'admin/pages/content-edit', {
       title: item ? `Edit ${def.singular.toLowerCase()}` : `New ${def.singular.toLowerCase()}`,
       navId: `content-${def.id}`,
+      focus: {
+        back: def.singleton ? `${base(res)}/content` : listHref(res),
+        title: item ? item.title || def.singular : `New ${def.singular.toLowerCase()}`,
+      },
       extraScript:
         imageNames.length > 0 ? ['admin/content.js', 'admin/image-field.js'] : 'admin/content.js',
       data: {
@@ -309,6 +316,35 @@ export function contentRouter(svc: AdminServices): Router {
   /* List, or the single item of a singleton ------------------------------------------ */
 
   router.get(
+    '/content',
+    requireSignedIn(svc),
+    requirePermission('content.edit'),
+    wrap(async (req, res) => {
+      const counts = await contentCounts(svc.pool);
+      const byId = new Map(counts.map((row) => [row.id, row]));
+      // Exactly the sections the person may open, the same check every content route uses.
+      const sections = allDefinitions()
+        .filter((def) => sectionAllowed(res, def.id))
+        .map((def) => {
+          const row = byId.get(def.id);
+          return {
+            id: def.id,
+            label: def.plural,
+            icon: def.icon,
+            live: (row?.published ?? 0) + (row?.changed ?? 0),
+            drafts: row?.draft ?? 0,
+            inReview: row?.inReview ?? 0,
+          };
+        });
+      await renderAdminShell(req, res, 'admin/pages/content-hub', {
+        title: 'Content',
+        navId: 'content',
+        data: { sections, flash: flashFrom(req) },
+      });
+    }),
+  );
+
+  router.get(
     '/content/:type',
     ...typeGate('edit'),
     wrap(async (req, res) => {
@@ -336,8 +372,11 @@ export function contentRouter(svc: AdminServices): Router {
       const result = await listItems(svc.pool, def, { q, status, page });
       const role = me(res).user.role;
       const canPublish = can(role, def.permissions.publish);
-      const reorder =
+      // Reorder mode is a plain query parameter. It only applies to manually ordered sections,
+      // for people who may publish, on the unfiltered list.
+      const canReorder =
         def.order === 'manual' && canPublish && !q && (status === '' || status === 'all');
+      const reorder = canReorder && req.query.reorder === '1';
       const reviews = await reviewStatusFor(
         svc.pool,
         result.rows.map((item) => item.id),
@@ -358,6 +397,7 @@ export function contentRouter(svc: AdminServices): Router {
         const search = new URLSearchParams();
         if (q) search.set('q', q);
         if (status) search.set('status', status);
+        if (reorder) search.set('reorder', '1');
         if (target > 1) search.set('page', String(target));
         const text = search.toString();
         return text ? `?${text}` : '';
@@ -365,24 +405,29 @@ export function contentRouter(svc: AdminServices): Router {
       await renderAdminShell(req, res, 'admin/pages/content-list', {
         title: def.plural,
         navId: `content-${def.id}`,
+        extraScript: 'admin/list.js',
         data: {
           def,
           rows,
           q,
           status,
           page,
+          reorder,
+          canReorder,
+          truncated: result.truncated,
+          bound: CONTENT_SEARCH_BOUND,
           flash: flashFrom(req),
           newerHref: page > 1 ? query(page - 1) : null,
           olderHref: result.hasMore ? query(page + 1) : null,
           statusOptions: [
-            { value: '', label: 'Not archived' },
-            { value: 'draft', label: STATUS_LABELS.draft },
-            { value: 'published', label: STATUS_LABELS.published },
+            { value: '', label: 'All' },
+            { value: 'published', label: 'Live' },
+            { value: 'draft', label: 'Drafts' },
             { value: 'changed', label: STATUS_LABELS.changed },
-            { value: 'archived', label: STATUS_LABELS.archived },
-            { value: 'all', label: 'All' },
+            { value: 'archived', label: 'Archived' },
           ],
-          canCreate: true,
+          canCreate: can(role, def.permissions.edit),
+          total: null,
         },
       });
     }),
@@ -620,16 +665,35 @@ export function contentRouter(svc: AdminServices): Router {
     wrap(async (req, res) => {
       const direction = String(req.params.direction ?? '');
       const id = String(req.params.id ?? '');
-      if ((direction !== 'up' && direction !== 'down') || !isUuid(id)) {
+      if (!['up', 'down', 'top', 'bottom'].includes(direction) || !isUuid(id)) {
         res.redirect(303, listHref(res));
         return;
       }
-      const result = await moveItem(svc.pool, defOf(res), ctxOf(req, res), id, direction);
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      // Each move returns to the same place in the list, still in reorder mode.
+      const back = new URLSearchParams();
+      const bodyStatus = typeof body.status === 'string' ? body.status : '';
+      if ((STATUS_FILTERS as readonly string[]).includes(bodyStatus) && bodyStatus) {
+        back.set('status', bodyStatus);
+      }
+      const bodyPage = typeof body.page === 'string' ? Number.parseInt(body.page, 10) : 1;
+      if (Number.isInteger(bodyPage) && bodyPage > 1 && bodyPage <= 1000) {
+        back.set('page', String(bodyPage));
+      }
+      if (body.reorder === '1') back.set('reorder', '1');
+      const tail = back.toString() ? `&${back.toString()}` : '';
+      const result = await moveItem(
+        svc.pool,
+        defOf(res),
+        ctxOf(req, res),
+        id,
+        direction as 'up' | 'down' | 'top' | 'bottom',
+      );
       if (!result.ok) {
         res.redirect(303, listHref(res));
         return;
       }
-      res.redirect(303, `${listHref(res)}?done=content-moved`);
+      res.redirect(303, `${listHref(res)}?done=content-moved${tail}`);
     }),
   );
 

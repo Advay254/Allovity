@@ -29,6 +29,14 @@ export function authRouter(svc: AdminServices): Router {
   const router = Router();
   const base = (res: Response): string => res.locals.adminBase as string;
 
+  /* Help for people who cannot sign in. It shows no account information and needs no session. */
+  router.get(
+    '/help',
+    wrap(async (req, res) => {
+      await renderAdminPlain(req, res, 'admin/pages/help', 'Help signing in');
+    }),
+  );
+
   /* Sign in ---------------------------------------------------------------- */
   router.get(
     '/login',

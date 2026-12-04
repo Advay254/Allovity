@@ -1,3 +1,4 @@
+import { rankMatches, SEARCH_BOUNDS } from '../../admin/search.js';
 import { Router, type Request, type RequestHandler, type Response } from 'express';
 import {
   requireRecentPassword,
@@ -204,11 +205,49 @@ export function usersRouter(svc: AdminServices): Router {
       );
       const counts = await countTeam(svc.pool);
       const policy = await getTeamPolicy(svc.pool);
+      const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : '';
+      const roleParam = typeof req.query.role === 'string' ? req.query.role : '';
+      const roleFilter = ['admin', 'editor', 'inactive'].includes(roleParam) ? roleParam : '';
+      const filtered = rows.filter((row) =>
+        roleFilter === 'inactive' ? !row.active : roleFilter ? row.role === roleFilter : true,
+      );
+      let shown: Array<(typeof rows)[number] & { depth: number }>;
+      let truncated = false;
+      if (q) {
+        const bounded = filtered.slice(0, SEARCH_BOUNDS.team);
+        truncated = filtered.length > SEARCH_BOUNDS.team;
+        shown = rankMatches(bounded, q, (row) => ({
+          primary: row.displayName,
+          secondary: row.email,
+        })).map((entry) => ({ ...entry.item, depth: 0 }));
+      } else {
+        // The hierarchy: owner, then each admin followed by the editors they manage.
+        const ids = new Set(filtered.map((row) => row.id));
+        const rank = (role: string): number => (role === 'owner' ? 0 : role === 'admin' ? 1 : 2);
+        const top = filtered
+          .filter((row) => row.role !== 'editor' || !row.managerId || !ids.has(row.managerId))
+          .sort(
+            (x, y) => rank(x.role) - rank(y.role) || x.displayName.localeCompare(y.displayName),
+          );
+        shown = [];
+        for (const row of top) {
+          shown.push({ ...row, depth: 0 });
+          filtered
+            .filter((child) => child.role === 'editor' && child.managerId === row.id)
+            .sort((x, y) => x.displayName.localeCompare(y.displayName))
+            .forEach((child) => shown.push({ ...child, depth: 1 }));
+        }
+      }
       await renderAdminShell(req, res, 'admin/pages/users', {
         title: 'Team',
         navId: 'users',
+        extraScript: 'admin/list.js',
         data: {
-          users: rows,
+          users: shown,
+          q,
+          roleFilter,
+          truncated,
+          bound: SEARCH_BOUNDS.team,
           flash: flashFrom(req),
           canCreate: assignableRoles(actor.role).length > 0,
           counts,

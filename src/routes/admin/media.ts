@@ -23,6 +23,7 @@ import {
   getAsset,
   getVariants,
   libraryTotals,
+  LIBRARY_SEARCH_BOUND,
   listLibrary,
   removeRow,
   updateMeta,
@@ -33,6 +34,7 @@ import {
   type MediaCtx,
   type VariantRow,
 } from '../../media/assets.js';
+import { attachAvatar, storeAvatar } from '../../media/avatar.js';
 import { possibleKeysFor } from '../../media/keys.js';
 import { isConfigured, isAssetId } from '../../media/types.js';
 import {
@@ -76,7 +78,15 @@ export function mediaRouter(svc: AdminServices): Router {
 
   /* Upload ---------------------------------------------------------------------------- */
 
+  const isAvatarUpload = (req: Request): boolean => req.query.purpose === 'avatar';
+
   const sendFailure = (req: Request, res: Response, failure: UploadFailure): void => {
+    if (isAvatarUpload(req) && req.query.redirect === '1') {
+      // A plain form post (no JavaScript) goes back to the profile screen.
+      if (failure.code !== 'too_large') req.resume();
+      res.redirect(303, `${base(res)}/account/profile?picture=failed`);
+      return;
+    }
     if (failure.retryAfter) res.setHeader('Retry-After', String(failure.retryAfter));
     res.setHeader('Connection', 'close');
     // Let the browser finish sending so it can read this answer, unless the upload is huge.
@@ -173,6 +183,34 @@ export function mediaRouter(svc: AdminServices): Router {
         });
         if ('ok' in received) return rejected(received, declared);
 
+        if (isAvatarUpload(req)) {
+          // A profile picture goes through the same checks, then becomes this person's avatar.
+          const avatar = await storeAvatar(
+            media,
+            settings,
+            received,
+            ctxOf(req, res),
+            ticket,
+            loaded.user.id,
+          );
+          if (!avatar.ok) return rejected(avatar, declared);
+          if (!avatar.unchanged) {
+            await attachAvatar(media, loaded.user.id, avatar.asset.id);
+            await writeAudit(svc.pool, {
+              actor: `user:${loaded.user.id}`,
+              action: 'profile.picture_changed',
+              entity: 'admin_user',
+              entityId: loaded.user.id,
+              ip: requestInfo(req).ip,
+            });
+          }
+          if (req.query.redirect === '1') {
+            res.redirect(303, `${base(res)}/account/profile?done=picture-changed`);
+            return;
+          }
+          res.json({ ok: true, avatarUrl: media.url(avatar.asset.id, 'a192') });
+          return;
+        }
         const stored = await storeUpload(media, settings, received, ctxOf(req, res), ticket);
         if (!stored.ok) return rejected(stored, declared);
         res.json({
@@ -237,6 +275,7 @@ export function mediaRouter(svc: AdminServices): Router {
         const search = new URLSearchParams();
         if (q) search.set('q', q);
         if (filter) search.set('filter', filter);
+        if (req.query.view === 'list') search.set('view', 'list');
         if (target > 1) search.set('page', String(target));
         const text = search.toString();
         return text ? `?${text}` : '';
@@ -244,8 +283,11 @@ export function mediaRouter(svc: AdminServices): Router {
       await renderAdminShell(req, res, 'admin/pages/media-list', {
         title: 'Media',
         navId: 'media',
-        extraScript: 'admin/media-upload.js',
+        extraScript: ['admin/media-upload.js', 'admin/list.js'],
         data: {
+          view: req.query.view === 'list' ? 'list' : 'grid',
+          truncated: result.truncated,
+          bound: LIBRARY_SEARCH_BOUND,
           items: result.rows.map((row) => ({
             ...card(row, variants.get(row.id) ?? []),
             usedBy: row.usedBy,
@@ -276,7 +318,7 @@ export function mediaRouter(svc: AdminServices): Router {
   const loadAsset = async (req: Request, res: Response): Promise<AssetRow | null> => {
     const id = String(req.params.id ?? '');
     const asset = isAssetId(id) ? await getAsset(svc.pool, id) : null;
-    if (!asset || asset.state !== 'ready') {
+    if (!asset || asset.state !== 'ready' || asset.purpose !== 'library') {
       res.redirect(303, `${base(res)}/media`);
       return null;
     }

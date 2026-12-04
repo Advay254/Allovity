@@ -12,7 +12,7 @@ import { sectionAccessFor } from '../../admin/sections.js';
 import type { AdminServices } from '../../admin/services.js';
 import { listActiveSessions } from '../../admin/sessions.js';
 import { getTeamPolicy } from '../../admin/team.js';
-import { displayNames, listTeamFor, publicUser } from '../../admin/users.js';
+import { listTeamFor, publicUser } from '../../admin/users.js';
 import { can } from '../../security/permissions.js';
 
 type Loaded = NonNullable<ReturnType<typeof stateOf>['loaded']>;
@@ -50,11 +50,7 @@ export function dashboardRouter(svc: AdminServices): Router {
       if (can(user.role, 'team.settings')) {
         view = 'owner';
         const owner = await ownerDashboard(svc.pool, person, policy);
-        const names = await displayNames(
-          svc.pool,
-          owner.events.map((event) => event.actor),
-        );
-        extra = { owner, names: Object.fromEntries(names) };
+        extra = { owner };
       } else if (can(user.role, 'review.decide')) {
         view = 'admin';
         const team = await listTeamFor(svc.pool, { id: user.id, seesAll: false });

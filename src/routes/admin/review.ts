@@ -192,7 +192,7 @@ export function reviewRouter(svc: AdminServices): Router {
           comparison,
           missing: source.submitted === null,
           hasLive: source.live !== null,
-          flash:
+          notice:
             typeof req.query.done === 'string' && req.query.done === 'review-stale'
               ? 'The live version changed while you were reviewing. Compare again before approving.'
               : null,

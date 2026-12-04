@@ -26,6 +26,8 @@ import {
   revokeUserSessions,
 } from '../../admin/sessions.js';
 import { listPasskeys } from '../../admin/passkeys.js';
+import { detachAvatar } from '../../media/avatar.js';
+import { isConfigured } from '../../media/types.js';
 import { countRecoveryCodes } from '../../admin/users.js';
 import { formBody } from '../../http/parsers.js';
 import { emptyForm, field, flashFrom, reauthFailure, type FormState } from './shared.js';
@@ -42,49 +44,126 @@ export function accountRouter(svc: AdminServices): Router {
   const needsPassword = (res: Response): boolean =>
     !recentlyReauthenticated(me(res).session, svc.now());
 
-  const renderAccount = async (
+  const SCREENS = [
+    'home',
+    'profile',
+    'security',
+    'password',
+    'two-step',
+    'passkeys',
+    'sessions',
+  ] as const;
+  type Screen = (typeof SCREENS)[number];
+  const TITLES: Record<Screen, string> = {
+    home: 'Account',
+    profile: 'Profile',
+    security: 'Security',
+    password: 'Password',
+    'two-step': 'Two-step verification',
+    passkeys: 'Passkeys',
+    sessions: 'Sessions',
+  };
+
+  const PASSKEY_ERROR =
+    'The passkey could not be added. Check your password, use the site address that is set as the public site, and try again.';
+  const PICTURE_ERROR =
+    'The picture was not accepted. Use a JPEG, PNG, WebP or AVIF image that is not too large.';
+
+  /** Renders one short account screen inside the shared account frame. */
+  const renderScreen = async (
     req: Request,
     res: Response,
+    screen: Screen,
     form: FormState = emptyForm(),
     flash: string | null = flashFrom(req),
   ): Promise<void> => {
     const { user, session } = me(res);
-    const sessions = await listActiveSessions(svc.pool, user.id, svc.now());
-    await renderAdminShell(req, res, 'admin/pages/account', {
-      title: 'Account',
-      navId: 'account',
-      extraScript: 'admin/passkey.js',
-      data: {
-        form,
-        flash,
-        needsPassword: needsPassword(res),
-        canTurnOffAuthenticator: canTurnOffAuthenticator(user),
-        recoveryCodesLeft: user.twoStepEnabled ? await countRecoveryCodes(svc.pool, user.id) : 0,
-        passkeys: await listPasskeys(svc.pool, user.id),
-        totpEnabled: user.totpEnabled,
-        errorText:
-          req.query.error === 'passkey'
-            ? 'The passkey could not be added. Check your password, use the site address that is set as the public site, and try again.'
-            : null,
-        twoStepRequired: svc.config.admin.requireTwoFactor,
-        sessions: sessions.map((item) => ({
+    const settings = svc.media.settings.get();
+    const data: Record<string, unknown> = {
+      screen,
+      form,
+      flash,
+      needsPassword: needsPassword(res),
+      pageTitle: TITLES[screen],
+    };
+    if (screen === 'home' || screen === 'profile' || screen === 'security') {
+      const managerName = user.managerId
+        ? ((
+            await svc.pool.query('SELECT display_name FROM admin_users WHERE id = $1', [
+              user.managerId,
+            ])
+          ).rows[0]?.display_name as string | undefined)
+        : undefined;
+      const previous = await svc.pool.query<{ created_at: Date }>(
+        `SELECT created_at FROM audit_log WHERE actor = $1 AND action = 'auth.sign_in'
+         ORDER BY id DESC OFFSET 1 LIMIT 1`,
+        [`user:${user.id}`],
+      );
+      data.managerName = managerName ?? '';
+      data.previousSignIn = previous.rows[0]?.created_at ?? null;
+      data.canUpload = settings.enabled && isConfigured(settings);
+      data.pictureFailed = req.query.picture === 'failed';
+      data.pictureError = PICTURE_ERROR;
+      data.maxFileMb = settings.maxFileMb;
+      data.uploadUrl = `${base(res)}/media/upload?purpose=avatar&redirect=1`;
+      data.uploadApi = `${base(res)}/media/upload?purpose=avatar`;
+    }
+    if (screen === 'security' || screen === 'two-step') {
+      data.recoveryCodesLeft = user.twoStepEnabled
+        ? await countRecoveryCodes(svc.pool, user.id)
+        : 0;
+      data.totpEnabled = user.totpEnabled;
+      data.passkeyCount = user.passkeyCount;
+      data.canTurnOffAuthenticator = canTurnOffAuthenticator(user);
+      data.twoStepRequired = svc.config.admin.requireTwoFactor;
+    }
+    if (screen === 'passkeys' || screen === 'two-step') {
+      data.passkeys = await listPasskeys(svc.pool, user.id);
+      data.errorText = req.query.error === 'passkey' ? PASSKEY_ERROR : null;
+    }
+    if (screen === 'sessions' || screen === 'security') {
+      const sessions = await listActiveSessions(svc.pool, user.id, svc.now());
+      data.sessions = sessions.map((item) => {
+        const device = describeAgent(item.userAgent);
+        return {
           id: item.id,
-          device: describeAgent(item.userAgent),
+          device,
+          mobile: /Android|iOS/.test(device),
           ip: item.ip,
           startedAt: item.createdAt,
           lastSeenAt: item.lastSeenAt,
           current: item.id === session.id,
-        })),
-      },
+        };
+      });
+    }
+    await renderAdminShell(req, res, 'admin/pages/account-frame', {
+      title: TITLES[screen],
+      navId: 'account',
+      extraScript:
+        screen === 'passkeys'
+          ? ['admin/passkey.js']
+          : screen === 'profile'
+            ? ['admin/avatar.js']
+            : [],
+      data,
     });
   };
 
-  router.get(
-    '/account',
-    signedIn,
-    self,
-    wrap((req, res) => renderAccount(req, res)),
-  );
+  const renderAccount = (
+    req: Request,
+    res: Response,
+    form: FormState = emptyForm(),
+    flash: string | null = flashFrom(req),
+  ): Promise<void> => renderScreen(req, res, 'password', form, flash);
+
+  for (const screen of SCREENS) {
+    router.get(
+      screen === 'home' ? '/account' : `/account/${screen}`,
+      signedIn,
+      self,
+      wrap((req, res) => renderScreen(req, res, screen)),
+    );
+  }
 
   const sensitive = [formBody, signedIn, self, requireCsrf(svc, 'session')];
 
@@ -123,7 +202,7 @@ export function accountRouter(svc: AdminServices): Router {
         return;
       }
       setSessionCookie(res, svc.config, result.token);
-      res.redirect(303, `${base(res)}/account?done=password`);
+      res.redirect(303, `${base(res)}/account/password?done=password`);
     }),
   );
 
@@ -140,7 +219,11 @@ export function accountRouter(svc: AdminServices): Router {
       data: {
         form,
         needsPassword: needsPassword(res),
-        spec: { ...spec, cancel: `${base(res)}/account`, action: `${base(res)}${spec.action}` },
+        spec: {
+          ...spec,
+          cancel: `${base(res)}/account/two-step`,
+          action: `${base(res)}${spec.action}`,
+        },
       },
     });
 
@@ -163,7 +246,7 @@ export function accountRouter(svc: AdminServices): Router {
     self,
     wrap(async (req, res) => {
       if (!canTurnOffAuthenticator(me(res).user)) {
-        res.redirect(303, `${base(res)}/account`);
+        res.redirect(303, `${base(res)}/account/two-step`);
         return;
       }
       await confirmView(req, res, disableSpec);
@@ -176,7 +259,7 @@ export function accountRouter(svc: AdminServices): Router {
     wrap(async (req, res) => {
       const loaded = me(res);
       if (!canTurnOffAuthenticator(loaded.user)) {
-        res.redirect(303, `${base(res)}/account`);
+        res.redirect(303, `${base(res)}/account/two-step`);
         return;
       }
       const reauth = await requireRecentPassword(
@@ -195,7 +278,7 @@ export function accountRouter(svc: AdminServices): Router {
         return;
       }
       await disableTwoStep(svc, loaded.user, requestInfo(req));
-      res.redirect(303, `${base(res)}/account?done=two-step-disabled`);
+      res.redirect(303, `${base(res)}/account/two-step?done=two-step-disabled`);
     }),
   );
 
@@ -213,7 +296,7 @@ export function accountRouter(svc: AdminServices): Router {
     self,
     wrap(async (req, res) => {
       if (!me(res).user.twoStepEnabled) {
-        res.redirect(303, `${base(res)}/account`);
+        res.redirect(303, `${base(res)}/account/two-step`);
         return;
       }
       await confirmView(req, res, regenSpec);
@@ -226,7 +309,7 @@ export function accountRouter(svc: AdminServices): Router {
     wrap(async (req, res) => {
       const loaded = me(res);
       if (!loaded.user.twoStepEnabled) {
-        res.redirect(303, `${base(res)}/account`);
+        res.redirect(303, `${base(res)}/account/two-step`);
         return;
       }
       const reauth = await requireRecentPassword(
@@ -252,6 +335,64 @@ export function accountRouter(svc: AdminServices): Router {
     }),
   );
 
+  /* Profile ------------------------------------------------------------------------------ */
+  const NAME_MIN = 2;
+  const NAME_MAX = 60;
+
+  router.post(
+    '/account/profile',
+    ...sensitive,
+    wrap(async (req, res) => {
+      const loaded = me(res);
+      const raw = field(req, 'displayName', 200).replace(/\s+/g, ' ').trim();
+      const length = Array.from(raw).length;
+      const form: FormState = { values: { displayName: raw }, errors: {} };
+      if (/[\p{Cc}\p{Cf}]/u.test(raw)) {
+        form.errors.displayName = 'The name contains characters that are not allowed.';
+      } else if (length < NAME_MIN || length > NAME_MAX) {
+        form.errors.displayName = `Use ${NAME_MIN} to ${NAME_MAX} characters.`;
+      }
+      if (form.errors.displayName) {
+        res.status(400);
+        await renderScreen(req, res, 'profile', form, null);
+        return;
+      }
+      if (raw !== loaded.user.displayName) {
+        await svc.pool.query(
+          'UPDATE admin_users SET display_name = $1, updated_at = now() WHERE id = $2',
+          [raw, loaded.user.id],
+        );
+        await writeAudit(svc.pool, {
+          actor: `user:${loaded.user.id}`,
+          action: 'profile.updated',
+          entity: 'admin_user',
+          entityId: loaded.user.id,
+          metadata: { fields: 'name' },
+          ip: requestInfo(req).ip,
+        });
+      }
+      res.redirect(303, `${base(res)}/account/profile?done=profile-saved`);
+    }),
+  );
+
+  router.post(
+    '/account/profile/picture/remove',
+    ...sensitive,
+    wrap(async (req, res) => {
+      const loaded = me(res);
+      if (await detachAvatar(svc.media, loaded.user.id)) {
+        await writeAudit(svc.pool, {
+          actor: `user:${loaded.user.id}`,
+          action: 'profile.picture_removed',
+          entity: 'admin_user',
+          entityId: loaded.user.id,
+          ip: requestInfo(req).ip,
+        });
+      }
+      res.redirect(303, `${base(res)}/account/profile?done=picture-removed`);
+    }),
+  );
+
   /* Sessions ----------------------------------------------------------------------- */
   router.post(
     '/account/sessions/:id/revoke',
@@ -262,7 +403,7 @@ export function accountRouter(svc: AdminServices): Router {
       const sessions = await listActiveSessions(svc.pool, loaded.user.id, svc.now());
       const target = sessions.find((item) => item.id === id);
       if (!target) {
-        res.redirect(303, `${base(res)}/account`);
+        res.redirect(303, `${base(res)}/account/two-step`);
         return;
       }
       await revokeSession(svc.pool, target.id);
@@ -278,7 +419,7 @@ export function accountRouter(svc: AdminServices): Router {
         res.redirect(303, `${base(res)}/login`);
         return;
       }
-      res.redirect(303, `${base(res)}/account?done=session-revoked`);
+      res.redirect(303, `${base(res)}/account/sessions?done=session-revoked`);
     }),
   );
 
@@ -296,7 +437,7 @@ export function accountRouter(svc: AdminServices): Router {
         metadata: { count },
         ip: requestInfo(req).ip,
       });
-      res.redirect(303, `${base(res)}/account?done=others-revoked`);
+      res.redirect(303, `${base(res)}/account/sessions?done=others-revoked`);
     }),
   );
 

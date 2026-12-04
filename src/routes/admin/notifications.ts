@@ -26,15 +26,19 @@ export function notificationsRouter(svc: AdminServices): Router {
     wrap(async (req, res) => {
       const raw = typeof req.query.page === 'string' ? Number.parseInt(req.query.page, 10) : 1;
       const page = Number.isInteger(raw) ? Math.min(Math.max(raw, 1), 1000) : 1;
-      const result = await listNotifications(svc.pool, me(res).user.id, page);
+      const unreadOnly = req.query.filter === 'unread';
+      const result = await listNotifications(svc.pool, me(res).user.id, page, unreadOnly);
       await renderAdminShell(req, res, 'admin/pages/notifications', {
         title: 'Notifications',
         navId: 'notifications',
         data: {
           rows: result.rows,
           page,
-          newerHref: page > 1 ? `?page=${page - 1}` : null,
-          olderHref: result.hasMore ? `?page=${page + 1}` : null,
+          newerHref: page > 1 ? `?${unreadOnly ? 'filter=unread&' : ''}page=${page - 1}` : null,
+          olderHref: result.hasMore
+            ? `?${unreadOnly ? 'filter=unread&' : ''}page=${page + 1}`
+            : null,
+          unreadOnly,
           anyUnread: result.rows.some((row) => row.readAt === null),
         },
       });
