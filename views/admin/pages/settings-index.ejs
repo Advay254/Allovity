@@ -1,12 +1,10 @@
-<div class="admin-head">
-  <h1 class="text-h2 font-semibold">Settings</h1>
-</div>
-<% if (flash) { %><div class="mt-6"><%- include('../partials/alert', { kind: 'success', message: flash }) %></div><% } %>
-<ul class="mt-6 flex max-w-[44rem] flex-col gap-4">
+<%- include('../partials/page-header', { title: 'Settings' }) %>
+<ul class="list enter" aria-label="Settings">
   <% sections.forEach(function (section) { %>
-  <li class="admin-card">
-    <h2 class="text-h3 font-semibold"><a class="link" href="<%= section.href %>"><%= section.title %></a></h2>
-    <p class="mt-2 text-small text-muted"><%= section.text %></p>
+  <li class="srow">
+    <span class="srow__icon"><%- icon(section.href.indexOf('/team') !== -1 ? 'users' : 'image') %></span>
+    <div class="srow__text"><a class="srow__title" href="<%= section.href %>"><%= section.title %></a><p class="srow__sub"><%= section.text %></p></div>
+    <span class="srow__chev"><%- icon('chevron-right') %></span>
   </li>
   <% }) %>
 </ul>

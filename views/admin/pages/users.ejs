@@ -1,40 +1,59 @@
-<div class="admin-head">
-  <h1 class="text-h2 font-semibold">Team</h1>
-  <div class="row-actions">
-    <% if (canCreate) { %><a class="btn btn-primary btn-sm" href="<%= adminBase %>/users/new">Create user</a><% } %>
-    <% if (isOwner) { %><a class="btn btn-secondary btn-sm" href="<%= adminBase %>/settings/team">Team policy</a><a class="btn btn-secondary btn-sm" href="<%= adminBase %>/ownership/transfer">Hand over ownership</a><% } %>
-  </div>
-</div>
-<% if (flash) { %><div class="mt-6"><%- include('../partials/alert', { kind: 'success', message: flash }) %></div><% } %>
-<p class="mt-4 text-small text-muted">Admins: <span class="tabular-nums"><%= counts.admins %></span> of <span class="tabular-nums"><%= policy.maxAdmins %></span>. Editors: <span class="tabular-nums"><%= counts.editors %></span><%= policy.maxEditors === null ? ' (no limit)' : ' of ' + policy.maxEditors %>.</p>
-<div class="table-wrap mt-6">
-  <table class="admin-table">
-    <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Reports to</th><th scope="col">Sections</th><th scope="col">Status</th><th scope="col">Two-step</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
-    <tbody>
-      <% users.forEach(function (user) { %>
-      <tr>
-        <td data-label="Name"><strong><%= user.displayName %></strong><% if (user.isMe) { %> <span class="badge">You</span><% } %><br><span class="text-caption text-muted"><%= user.email %></span></td>
-        <td data-label="Role"><%= user.role %></td>
-        <td data-label="Reports to"><%= user.managerName || 'None' %></td>
-        <td data-label="Sections"><%= user.sectionsText || 'Not applicable' %></td>
-        <td data-label="Status"><%= user.active ? 'Active' : 'Inactive' %><% if (user.mustChangePassword) { %><br><span class="text-caption text-muted">Must change password</span><% } %></td>
-        <td data-label="Two-step"><%= user.twoStepEnabled ? 'On' : 'Off' %></td>
-        <% var c = user.can; var anyAction = c.edit || c.sections || c.manager || c.role || c.password || c.resetTwoStep || c.deactivate || c.reactivate || c.delete; %>
-        <td<% if (anyAction) { %> data-label="Actions"<% } else { %> class="max-md:hidden"<% } %>>
-          <% if (anyAction) { %><div class="row-actions">
-            <% if (c.edit) { %><a class="btn btn-secondary btn-sm" href="<%= adminBase %>/users/<%= user.id %>/edit">Edit</a><% } %>
-            <% if (c.sections) { %><a class="btn btn-secondary btn-sm" href="<%= adminBase %>/users/<%= user.id %>/sections">Sections</a><% } %>
-            <% if (c.manager) { %><a class="btn btn-secondary btn-sm" href="<%= adminBase %>/users/<%= user.id %>/manager">Change manager</a><% } %>
-            <% if (c.role) { %><a class="btn btn-secondary btn-sm" href="<%= adminBase %>/users/<%= user.id %>/role">Change role</a><% } %>
-            <% if (c.password) { %><a class="btn btn-secondary btn-sm" href="<%= adminBase %>/users/<%= user.id %>/reset-password">Reset password</a><% } %>
-            <% if (c.resetTwoStep) { %><a class="btn btn-secondary btn-sm" href="<%= adminBase %>/users/<%= user.id %>/reset-two-step">Reset two-step</a><% } %>
-            <% if (c.deactivate) { %><a class="btn btn-secondary btn-sm" href="<%= adminBase %>/users/<%= user.id %>/deactivate">Deactivate</a><% } %>
-            <% if (c.reactivate) { %><a class="btn btn-secondary btn-sm" href="<%= adminBase %>/users/<%= user.id %>/reactivate">Reactivate</a><% } %>
-            <% if (c.delete) { %><a class="btn btn-danger btn-sm" href="<%= adminBase %>/users/<%= user.id %>/delete">Delete</a><% } %>
-          </div><% } %>
-        </td>
-      </tr>
-      <% }) %>
-    </tbody>
-  </table>
+<%- include('../partials/page-header', {
+  title: 'Team',
+  subtitle: 'Admins ' + counts.admins + ' of ' + policy.maxAdmins + '. Editors ' + counts.editors + (policy.maxEditors === null ? ' (no limit).' : ' of ' + policy.maxEditors + '.'),
+  secondary: isOwner ? [{ label: 'Team policy', href: adminBase + '/settings/team', icon: 'sliders-horizontal' }, { label: 'Hand over ownership', href: adminBase + '/ownership/transfer', icon: 'users' }] : [],
+  action: canCreate ? { label: 'Create user', href: adminBase + '/users/new', icon: 'plus' } : null
+}) %>
+<%- include('../partials/list-toolbar', {
+  action: adminBase + '/users',
+  q: q,
+  searchLabel: 'Search by name or email',
+  chips: [
+    { label: 'Everyone', href: adminBase + '/users', current: roleFilter === '' },
+    { label: 'Admins', href: adminBase + '/users?role=admin', current: roleFilter === 'admin' },
+    { label: 'Editors', href: adminBase + '/users?role=editor', current: roleFilter === 'editor' },
+    { label: 'Inactive', href: adminBase + '/users?role=inactive', current: roleFilter === 'inactive' }
+  ],
+  chipsLabel: 'Filter by role',
+  hidden: { role: roleFilter }
+}) %>
+<div data-list-region>
+<% if (!users.length) { %>
+  <div class="list"><%- include('../partials/empty-state', { emptyIcon: 'users', emptyText: q ? 'Nobody matches "' + q + '". Check the spelling or try fewer letters.' : 'Nobody here yet.', emptyAction: (!q && canCreate) ? { label: 'Create user', href: adminBase + '/users/new', icon: 'plus' } : null }) %></div>
+<% } else { %>
+<ul class="list list--c3 enter" aria-label="Team">
+  <li class="list__head" aria-hidden="true"><span></span><span>Name</span><span>Role</span><span>Reports to</span><span>Status</span><span></span></li>
+  <% users.forEach(function (user) {
+    var c = user.can;
+    var items = [];
+    if (c.edit) items.push({ label: 'Edit', href: adminBase + '/users/' + user.id + '/edit', icon: 'pencil' });
+    if (c.sections) items.push({ label: 'Sections', href: adminBase + '/users/' + user.id + '/sections', icon: 'layout-grid' });
+    if (c.manager) items.push({ label: 'Change manager', href: adminBase + '/users/' + user.id + '/manager', icon: 'users' });
+    if (c.role) items.push({ label: 'Change role', href: adminBase + '/users/' + user.id + '/role', icon: 'user-round' });
+    if (c.password) items.push({ label: 'Reset password', href: adminBase + '/users/' + user.id + '/reset-password', icon: 'key-round' });
+    if (c.resetTwoStep) items.push({ label: 'Reset two-step', href: adminBase + '/users/' + user.id + '/reset-two-step', icon: 'shield-check' });
+    var danger = [];
+    if (c.deactivate) danger.push({ label: 'Deactivate', href: adminBase + '/users/' + user.id + '/deactivate', icon: 'circle-alert', danger: true });
+    if (c.reactivate) items.push({ label: 'Reactivate', href: adminBase + '/users/' + user.id + '/reactivate', icon: 'check' });
+    if (c.delete) danger.push({ label: 'Delete', href: adminBase + '/users/' + user.id + '/delete', icon: 'trash-2', danger: true });
+    if (danger.length && items.length) items.push({ sep: true });
+    items = items.concat(danger);
+    var statusKey = user.active ? 'active' : 'inactive';
+    var statusLabel = (user.active ? 'Active' : 'Inactive') + (user.mustChangePassword ? ', must change password' : '');
+  %>
+  <%- include('../partials/list-row', {
+        lead: { avatar: { name: user.displayName, id: user.id, url: avatarUrl(user.avatarAssetId, 'a64') } },
+        title: user.displayName + (user.isMe ? ' (you)' : ''),
+        href: items.length && c.edit ? adminBase + '/users/' + user.id + '/edit' : '',
+        sub: user.email,
+        cells: [{ type: 'role', text: user.role }, { type: 'text', text: user.managerName || 'No manager', label: 'Reports to' }, { type: 'status', key: statusKey, label: statusLabel }],
+        menuId: user.id,
+        menuItems: items,
+        menuLabel: 'Actions for ' + user.displayName,
+        rowClass: user.depth ? 'row--child' : ''
+      }) %>
+  <% }) %>
+</ul>
+<% } %>
+<% if (truncated) { %><p class="list-note">There are more than <%= bound %> people, so the search covers the first <%= bound %>. Narrow it with a role filter or a longer search.</p><% } %>
 </div>

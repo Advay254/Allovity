@@ -1,30 +1,37 @@
-<div class="admin-head">
-  <h1 class="text-h2 font-semibold"><%= sub.label %></h1>
-  <span class="badge border-warning text-warning"><%= sub.statusLabel %></span>
+<%- include('../partials/page-header', {
+  title: sub.label,
+  subtitle: sub.section + '. Submitted by ' + sub.submitterName + '. Version ' + sub.version + (hasLive && sub.liveVersion ? ', compared with live version ' + sub.liveVersion : '') + '.',
+  crumbs: [{ label: 'Review queue', href: adminBase + '/review' }]
+}) %>
+<div class="mb-4 flex flex-wrap items-center gap-2">
+  <%- include('../partials/status-chip', { statusKey: 'review', statusLabel: sub.statusLabel }) %>
+  <span class="text-a-caption text-muted">Submitted <%- include('../partials/time', { value: sub.createdAt, withTime: true }) %></span>
 </div>
-<p class="mt-2 text-small text-muted"><%= sub.section %>. Submitted by <%= sub.submitterName %> on <span class="tabular-nums"><%= new Date(sub.createdAt).toISOString().replace('T', ' ').slice(0, 16) %> UTC</span>. Version <span class="tabular-nums"><%= sub.version %></span><% if (hasLive && sub.liveVersion) { %>, compared with live version <span class="tabular-nums"><%= sub.liveVersion %></span><% } %>.</p>
-<% if (flash) { %><div class="mt-6"><%- include('../partials/alert', { kind: 'warning', message: flash }) %></div><% } %>
-<% if (sub.stale) { %><div class="mt-6"><%- include('../partials/alert', { kind: 'warning', title: 'The live version changed', message: 'Something else was published after this was submitted. The comparison below shows the live version as it is now. You will be asked to confirm before approving.' }) %></div><% } %>
-<% if (sub.note) { %><section class="admin-card mt-6" aria-labelledby="note-title"><h2 id="note-title" class="text-h3 font-semibold">Note from the editor</h2><p class="mt-2 text-small"><%= sub.note %></p></section><% } %>
-<% if (missing) { %><div class="mt-6"><%- include('../partials/alert', { kind: 'danger', message: 'The submitted version no longer exists, so it cannot be approved. Reject it or ask the editor to submit again.' }) %></div><% } %>
-<section class="admin-card mt-6" aria-labelledby="changes-title">
-  <h2 id="changes-title" class="text-h3 font-semibold"><%= hasLive ? 'What changed' : 'New content' %></h2>
-  <% if (!comparison.length && !missing) { %><p class="mt-2 text-small text-muted">No field values differ from the live version.</p><% } %>
+<div class="stack--tight">
+  <% if (notice) { %><%- include('../partials/alert', { kind: 'warning', message: notice }) %><% } %>
+  <% if (sub.stale) { %><%- include('../partials/alert', { kind: 'warning', title: 'The live version changed', message: 'Something else was published after this was submitted. The comparison below shows the live version as it is now. You will be asked to confirm before approving.' }) %><% } %>
+  <% if (missing) { %><%- include('../partials/alert', { kind: 'danger', message: 'The submitted version no longer exists, so it cannot be approved. Reject it or ask the editor to submit again.' }) %><% } %>
+</div>
+<% if (sub.note) { %>
+<section class="card mt-4" aria-labelledby="note-title"><h2 id="note-title" class="section-title">Note from the editor</h2><p class="mt-1.5 text-a-body"><%= sub.note %></p></section>
+<% } %>
+<section class="card mt-4" aria-labelledby="changes-title">
+  <h2 id="changes-title" class="section-title"><%= hasLive ? 'What changed' : 'New content' %></h2>
+  <% if (!comparison.length && !missing) { %><p class="mt-1.5 text-a-body text-muted">No field values differ from the live version.</p><% } %>
   <% comparison.forEach(function (entry) { %>
-  <div class="mt-6">
-    <h3 class="text-small font-semibold"><%= entry.label %></h3>
-    <% if (entry.hidden) { %><p class="mt-2 text-small text-muted">This field is private and is not shown here.</p><% } else { %>
+  <div class="mt-4">
+    <h3 class="text-a-label font-semibold"><%= entry.label %></h3>
+    <% if (entry.hidden) { %><p class="mt-1 text-a-body text-muted">This field is private and is not shown here.</p><% } else { %>
     <div class="compare">
-      <% if (entry.live !== null) { %><div class="compare__side"><p class="text-caption font-semibold uppercase tracking-[0.12em] text-muted">Live</p><p class="compare__text"><%= entry.live === '' ? 'Empty' : entry.live %></p></div><% } %>
-      <div class="compare__side"><p class="text-caption font-semibold uppercase tracking-[0.12em] text-muted">Submitted</p><p class="compare__text"><%= entry.submitted === '' ? 'Empty' : entry.submitted %></p></div>
+      <% if (entry.live !== null) { %><div class="compare__side compare__side--live"><p class="compare__tag">Live</p><p class="compare__text"><%= entry.live === '' ? 'Empty' : entry.live %></p></div><% } %>
+      <div class="compare__side"><p class="compare__tag">Submitted</p><p class="compare__text"><%= entry.submitted === '' ? 'Empty' : entry.submitted %></p></div>
     </div>
     <% } %>
   </div>
   <% }) %>
 </section>
-<div class="row-actions mt-6">
-  <% if (!missing) { %><a class="btn btn-primary" href="<%= adminBase %>/review/<%= sub.id %>/approve">Approve and publish</a><% } %>
-  <a class="btn btn-secondary" href="<%= adminBase %>/review/<%= sub.id %>/changes">Request changes</a>
-  <a class="btn btn-danger" href="<%= adminBase %>/review/<%= sub.id %>/reject">Reject</a>
-  <a class="btn btn-secondary" href="<%= adminBase %>/review">Back to queue</a>
+<div class="actionbar actionbar--sticky mt-4 flex-wrap">
+  <% if (!missing) { %><a class="btn btn-primary" href="<%= adminBase %>/review/<%= sub.id %>/approve"><span>Approve and publish</span></a><% } %>
+  <a class="btn btn-secondary" href="<%= adminBase %>/review/<%= sub.id %>/changes"><span>Request changes</span></a>
+  <a class="btn btn-danger" href="<%= adminBase %>/review/<%= sub.id %>/reject"><span>Reject</span></a>
 </div>

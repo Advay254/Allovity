@@ -1,6 +1,2 @@
-<section class="admin-card admin-card--narrow" aria-labelledby="page-title">
-  <div class="admin-icon"><%- icon('lock') %></div>
-  <h1 id="page-title" class="text-h3 font-semibold">Not allowed</h1>
-  <p class="mt-2 text-small text-muted">Your role does not include permission for this.</p>
-  <a class="btn btn-secondary btn-sm mt-6" href="<%= adminBase %>/">Back to the dashboard</a>
-</section>
+<%- include('../partials/page-header', { title: 'Not allowed', subtitle: 'Your role does not include permission for this. Ask the person who manages your account if you need access.' }) %>
+<a class="btn btn-secondary btn-sm" href="<%= adminBase %>/">Back to the dashboard</a>

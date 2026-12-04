@@ -1,0 +1,21 @@
+<section class="card" aria-label="Your account">
+  <div class="account-head">
+    <%- include('../partials/avatar', { name: me.displayName, id: me.id, url: avatarUrl(me.avatarAssetId, 'a192'), size: 'lg' }) %>
+    <div class="min-w-0">
+      <h1 class="page-title truncate" id="page-title"><%= me.displayName %></h1>
+      <p class="truncate text-a-body text-muted"><%= me.email %></p>
+      <p class="mt-1.5 flex flex-wrap items-center gap-2"><span class="role-chip"><%= me.role %></span></p>
+    </div>
+  </div>
+  <dl class="facts mt-4">
+    <div><dt class="fact__label">Managed by</dt><dd class="fact__value"><%= managerName || 'Nobody. You are at the top of the team.' %></dd></div>
+    <div><dt class="fact__label">Previous sign-in</dt><dd class="fact__value"><% if (previousSignIn) { %><%- include('../partials/time', { value: previousSignIn, withTime: true }) %><% } else { %>This is your first sign-in<% } %></dd></div>
+  </dl>
+</section>
+<ul class="list mt-4 enter" aria-label="Account settings">
+  <li class="srow"><span class="srow__icon"><%- icon('camera') %></span><div class="srow__text"><a class="srow__title" href="<%= adminBase %>/account/profile">Profile</a><p class="srow__sub">Name and picture</p></div><span class="srow__chev"><%- icon('chevron-right') %></span></li>
+  <li class="srow"><span class="srow__icon"><%- icon('key-round') %></span><div class="srow__text"><a class="srow__title" href="<%= adminBase %>/account/password">Password</a><p class="srow__sub">Change your password</p></div><span class="srow__chev"><%- icon('chevron-right') %></span></li>
+  <li class="srow"><span class="srow__icon"><%- icon('shield-check') %></span><div class="srow__text"><a class="srow__title" href="<%= adminBase %>/account/two-step">Two-step verification</a><p class="srow__sub"><%= me.twoStepEnabled ? 'On' : 'Off' %></p></div><span class="srow__chev"><%- icon('chevron-right') %></span></li>
+  <li class="srow"><span class="srow__icon"><%- icon('fingerprint') %></span><div class="srow__text"><a class="srow__title" href="<%= adminBase %>/account/passkeys">Passkeys</a><p class="srow__sub"><%= me.passkeyCount === 0 ? 'None yet' : (me.passkeyCount === 1 ? '1 passkey' : me.passkeyCount + ' passkeys') %></p></div><span class="srow__chev"><%- icon('chevron-right') %></span></li>
+  <li class="srow"><span class="srow__icon"><%- icon('monitor-smartphone') %></span><div class="srow__text"><a class="srow__title" href="<%= adminBase %>/account/sessions">Sessions</a><p class="srow__sub">Where you are signed in</p></div><span class="srow__chev"><%- icon('chevron-right') %></span></li>
+</ul>

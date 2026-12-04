@@ -1,14 +1,15 @@
-<section class="admin-card admin-card--narrow" aria-labelledby="page-title">
-  <h1 id="page-title" class="text-h3 font-semibold">Sections for <%= target.displayName %></h1>
-  <p class="mt-2 text-small text-muted">The change applies on their very next request. They are told when it changes.</p>
-  <% if (form.errors.form) { %><div class="mt-4"><%- include('../partials/alert', { kind: 'danger', message: form.errors.form }) %></div><% } %>
-  <form class="form mt-6" method="post" action="<%= action %>" data-submit-once>
+<div class="narrow">
+<%- include('../partials/page-header', { title: 'Sections for ' + target.displayName, subtitle: 'The change applies on their very next request. They are told when it changes.', crumbs: [{ label: 'Team', href: adminBase + '/users' }] }) %>
+<section class="card" aria-labelledby="page-title">
+  <% if (form.errors.form) { %><div class="mb-4"><%- include('../partials/alert', { kind: 'danger', message: form.errors.form }) %></div><% } %>
+  <form class="form" method="post" action="<%= action %>" data-submit-once>
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <%- include('../partials/sections-picker', { sections: sections, mode: form.values.sectionMode, selected: selected }) %>
     <%- include('../partials/reauth') %>
-    <div class="flex flex-wrap gap-3">
-      <button type="submit" class="btn btn-primary">Save sections</button>
-      <a class="btn btn-secondary" href="<%= cancel %>">Cancel</a>
+    <div class="actionbar flex-wrap">
+      <button type="submit" class="btn btn-primary"><span>Save sections</span></button>
+      <a class="btn btn-quiet" href="<%= cancel %>"><span>Cancel</span></a>
     </div>
   </form>
 </section>
+</div>

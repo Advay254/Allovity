@@ -1,29 +1,24 @@
-<div class="admin-head">
-  <h1 class="text-h2 font-semibold">Media storage</h1>
-  <a class="btn btn-secondary btn-sm" href="<%= base %>/settings">All settings</a>
-</div>
-<p class="mt-2 max-w-[44rem] text-small text-muted">Images are kept in a bucket you own, on any S3-compatible service. Nothing is stored in this site's database except where each image is.</p>
-<% if (flash) { %><div class="mt-6"><%- include('../partials/alert', { kind: 'success', message: flash }) %></div><% } %>
-<% if (test) { %><div class="mt-6"><%- include('../partials/alert', { kind: test.ok ? 'success' : 'danger', title: test.ok ? 'Connection works' : 'Connection failed', message: test.message }) %></div><% } %>
-<section class="admin-card mt-6" aria-labelledby="status-title">
-  <h2 id="status-title" class="text-h3 font-semibold">Status</h2>
-  <dl class="admin-kv">
-    <dt>Uploads</dt><dd><%= view.enabled ? 'On' : 'Off' %></dd>
-    <dt>Keys</dt><dd><%= configured ? 'Saved' : 'Not saved' %></dd>
-    <dt>Images</dt><dd class="tabular-nums"><%= files %></dd>
-    <dt>Space used</dt><dd class="tabular-nums"><%= usedMb %> MB of <%= view.totalMb %> MB</dd>
-  </dl>
+<%- include('../partials/page-header', { title: 'Media storage', subtitle: "Images are kept in a bucket you own, on any S3-compatible service. Nothing is stored in this site's database except where each image is.", crumbs: [{ label: 'Settings', href: base + '/settings' }] }) %>
+<% if (test) { %><div class="mb-4"><%- include('../partials/alert', { kind: test.ok ? 'success' : 'danger', title: test.ok ? 'Connection works' : 'Connection failed', message: test.message }) %></div><% } %>
+<section class="card" aria-labelledby="status-title">
+  <h2 id="status-title" class="sr-only">Status</h2>
+  <div class="figures">
+    <div><p class="figure__value"><%= view.enabled ? 'On' : 'Off' %></p><p class="figure__label">Uploads</p></div>
+    <div><p class="figure__value"><%= configured ? 'Saved' : 'Not saved' %></p><p class="figure__label">Keys</p></div>
+    <div><p class="figure__value"><%= files %></p><p class="figure__label">Images</p></div>
+    <div><p class="figure__value"><%= usedMb %> MB</p><p class="figure__label">of <%= view.totalMb %> MB used</p></div>
+  </div>
 </section>
-<section class="admin-card mt-6" aria-labelledby="form-title">
-  <h2 id="form-title" class="text-h3 font-semibold">Bucket and limits</h2>
-  <% if (locked) { %><div class="mt-4"><%- include('../partials/alert', { kind: 'info', message: 'The endpoint, region and bucket are locked while images are stored (' + lockedCount + '). Delete the images first to change them.' }) %></div><% } %>
-  <form class="form mt-6" method="post" action="<%= base %>/settings/media-storage" data-submit-once>
+<section class="card mt-4" aria-labelledby="form-title">
+  <h2 id="form-title" class="section-title">Bucket and limits</h2>
+  <% if (locked) { %><div class="mt-3"><%- include('../partials/alert', { kind: 'info', message: 'The endpoint, region and bucket are locked while images are stored (' + lockedCount + '). Delete the images first to change them.' }) %></div><% } %>
+  <form class="form mt-4" method="post" action="<%= base %>/settings/media-storage" data-submit-once>
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <%- include('../partials/field-switch', { id: 'enabled', name: 'enabled', label: 'Allow uploads', hint: 'When off, nobody can upload. Images already stored keep working.', value: values.enabled, error: form.errors.enabled }) %>
     <% if (locked) { %>
-      <div class="field"><span class="field__label">Endpoint</span><code><%= view.endpoint %></code></div>
-      <div class="field"><span class="field__label">Bucket</span><code><%= view.bucket %></code></div>
-      <div class="field"><span class="field__label">Region</span><code><%= view.region %></code></div>
+      <div class="field"><span class="field__label">Endpoint</span><code class="ident"><%= view.endpoint %></code></div>
+      <div class="field"><span class="field__label">Bucket</span><code class="ident"><%= view.bucket %></code></div>
+      <div class="field"><span class="field__label">Region</span><code class="ident"><%= view.region %></code></div>
     <% } else { %>
       <%- include('../partials/field-input', { id: 'endpoint', name: 'endpoint', label: 'Endpoint', hint: allowPrivate ? 'The host of your storage service, for example s3.us-east-1.amazonaws.com. A leading http:// is allowed because private endpoints are on.' : 'The host of your storage service, for example s3.us-east-1.amazonaws.com. No https:// and no path.', value: values.endpoint, error: form.errors.endpoint, required: false, maxlength: 300, spellcheck: 'false' }) %>
       <%- include('../partials/field-input', { id: 'bucket', name: 'bucket', label: 'Bucket', value: values.bucket, error: form.errors.bucket, required: false, maxlength: 100, spellcheck: 'false' }) %>
@@ -36,11 +31,11 @@
     <%- include('../partials/field-input', { id: 'maxFileMb', name: 'maxFileMb', label: 'Largest upload (MB)', hint: 'Up to ' + hardMaxMb + ' MB.', value: values.maxFileMb, error: form.errors.maxFileMb, type: 'number', inputmode: 'numeric', min: 1, max: hardMaxMb, step: '1' }) %>
     <%- include('../partials/field-input', { id: 'totalMb', name: 'totalMb', label: 'Total space limit (MB)', hint: 'New uploads are refused once the library reaches this.', value: values.totalMb, error: form.errors.totalMb, type: 'number', inputmode: 'numeric', min: 10, max: 100000, step: '1' }) %>
     <%- include('../partials/reauth', { needsPassword: needsPassword, form: form }) %>
-    <div class="flex flex-wrap gap-3">
-      <button type="submit" class="btn btn-primary">Save settings</button>
-      <button type="submit" class="btn btn-secondary" formaction="<%= base %>/settings/media-storage/test" formnovalidate>Test saved settings</button>
-      <a class="btn btn-secondary" href="<%= base %>/settings">Cancel</a>
+    <div class="actionbar flex-wrap">
+      <button type="submit" class="btn btn-primary"><span>Save settings</span></button>
+      <button type="submit" class="btn btn-secondary" formaction="<%= base %>/settings/media-storage/test" formnovalidate><span>Test saved settings</span></button>
+      <a class="btn btn-quiet" href="<%= base %>/settings"><span>Cancel</span></a>
     </div>
   </form>
-  <% if (view.hasSecret || view.accessKeyId) { %><p class="mt-6 text-small"><a class="link" href="<%= base %>/settings/media-storage/remove">Remove saved keys</a></p><% } %>
+  <% if (view.hasSecret || view.accessKeyId) { %><p class="mt-4 text-a-body"><a class="link" href="<%= base %>/settings/media-storage/remove">Remove saved keys</a></p><% } %>
 </section>

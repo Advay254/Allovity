@@ -1,19 +1,20 @@
-<div class="admin-head">
-  <h1 class="text-h2 font-semibold">Version <span class="tabular-nums"><%= version.version %></span></h1>
-  <a class="btn btn-secondary btn-sm" href="<%= itemBase %>/history">Back to history</a>
-</div>
-<p class="mt-2 text-small text-muted">Read only. Saved by <%= who %> on <span class="tabular-nums"><%= new Date(version.createdAt).toISOString().replace('T', ' ').slice(0, 16) %> UTC</span><% if (version.note) { %>. Note: <%= version.note %><% } %></p>
-<% if (!archived && !isCurrent) { %><div class="row-actions mt-4"><a class="btn btn-primary btn-sm" href="<%= itemBase %>/versions/<%= version.version %>/restore">Restore this version</a></div><% } %>
-<section class="admin-card mt-6" aria-labelledby="values-title">
-  <h2 id="values-title" class="text-h3 font-semibold"><%= version.title || def.singular %></h2>
-  <dl class="mt-4 flex flex-col gap-5">
+<%- include('../partials/page-header', {
+  title: 'Version ' + version.version,
+  subtitle: 'Read only. Saved by ' + who + (version.note ? '. Note: ' + version.note : '') + '.',
+  crumbs: [{ label: 'History', href: itemBase + '/history' }],
+  action: (!archived && !isCurrent) ? { label: 'Restore this version', href: itemBase + '/versions/' + version.version + '/restore', icon: 'history' } : null
+}) %>
+<section class="card" aria-labelledby="values-title">
+  <h2 id="values-title" class="section-title"><%= version.title || def.singular %></h2>
+  <p class="mt-1 text-a-caption text-muted">Saved <%- include('../partials/time', { value: version.createdAt, withTime: true }) %></p>
+  <dl class="mt-4 flex flex-col gap-4">
     <% fields.forEach(function (f) { %>
     <div>
       <dt class="field__label"><%= f.label %></dt>
-      <% if (f.hidden) { %><dd class="mt-1 text-small text-muted">Hidden</dd>
-      <% } else if (f.image) { %><dd class="mt-1 text-small"><% if (f.image.missing) { %><span class="text-muted">Image removed</span><% } else { %><img class="image-field__thumb" src="<%= f.image.url %>" alt="" width="80" height="80"><br><%= f.image.title %><% } %></dd>
+      <% if (f.hidden) { %><dd class="mt-1 text-a-body text-muted">Hidden</dd>
+      <% } else if (f.image) { %><dd class="mt-1 text-a-body"><% if (f.image.missing) { %><span class="text-muted">Image removed</span><% } else { %><img class="image-field__thumb" src="<%= f.image.url %>" alt="" width="80" height="80"><br><%= f.image.title %><% } %></dd>
       <% } else if (f.html) { %><dd class="content-prose mt-1"><%- f.html %></dd>
-      <% } else { %><dd class="mt-1 whitespace-pre-wrap break-words text-small"><%= f.text || 'Empty' %></dd><% } %>
+      <% } else { %><dd class="mt-1 whitespace-pre-wrap break-words text-a-body"><%= f.text || 'Empty' %></dd><% } %>
     </div>
     <% }) %>
   </dl>

@@ -1,0 +1,19 @@
+<%- include('../partials/page-header', { title: 'Content', subtitle: 'Choose a section to work on.' }) %>
+<% if (!sections.length) { %>
+  <div class="list"><%- include('../partials/empty-state', { emptyIcon: 'layout-grid', emptyText: 'You do not have any sections yet. Ask the person who manages your account to give you access.' }) %></div>
+<% } else { %>
+<ul class="list list--c3 enter" aria-label="Sections">
+  <% sections.forEach(function (section) { %>
+  <li class="row">
+    <span class="row__lead"><%- icon(section.icon) %></span>
+    <div class="row__main"><a class="row__title" href="<%= adminBase %>/content/<%= section.id %>"><%= section.label %></a></div>
+    <div class="row__cells">
+      <span><span class="tabular-nums font-medium text-fg"><%= section.live %></span> live</span>
+      <span><span class="tabular-nums font-medium text-fg"><%= section.drafts %></span> <%= section.drafts === 1 ? 'draft' : 'drafts' %></span>
+      <span><span class="tabular-nums font-medium text-fg"><%= section.inReview %></span> in review</span>
+    </div>
+    <div class="row__end"><span class="btn btn-secondary btn-sm max-md:hidden" aria-hidden="true"><span>Open</span></span><span class="text-muted md:hidden"><%- icon('chevron-right') %></span></div>
+  </li>
+  <% }) %>
+</ul>
+<% } %>

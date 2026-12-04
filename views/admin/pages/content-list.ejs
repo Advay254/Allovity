@@ -1,46 +1,67 @@
-<div class="admin-head">
-  <h1 class="text-h2 font-semibold"><%= def.plural %></h1>
-  <% if (canCreate) { %><a class="btn btn-primary btn-sm" href="<%= adminBase %>/content/<%= def.id %>/new">New <%= def.singular.toLowerCase() %></a><% } %>
+<%
+  var listUrl = adminBase + '/content/' + def.id;
+  var heads = [];
+%>
+<%- include('../partials/page-header', {
+  title: def.plural,
+  subtitle: total === null ? undefined : undefined,
+  crumbs: [{ label: 'Content', href: adminBase + '/content' }],
+  secondary: canReorder ? [{ label: reorder ? 'Done' : 'Reorder', href: listUrl + (reorder ? '' : '?reorder=1'), icon: reorder ? 'check' : 'arrow-up' }] : [],
+  action: canCreate ? { label: 'New ' + def.singular.toLowerCase(), href: listUrl + '/new', icon: 'plus' } : null
+}) %>
+<%- include('../partials/list-toolbar', {
+  action: listUrl,
+  q: q,
+  searchLabel: 'Search ' + def.plural.toLowerCase(),
+  chips: statusOptions.map(function (o) { return { label: o.label, href: listUrl + '?' + (o.value ? 'status=' + o.value : '') + (reorder ? (o.value ? '&' : '') + 'reorder=1' : ''), current: o.value === status }; }),
+  chipsLabel: 'Filter by status',
+  hidden: { status: status, reorder: reorder ? '1' : '' }
+}) %>
+<div data-list-region>
+  <% if (!rows.length) { %>
+    <div class="list">
+      <%- include('../partials/empty-state', {
+        emptyIcon: q ? 'search' : 'file-text',
+        emptyText: q ? 'Nothing matches "' + q + '". Check the spelling or try fewer words.' : (status ? 'Nothing here for this filter yet.' : 'No ' + def.plural.toLowerCase() + ' yet.'),
+        emptyAction: (!q && canCreate) ? { label: 'New ' + def.singular.toLowerCase(), href: listUrl + '/new', icon: 'plus' } : null
+      }) %>
+    </div>
+  <% } else { %>
+  <ul class="list list--c2 enter" aria-label="<%= def.plural %>">
+    <li class="list__head" aria-hidden="true"><span></span><span>Title</span><span>Status</span><span>Updated</span><span></span></li>
+    <% rows.forEach(function (row) {
+      var itemUrl = listUrl + '/' + row.item.id;
+      var items = [
+        { label: 'Edit', href: itemUrl, icon: 'pencil' },
+        { label: 'History', href: itemUrl + '/history', icon: 'history' }
+      ];
+    %>
+    <% if (reorder && canReorder) { %>
+    <li class="row">
+      <span class="row__lead"><%- icon('file-text') %></span>
+      <div class="row__main"><span class="row__title"><%= row.item.title || 'Untitled' %></span></div>
+      <div class="row__cells"><span><%- include('../partials/status-chip', { statusKey: row.statusKey, statusLabel: row.statusLabel }) %></span></div>
+      <div class="row__end">
+        <div class="flex items-center gap-1">
+          <% [['top','arrow-up-to-line','Move to the top', row.canUp], ['up','arrow-up','Move up', row.canUp], ['down','arrow-down','Move down', row.canDown], ['bottom','arrow-down-to-line','Move to the bottom', row.canDown]].forEach(function (m) { %>
+            <% if (m[3]) { %><form method="post" action="<%= itemUrl %>/move/<%= m[0] %>" data-submit-once><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="reorder" value="1"><input type="hidden" name="page" value="<%= page %>"><input type="hidden" name="status" value="<%= status %>"><button type="submit" class="icon-btn" aria-label="<%= m[2] %>: <%= row.item.title %>"><%- icon(m[1]) %></button></form><% } else { %><span class="icon-btn opacity-30" aria-hidden="true"><%- icon(m[1]) %></span><% } %>
+          <% }) %>
+        </div>
+      </div>
+    </li>
+    <% } else { %>
+    <%- include('../partials/list-row', {
+      lead: { icon: 'file-text' },
+      title: row.item.title || 'Untitled',
+      href: itemUrl,
+      cells: [{ type: 'status', key: row.statusKey, label: row.statusLabel }, { type: 'time', value: row.item.updatedAt }],
+      menuId: row.item.id,
+      menuItems: items
+    }) %>
+    <% } %>
+    <% }) %>
+  </ul>
+  <% } %>
+  <% if (truncated) { %><p class="list-note">This section has more than <%= bound %> items, so the search covers the most recently updated ones. Narrow it with the status filter or a longer search.</p><% } %>
+  <%- include('../partials/pager', { newerHref: newerHref === null ? null : listUrl + newerHref, olderHref: olderHref === null ? null : listUrl + olderHref, page: page }) %>
 </div>
-<% if (flash) { %><div class="mt-6"><%- include('../partials/alert', { kind: 'success', message: flash }) %></div><% } %>
-<form class="filters mt-6" method="get" action="<%= adminBase %>/content/<%= def.id %>">
-  <div class="field">
-    <label class="field__label" for="f-q">Search by title</label>
-    <input class="field__input" id="f-q" name="q" type="search" value="<%= q %>" maxlength="100" autocomplete="off">
-  </div>
-  <div class="field">
-    <label class="field__label" for="f-status">Status</label>
-    <select class="field__input" id="f-status" name="status">
-      <% statusOptions.forEach(function (o) { %><option value="<%= o.value %>"<%= o.value === status ? ' selected' : '' %>><%= o.label %></option><% }) %>
-    </select>
-  </div>
-  <button type="submit" class="btn btn-secondary">Filter</button>
-</form>
-<div class="table-wrap mt-6">
-  <table class="admin-table">
-    <thead><tr><th scope="col">Title</th><th scope="col">Status</th><th scope="col">Last updated (UTC)</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
-    <tbody>
-      <% if (!rows.length) { %><tr><td colspan="4">Nothing matches.</td></tr><% } %>
-      <% rows.forEach(function (row) { %>
-      <tr>
-        <td data-label="Title"><strong><%= row.item.title || 'Untitled' %></strong><br><span class="text-caption text-muted"><%= row.item.slug %></span></td>
-        <td data-label="Status"><%- include('../partials/status-badge', { statusKey: row.statusKey, statusLabel: row.statusLabel }) %></td>
-        <td data-label="Last updated (UTC)" class="tabular-nums"><%= new Date(row.item.updatedAt).toISOString().replace('T', ' ').slice(0, 16) %></td>
-        <td data-label="Actions">
-          <div class="row-actions">
-            <a class="btn btn-secondary btn-sm" href="<%= adminBase %>/content/<%= def.id %>/<%= row.item.id %>">Edit</a>
-            <a class="btn btn-secondary btn-sm" href="<%= adminBase %>/content/<%= def.id %>/<%= row.item.id %>/history">History</a>
-            <% if (row.canUp) { %><form method="post" action="<%= adminBase %>/content/<%= def.id %>/<%= row.item.id %>/move/up" data-submit-once><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button type="submit" class="btn btn-secondary btn-sm" aria-label="Move <%= row.item.title %> up">Move up</button></form><% } %>
-            <% if (row.canDown) { %><form method="post" action="<%= adminBase %>/content/<%= def.id %>/<%= row.item.id %>/move/down" data-submit-once><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button type="submit" class="btn btn-secondary btn-sm" aria-label="Move <%= row.item.title %> down">Move down</button></form><% } %>
-          </div>
-        </td>
-      </tr>
-      <% }) %>
-    </tbody>
-  </table>
-</div>
-<nav class="pager mt-6" aria-label="Pages">
-  <% if (newerHref !== null) { %><a class="btn btn-secondary btn-sm" href="<%= adminBase %>/content/<%= def.id %><%= newerHref %>">Newer</a><% } %>
-  <span class="text-caption text-muted">Page <span class="tabular-nums"><%= page %></span></span>
-  <% if (olderHref !== null) { %><a class="btn btn-secondary btn-sm" href="<%= adminBase %>/content/<%= def.id %><%= olderHref %>">Older</a><% } %>
-</nav>

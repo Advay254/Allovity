@@ -1,0 +1,26 @@
+<%- include('../partials/page-header', { title: 'Two-step verification', subtitle: me.twoStepEnabled ? 'On. At sign-in you can choose any method you have set up.' : 'Off. Set up an authenticator app or a passkey to protect your account.' }) %>
+<% if (errorText) { %><div class="mb-4"><%- include('../partials/alert', { kind: 'danger', message: errorText }) %></div><% } %>
+<% if (form.errors.form) { %><div class="mb-4"><%- include('../partials/alert', { kind: 'danger', message: form.errors.form }) %></div><% } %>
+<ul class="list enter" aria-label="Methods">
+  <li class="row">
+    <span class="row__lead"><%- icon('smartphone') %></span>
+    <div class="row__main"><span class="row__title">Authenticator app</span><p class="row__sub"><%= totpEnabled ? 'On' : 'Off' %><% if (!totpEnabled) { %>. Codes from an app on your phone.<% } else if (!canTurnOffAuthenticator && twoStepRequired) { %>. Two-step verification is required, so add a passkey before turning this off.<% } %></p></div>
+    <div class="row__cells"><span><%- include('../partials/status-chip', { statusKey: totpEnabled ? 'on' : 'off', statusLabel: totpEnabled ? 'On' : 'Off' }) %></span></div>
+    <div class="row__end">
+      <% if (totpEnabled && canTurnOffAuthenticator) { %><a class="btn btn-secondary btn-sm" href="<%= adminBase %>/account/two-step/disable"><span>Turn off</span></a>
+      <% } else if (!totpEnabled) { %><a class="btn btn-secondary btn-sm" href="<%= adminBase %>/two-step/setup"><span>Set up</span></a><% } %>
+    </div>
+  </li>
+  <li class="row">
+    <span class="row__lead"><%- icon('key-round') %></span>
+    <div class="row__main"><span class="row__title">Recovery codes</span><p class="row__sub"><%= me.twoStepEnabled ? recoveryCodesLeft + ' unused ' + (recoveryCodesLeft === 1 ? 'code' : 'codes') : 'Available once two-step is on' %></p></div>
+    <div class="row__cells"></div>
+    <div class="row__end"><% if (me.twoStepEnabled) { %><a class="btn btn-secondary btn-sm" href="<%= adminBase %>/account/recovery-codes"><span>Get new codes</span></a><% } %></div>
+  </li>
+  <li class="row">
+    <span class="row__lead"><%- icon('fingerprint') %></span>
+    <div class="row__main"><a class="row__title" href="<%= adminBase %>/account/passkeys">Passkeys</a><p class="row__sub"><%= passkeyCount === 0 ? 'None yet' : (passkeyCount === 1 ? '1 passkey' : passkeyCount + ' passkeys') %></p></div>
+    <div class="row__cells"></div>
+    <div class="row__end"><span class="text-muted"><%- icon('chevron-right') %></span></div>
+  </li>
+</ul>

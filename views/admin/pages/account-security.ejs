@@ -1,0 +1,16 @@
+<%- include('../partials/page-header', { title: 'Security', subtitle: 'Keep your account safe.' }) %>
+<section class="card" aria-label="Security summary">
+  <div class="figures">
+    <div><p class="figure__value"><%= me.twoStepEnabled ? 'On' : 'Off' %></p><p class="figure__label">Two-step</p></div>
+    <div><p class="figure__value tabular-nums"><%= passkeyCount %></p><p class="figure__label">Passkeys</p></div>
+    <div><p class="figure__value tabular-nums"><%= recoveryCodesLeft %></p><p class="figure__label">Recovery codes left</p></div>
+    <div><p class="figure__value tabular-nums"><%= sessions.length %></p><p class="figure__label">Active sessions</p></div>
+  </div>
+  <% if (!me.twoStepEnabled) { %><a class="btn btn-primary btn-sm mt-4" href="<%= adminBase %>/two-step/setup"><%- icon('shield-check') %><span>Set up two-step verification</span></a><% } %>
+</section>
+<ul class="list mt-4 enter" aria-label="Security settings">
+  <li class="srow"><span class="srow__icon"><%- icon('key-round') %></span><div class="srow__text"><a class="srow__title" href="<%= adminBase %>/account/password">Password</a></div><span class="srow__chev"><%- icon('chevron-right') %></span></li>
+  <li class="srow"><span class="srow__icon"><%- icon('shield-check') %></span><div class="srow__text"><a class="srow__title" href="<%= adminBase %>/account/two-step">Two-step verification</a></div><span class="srow__chev"><%- icon('chevron-right') %></span></li>
+  <li class="srow"><span class="srow__icon"><%- icon('fingerprint') %></span><div class="srow__text"><a class="srow__title" href="<%= adminBase %>/account/passkeys">Passkeys</a></div><span class="srow__chev"><%- icon('chevron-right') %></span></li>
+  <li class="srow"><span class="srow__icon"><%- icon('monitor-smartphone') %></span><div class="srow__text"><a class="srow__title" href="<%= adminBase %>/account/sessions">Sessions</a></div><span class="srow__chev"><%- icon('chevron-right') %></span></li>
+</ul>

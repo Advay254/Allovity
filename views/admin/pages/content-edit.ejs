@@ -1,30 +1,41 @@
-<div class="admin-head">
-  <h1 class="text-h2 font-semibold"><%= item ? (item.title || def.singular) : 'New ' + def.singular.toLowerCase() %></h1>
-  <% if (item) { %><%- include('../partials/status-badge', { statusKey: shownKey, statusLabel: statusLabel }) %><% } %>
-</div>
+<%
+  var showSubmit = item && canSubmit && !(latest && latest.status === 'pending' && latest.version === item.currentVersion) && !(statusKey === 'published' && item.publishedVersion === item.currentVersion);
+  var showPublish = item && canPublish && !archived && (statusKey === 'draft' || statusKey === 'changed');
+  var menu = [];
+  if (item) {
+    menu.push({ label: 'History', href: itemBase + '/history', icon: 'history' });
+    if (canPublish && (statusKey === 'published' || statusKey === 'changed')) menu.push({ label: 'Unpublish', href: itemBase + '/unpublish', icon: 'refresh-cw' });
+    if (canArchive && !archived) menu.push({ label: 'Archive', href: itemBase + '/archive', icon: 'archive' });
+    if (canArchive && archived) menu.push({ label: 'Restore from archive', href: itemBase + '/unarchive', icon: 'archive' });
+    if (canDelete && archived) { menu.push({ sep: true }); menu.push({ label: 'Delete permanently', href: itemBase + '/delete', icon: 'trash-2', danger: true }); }
+  }
+  var cancelHref = item && !def.singleton ? listHref : (item ? adminBase + '/' : listHref);
+%>
+<%- include('../partials/page-header', {
+  title: item ? (item.title || def.singular) : 'New ' + def.singular.toLowerCase(),
+  subtitle: item ? 'Version ' + item.currentVersion + (item.publishedVersion && (statusKey === 'published' || statusKey === 'changed') ? ', published version ' + item.publishedVersion : '') + '. Saving creates a draft version and never changes the public site.' : undefined,
+  crumbs: def.singleton ? [] : [{ label: def.plural, href: listHref }]
+}) %>
 <% if (item) { %>
-<p class="mt-2 text-small text-muted">Version <span class="tabular-nums"><%= item.currentVersion %></span><% if (item.publishedVersion && (statusKey === 'published' || statusKey === 'changed')) { %>, published version <span class="tabular-nums"><%= item.publishedVersion %></span><% } %>. Saving creates a draft version and never changes the public site.</p>
-<div class="row-actions mt-4">
-  <a class="btn btn-secondary btn-sm" href="<%= itemBase %>/history">History</a>
-  <% if (canSubmit && !(latest && latest.status === 'pending' && latest.version === item.currentVersion) && !(statusKey === 'published' && item.publishedVersion === item.currentVersion)) { %><a class="btn btn-primary btn-sm" href="<%= itemBase %>/submit">Submit for review</a><% } %>
-  <% if (canPublish && !archived && (statusKey === 'draft' || statusKey === 'changed')) { %><a class="btn btn-primary btn-sm" href="<%= itemBase %>/publish">Publish</a><% } %>
-  <% if (canPublish && (statusKey === 'published' || statusKey === 'changed')) { %><a class="btn btn-secondary btn-sm" href="<%= itemBase %>/unpublish">Unpublish</a><% } %>
-  <% if (canArchive && !archived) { %><a class="btn btn-secondary btn-sm" href="<%= itemBase %>/archive">Archive</a><% } %>
-  <% if (canArchive && archived) { %><a class="btn btn-secondary btn-sm" href="<%= itemBase %>/unarchive">Restore from archive</a><% } %>
-  <% if (canDelete && archived) { %><a class="btn btn-danger btn-sm" href="<%= itemBase %>/delete">Delete permanently</a><% } %>
+<div class="mb-4 flex flex-wrap items-center gap-2">
+  <%- include('../partials/status-chip', { statusKey: shownKey, statusLabel: statusLabel }) %>
+  <% if (showSubmit) { %><a class="btn btn-primary btn-sm max-md:hidden" href="<%= itemBase %>/submit"><%- icon('send') %><span>Submit for review</span></a><% } %>
+  <% if (showPublish) { %><a class="btn btn-primary btn-sm max-md:hidden" href="<%= itemBase %>/publish"><%- icon('send') %><span>Publish</span></a><% } %>
+  <%- include('../partials/actions-menu', { menuId: 'item', menuItems: menu, menuLabel: 'More actions' }) %>
 </div>
 <% } %>
-<% if (flash) { %><div class="mt-6"><%- include('../partials/alert', { kind: 'success', message: flash }) %></div><% } %>
-<% if (conflict) { %><div class="mt-6"><%- include('../partials/alert', { kind: 'warning', title: 'Newer version saved', message: form.errors._form || 'Someone saved a newer version while you were editing.' }) %><p class="mt-3 text-small"><a class="link" href="<%= itemHref %>">Reload the latest version</a></p></div>
-<% } else if (form.errors._form) { %><div class="mt-6"><%- include('../partials/alert', { kind: 'danger', message: form.errors._form }) %></div><% } %>
-<% if (latest && latest.status === 'pending') { %><div class="mt-6"><%- include('../partials/alert', { kind: 'info', title: 'In review', message: 'Version ' + latest.version + ' was submitted and is waiting for a reviewer. You can keep editing. Submitting again replaces it.' }) %>
-  <form method="post" action="<%= adminBase %>/submissions/<%= latest.id %>/withdraw" class="mt-3" data-submit-once><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button type="submit" class="btn btn-secondary btn-sm">Withdraw submission</button></form></div><% } %>
-<% if (latest && latest.status === 'changes_requested') { %><div class="mt-6"><%- include('../partials/alert', { kind: 'warning', title: 'Changes requested', message: latest.reviewNote || 'A reviewer asked for changes.' }) %><p class="mt-3 text-small">Make the changes, save, then submit for review again.</p></div><% } %>
-<% if (archived) { %><div class="mt-6"><%- include('../partials/alert', { kind: 'info', message: 'This item is archived and cannot be edited. Restore it from the archive to make changes.' }) %></div><% } %>
-<% if (statusKey === 'changed') { %><div class="mt-6"><%- include('../partials/alert', { kind: 'info', message: 'The current version differs from the published version. Publish to make the latest changes public.' }) %></div><% } %>
-<section class="admin-card mt-6" aria-labelledby="form-title">
-  <h2 id="form-title" class="text-h3 font-semibold"><%= item ? 'Edit content' : 'Content' %></h2>
-  <form class="form mt-6" method="post" action="<%= item ? itemBase : listHref %>" data-submit-once data-content-form data-preview-url="<%= previewUrl %>">
+<div class="stack--tight">
+<% if (conflict) { %><%- include('../partials/alert', { kind: 'warning', title: 'Newer version saved', message: form.errors._form || 'Someone saved a newer version while you were editing.' }) %><p class="mt-2 text-a-body"><a class="link" href="<%= itemHref %>">Reload the latest version</a></p>
+<% } else if (form.errors._form) { %><%- include('../partials/alert', { kind: 'danger', message: form.errors._form }) %><% } %>
+<% if (latest && latest.status === 'pending') { %><%- include('../partials/alert', { kind: 'info', title: 'In review', message: 'Version ' + latest.version + ' was submitted and is waiting for a reviewer. You can keep editing. Submitting again replaces it.' }) %>
+  <form method="post" action="<%= adminBase %>/submissions/<%= latest.id %>/withdraw" data-submit-once><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button type="submit" class="btn btn-secondary btn-sm"><span>Withdraw submission</span></button></form><% } %>
+<% if (latest && latest.status === 'changes_requested') { %><%- include('../partials/alert', { kind: 'warning', title: 'Changes requested', message: (latest.reviewNote || 'A reviewer asked for changes.') + ' Make the changes, save, then submit for review again.' }) %><% } %>
+<% if (archived) { %><%- include('../partials/alert', { kind: 'info', message: 'This item is archived and cannot be edited. Restore it from the archive to make changes.' }) %><% } %>
+<% if (statusKey === 'changed') { %><%- include('../partials/alert', { kind: 'info', message: 'The current version differs from the published version. Publish to make the latest changes public.' }) %><% } %>
+</div>
+<section class="card mt-4" aria-labelledby="form-title">
+  <h2 id="form-title" class="sr-only"><%= item ? 'Edit content' : 'Content' %></h2>
+  <form class="form" id="content-form" method="post" action="<%= item ? itemBase : listHref %>" data-submit-once data-content-form data-preview-url="<%= previewUrl %>">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <% if (item) { %><input type="hidden" name="baseVersion" value="<%= baseVersion %>"><% } %>
     <fieldset class="form min-w-0"<%= archived ? ' disabled' : '' %>>
@@ -33,7 +44,7 @@
         <% if (item && slugLocked) { %>
         <div class="field">
           <span class="field__label">Address segment</span>
-          <code><%= item.slug %></code>
+          <code class="ident"><%= item.slug %></code>
           <p class="field__hint">Locked once an item has been published, so public links keep working.</p>
         </div>
         <% } else { %>
@@ -42,9 +53,10 @@
       <% } %>
       <%- include('../partials/field-input', { id: 'note', name: 'note', label: 'Change note', hint: 'A short reminder of what changed. It appears in the history.', value: form.values.note || '', error: form.errors.note, required: false, maxlength: 200 }) %>
     </fieldset>
-    <div class="flex flex-wrap gap-3">
-      <% if (!archived) { %><button type="submit" class="btn btn-primary"><%= item ? 'Save draft' : 'Create draft' %></button><% } %>
-      <a class="btn btn-secondary" href="<%= item && !def.singleton ? listHref : (item ? adminBase + '/' : listHref) %>">Cancel</a>
+    <div class="actionbar actionbar--sticky md:justify-start">
+      <% if (!archived) { %><button type="submit" class="btn btn-primary"><span><%= item ? 'Save draft' : 'Create draft' %></span></button><% } %>
+      <% if (showSubmit) { %><a class="btn btn-secondary md:hidden" href="<%= itemBase %>/submit"><span>Submit</span></a><% } else if (showPublish) { %><a class="btn btn-secondary md:hidden" href="<%= itemBase %>/publish"><span>Publish</span></a><% } %>
+      <a class="btn btn-quiet" href="<%= cancelHref %>"><span>Cancel</span></a>
     </div>
   </form>
 </section>

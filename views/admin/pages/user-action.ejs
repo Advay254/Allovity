@@ -1,27 +1,28 @@
-<section class="admin-card admin-card--narrow" aria-labelledby="page-title">
-  <h1 id="page-title" class="text-h3 font-semibold"><%= spec.title %></h1>
-  <p class="mt-2 text-small text-muted"><%= spec.message %></p>
-  <% if (form.errors.form) { %><div class="mt-4"><%- include('../partials/alert', { kind: 'danger', message: form.errors.form }) %></div><% } %>
-  <form class="form mt-6" method="post" action="<%= spec.action %>" data-submit-once>
+<div class="narrow">
+<%- include('../partials/page-header', { title: spec.title, subtitle: spec.message }) %>
+<section class="card" aria-labelledby="page-title">
+  <% if (form.errors.form) { %><div class="mb-4"><%- include('../partials/alert', { kind: 'danger', message: form.errors.form }) %></div><% } %>
+  <form class="form" method="post" action="<%= spec.action %>" data-submit-once>
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <% if (mode === 'edit') { %>
       <%- include('../partials/field', { id: 'displayName', name: 'displayName', label: 'Name', value: form.values.displayName || '', autocomplete: 'off', maxlength: 80, error: form.errors.displayName }) %>
       <%- include('../partials/field', { id: 'email', name: 'email', label: 'Email', type: 'email', value: form.values.email || '', autocomplete: 'off', inputmode: 'email', maxlength: 254, spellcheck: 'false', error: form.errors.email }) %>
     <% } else if (mode === 'password') { %>
-      <%- include('../partials/field', { id: 'password', name: 'password', label: 'Temporary password', hint: 'Generated for you. You can replace it.', value: form.values.password || '', autocomplete: 'off', maxlength: 128, spellcheck: 'false', error: form.errors.password }) %>
+      <%- include('../partials/password-field', { id: 'password', name: 'password', label: 'Temporary password', hint: 'Generated for you. Use the eye to see it before you share it. You can replace it.', value: form.values.password || '', autocomplete: 'off', maxlength: 128, error: form.errors.password }) %>
     <% } else { %>
       <div class="field">
         <label class="field__label" for="managerId">New manager</label>
         <select class="field__input" id="managerId" name="managerId" required>
           <% managers.forEach(function (manager) { %><option value="<%= manager.id %>"<%= manager.id === form.values.managerId ? ' selected' : '' %>><%= manager.name %></option><% }) %>
         </select>
-        <% if (form.errors.managerId) { %><p class="field__error"><%- icon('circle-alert', 'h-4 w-4') %><span><%= form.errors.managerId %></span></p><% } %>
+        <% if (form.errors.managerId) { %><p class="field__error"><%- icon('circle-alert') %><span><%= form.errors.managerId %></span></p><% } %>
       </div>
     <% } %>
     <%- include('../partials/reauth') %>
-    <div class="flex flex-wrap gap-3">
-      <button type="submit" class="btn btn-primary"><%= spec.button %></button>
-      <a class="btn btn-secondary" href="<%= spec.cancel %>">Cancel</a>
+    <div class="actionbar flex-wrap">
+      <button type="submit" class="btn btn-primary"><span><%= spec.button %></span></button>
+      <a class="btn btn-quiet" href="<%= spec.cancel %>"><span>Cancel</span></a>
     </div>
   </form>
 </section>
+</div>

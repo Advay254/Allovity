@@ -1,28 +1,24 @@
-<section class="admin-card admin-card--narrow" aria-labelledby="page-title">
-  <h1 id="page-title" class="text-h3 font-semibold">Team policy</h1>
-  <p class="mt-2 text-small text-muted">Today there are <span class="tabular-nums"><%= counts.admins %></span> admins and <span class="tabular-nums"><%= counts.editors %></span> editors. Lowering a limit never removes anyone. It only stops new accounts.</p>
-  <% if (form.errors.form) { %><div class="mt-4"><%- include('../partials/alert', { kind: 'danger', message: form.errors.form }) %></div><% } %>
-  <form class="form mt-6" method="post" action="<%= adminBase %>/settings/team" data-submit-once>
+<div class="narrow">
+<%- include('../partials/page-header', { title: 'Team policy', subtitle: 'Today there are ' + counts.admins + ' admins and ' + counts.editors + ' editors. Lowering a limit never removes anyone. It only stops new accounts.', crumbs: [{ label: 'Settings', href: adminBase + '/settings' }] }) %>
+<section class="card" aria-labelledby="page-title">
+  <% if (form.errors.form) { %><div class="mb-4"><%- include('../partials/alert', { kind: 'danger', message: form.errors.form }) %></div><% } %>
+  <form class="form" method="post" action="<%= adminBase %>/settings/team" data-submit-once>
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <%- include('../partials/field', { id: 'maxAdmins', name: 'maxAdmins', label: 'Most admins', hint: 'A whole number from ' + ranges.admins.min + ' to ' + ranges.admins.max + '.', value: form.values.maxAdmins || '', inputmode: 'numeric', maxlength: 3, error: form.errors.maxAdmins }) %>
     <%- include('../partials/field-input', { id: 'maxEditors', name: 'maxEditors', label: 'Most editors', hint: 'Leave empty for no limit, or ' + ranges.editors.min + ' to ' + ranges.editors.max + '.', value: form.values.maxEditors || '', maxlength: 5, required: false, error: form.errors.maxEditors }) %>
     <fieldset class="field min-w-0">
       <legend class="field__label">Who can review submissions</legend>
-      <div class="check-list mt-3">
-        <% reviewChoices.forEach(function (choice) { %>
-        <div class="field__check">
-          <input class="field__checkbox" id="rp-<%= choice.value %>" name="reviewPolicy" type="radio" value="<%= choice.value %>"<%= form.values.reviewPolicy === choice.value ? ' checked' : '' %>>
-          <label class="field__label" for="rp-<%= choice.value %>"><%= choice.label %></label>
-        </div>
-        <% }) %>
+      <div class="seg mt-1.5">
+        <% reviewChoices.forEach(function (choice) { %><label class="seg__item"><input type="radio" id="rp-<%= choice.value %>" name="reviewPolicy" value="<%= choice.value %>"<%= form.values.reviewPolicy === choice.value ? ' checked' : '' %>><span class="seg__label"><%= choice.label %></span></label><% }) %>
       </div>
-      <p class="field__hint mt-3">The owner can always review. Nobody can review their own submission.</p>
-      <% if (form.errors.reviewPolicy) { %><p class="field__error"><%- icon('circle-alert', 'h-4 w-4') %><span><%= form.errors.reviewPolicy %></span></p><% } %>
+      <p class="field__hint mt-1.5">The owner can always review. Nobody can review their own submission.</p>
+      <% if (form.errors.reviewPolicy) { %><p class="field__error"><%- icon('circle-alert') %><span><%= form.errors.reviewPolicy %></span></p><% } %>
     </fieldset>
     <%- include('../partials/reauth') %>
-    <div class="flex flex-wrap gap-3">
-      <button type="submit" class="btn btn-primary">Save policy</button>
-      <a class="btn btn-secondary" href="<%= adminBase %>/settings">Cancel</a>
+    <div class="actionbar flex-wrap">
+      <button type="submit" class="btn btn-primary"><span>Save policy</span></button>
+      <a class="btn btn-quiet" href="<%= adminBase %>/settings"><span>Cancel</span></a>
     </div>
   </form>
 </section>
+</div>

@@ -1,0 +1,30 @@
+<%- include('../partials/page-header', { title: 'Passkeys', subtitle: 'Sign in with your screen lock, fingerprint or a security key.' }) %>
+<% if (errorText) { %><div class="mb-4"><%- include('../partials/alert', { kind: 'danger', message: errorText }) %></div><% } %>
+<% if (!passkeys.length) { %>
+  <div class="list"><%- include('../partials/empty-state', { emptyIcon: 'fingerprint', emptyText: 'No passkeys yet. Add one below.' }) %></div>
+<% } else { %>
+<ul class="list list--c2 enter" aria-label="Passkeys">
+  <li class="list__head" aria-hidden="true"><span></span><span>Name</span><span>Added</span><span>Last used</span><span></span></li>
+  <% passkeys.forEach(function (key) { %>
+  <%- include('../partials/list-row', {
+    lead: { icon: 'fingerprint' },
+    title: key.name,
+    cells: [{ type: 'time', value: key.createdAt }, key.lastUsedAt ? { type: 'time', value: key.lastUsedAt } : { type: 'text', text: 'Never used' }],
+    menuId: key.id,
+    menuItems: [{ label: 'Remove', href: adminBase + '/account/passkeys/' + key.id + '/remove', icon: 'trash-2', danger: true }],
+    menuLabel: 'Actions for ' + key.name
+  }) %>
+  <% }) %>
+</ul>
+<% } %>
+<section class="card mt-4" aria-labelledby="add-title">
+  <h2 id="add-title" class="section-title">Add a passkey</h2>
+  <form class="form mt-3" method="post" action="<%= adminBase %>/account/passkeys" data-submit-once>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="passkey" value="" data-passkey-field>
+    <%- include('../partials/field-input', { id: 'passkey-name', name: 'name', label: 'Passkey name', hint: 'For example, Work laptop or Phone.', value: '', maxlength: 60, required: false, error: '' }) %>
+    <%- include('../partials/reauth') %>
+    <button type="button" class="btn btn-primary self-start" data-passkey="create" data-options-url="<%= adminBase %>/account/passkeys/options" data-csrf="<%= csrfToken %>"><%- icon('fingerprint') %><span>Add a passkey</span></button>
+    <p class="passkey-status" role="status" data-passkey-status></p>
+  </form>
+</section>

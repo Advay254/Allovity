@@ -1,0 +1,23 @@
+<%- include('../partials/page-header', {
+  title: 'Sessions',
+  subtitle: 'Where you are signed in.'
+}) %>
+<ul class="list list--c2 enter" aria-label="Active sessions">
+  <li class="list__head" aria-hidden="true"><span></span><span>Device</span><span>Address</span><span>Last active</span><span></span></li>
+  <% sessions.forEach(function (item) { %>
+  <%- include('../partials/list-row', {
+    lead: { icon: item.mobile ? 'smartphone' : 'laptop' },
+    title: item.device,
+    cells: [{ type: 'text', text: item.ip || 'Unknown address' }, { type: 'time', value: item.lastSeenAt }].concat(item.current ? [{ type: 'status', key: 'info', label: 'This device' }] : []),
+    menuId: item.id,
+    menuItems: [{ label: item.current ? 'Sign out here' : 'Sign out', post: adminBase + '/account/sessions/' + item.id + '/revoke', icon: 'log-out', danger: item.current }],
+    menuLabel: 'Actions for ' + item.device
+  }) %>
+  <% }) %>
+</ul>
+<% if (sessions.length > 1) { %>
+<form method="post" action="<%= adminBase %>/account/sessions/revoke-others" class="mt-4" data-submit-once>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <button type="submit" class="btn btn-secondary"><%- icon('log-out') %><span>Sign out all other devices</span></button>
+</form>
+<% } %>

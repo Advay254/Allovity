@@ -1,32 +1,28 @@
-<section class="admin-panel admin-panel--wide" aria-labelledby="page-title">
-  <div class="admin-icon"><%- icon('shield-check') %></div>
-  <h1 id="page-title" class="text-h3 font-semibold">Set up two-step verification</h1>
-  <% if (required) { %><div class="mt-4"><%- include('../partials/alert', { kind: 'info', message: 'Two-step verification is required for admin users. Finish this to continue.' }) %></div><% } %>
-  <ol class="steps mt-6">
-    <li>Open an authenticator app (any app that supports time-based codes) and add an account.</li>
-    <li>Scan this code, or type the key below into the app.</li>
-  </ol>
-  <div class="qr" role="img" aria-label="QR code for your authenticator app"><%- details.qrSvg %></div>
-  <p class="mt-4 text-caption text-muted">Manual key</p>
-  <p class="manual-key"><code><%= details.manualKey %></code></p>
-  <form class="form mt-6" method="post" action="<%= adminBase %>/two-step/setup" data-submit-once>
-    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-    <%- include('../partials/field', { id: 'code', name: 'code', label: 'Code from the app', hint: 'Enter the 6 digit code to confirm it works.', autocomplete: 'one-time-code', inputmode: 'numeric', maxlength: 20, error: form.errors.code }) %>
-    <button type="submit" class="btn btn-primary w-full">Turn on</button>
-  </form>
-  <div class="mt-8 border-t border-line pt-6">
-    <h2 class="text-h3 font-semibold">Or use a passkey</h2>
-    <p class="mt-2 text-small text-muted">A passkey uses your device's screen lock, fingerprint or a security key. You can add an authenticator app later too.</p>
-    <% if (passkeyFailed) { %><div class="mt-4"><%- include('../partials/alert', { kind: 'danger', message: 'The passkey could not be added. Check your password, use the site address that is set as the public site, and try again.' }) %></div><% } %>
-    <form class="form mt-4" method="post" action="<%= adminBase %>/two-step/passkey" data-submit-once>
-      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-      <input type="hidden" name="passkey" value="" data-passkey-field>
-      <%- include('../partials/field-input', { id: 'name', name: 'name', label: 'Passkey name', hint: 'For example, Work laptop or Phone.', value: '', maxlength: 60, required: false, error: '' }) %>
-      <%- include('../partials/reauth', { form: form }) %>
-      <button type="button" class="btn btn-secondary w-full" data-passkey="create" data-options-url="<%= adminBase %>/two-step/passkey/options" data-csrf="<%= csrf %>"><%- icon('fingerprint', 'h-5 w-5') %><span>Register a passkey</span></button>
-      <p class="passkey-status" role="status" data-passkey-status></p>
-    </form>
-  </div>
-  <% if (!required) { %><a class="btn btn-secondary btn-sm mt-4" href="<%= adminBase %>/account">Cancel</a><% } else { %>
-  <form method="post" action="<%= adminBase %>/logout" class="mt-4"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button type="submit" class="btn btn-secondary btn-sm">Sign out</button></form><% } %>
-</section>
+<h1 class="auth__title" id="page-title">Set up two-step verification</h1>
+<% if (required) { %><div class="mt-4"><%- include('../partials/alert', { kind: 'info', message: 'Two-step verification is required for admin users. Finish this to continue.' }) %></div><% } %>
+<ol class="steps mt-5">
+  <li>Open an authenticator app and add an account.</li>
+  <li>Scan this code, or type the key below into the app.</li>
+</ol>
+<div class="qr" role="img" aria-label="QR code for your authenticator app"><%- details.qrSvg %></div>
+<p class="mt-3 text-a-caption text-muted">Manual key</p>
+<p class="manual-key"><code><%= details.manualKey %></code></p>
+<form class="form mt-4" method="post" action="<%= adminBase %>/two-step/setup" data-submit-once>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <%- include('../partials/field', { id: 'code', name: 'code', label: 'Code from the app', hint: 'Enter the 6 digit code to confirm it works.', autocomplete: 'one-time-code', inputmode: 'numeric', maxlength: 20, error: form.errors.code }) %>
+  <button type="submit" class="btn btn-primary btn-block"><span>Turn on</span></button>
+</form>
+<hr class="divider">
+<h2 class="section-title">Or use a passkey</h2>
+<p class="mt-1 text-a-body text-muted">A passkey uses your device's screen lock, fingerprint or a security key. You can add an authenticator app later too.</p>
+<% if (passkeyFailed) { %><div class="mt-3"><%- include('../partials/alert', { kind: 'danger', message: 'The passkey could not be added. Check your password, use the site address that is set as the public site, and try again.' }) %></div><% } %>
+<form class="form mt-3" method="post" action="<%= adminBase %>/two-step/passkey" data-submit-once>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <input type="hidden" name="passkey" value="" data-passkey-field>
+  <%- include('../partials/field-input', { id: 'name', name: 'name', label: 'Passkey name', hint: 'For example, Work laptop or Phone.', value: '', maxlength: 60, required: false, error: '' }) %>
+  <%- include('../partials/reauth', { form: form }) %>
+  <button type="button" class="btn btn-secondary btn-block" data-passkey="create" data-options-url="<%= adminBase %>/two-step/passkey/options" data-csrf="<%= csrf %>"><%- icon('fingerprint') %><span>Register a passkey</span></button>
+  <p class="passkey-status" role="status" data-passkey-status></p>
+</form>
+<% if (!required) { %><a class="btn btn-quiet mt-3" href="<%= adminBase %>/account/security"><span>Cancel</span></a><% } else { %>
+<form method="post" action="<%= adminBase %>/logout" class="mt-3"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button type="submit" class="btn btn-quiet"><span>Sign out</span></button></form><% } %>

@@ -1,0 +1,22 @@
+<%
+  var links = [
+    { id: 'home', label: 'Overview', icon: 'user-round', href: adminBase + '/account' },
+    { id: 'profile', label: 'Profile', icon: 'camera', href: adminBase + '/account/profile' },
+    { id: 'password', label: 'Password', icon: 'key-round', href: adminBase + '/account/password' },
+    { id: 'two-step', label: 'Two-step verification', icon: 'shield-check', href: adminBase + '/account/two-step' },
+    { id: 'passkeys', label: 'Passkeys', icon: 'fingerprint', href: adminBase + '/account/passkeys' },
+    { id: 'sessions', label: 'Sessions', icon: 'monitor-smartphone', href: adminBase + '/account/sessions' }
+  ];
+  var current = screen === 'security' ? 'two-step' : screen;
+%>
+<div class="account">
+  <nav class="account__nav" aria-label="Account">
+    <ul class="navlist">
+      <% links.forEach(function (l) { %><li><a class="navlink" href="<%= l.href %>"<%= l.id === current ? ' aria-current="page"' : '' %>><%- icon(l.icon) %><span class="navlink__label"><%= l.label %></span></a></li><% }) %>
+    </ul>
+  </nav>
+  <div class="min-w-0">
+    <% if (screen !== 'home') { %><a class="back-link" href="<%= adminBase %>/account"><%- icon('chevron-left') %><span>Account</span></a><% } %>
+    <%- include('account-' + screen, locals) %>
+  </div>
+</div>

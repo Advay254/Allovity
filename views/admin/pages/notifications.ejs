@@ -1,23 +1,27 @@
-<div class="admin-head">
-  <h1 class="text-h2 font-semibold">Notifications</h1>
-  <% if (anyUnread) { %><form method="post" action="<%= adminBase %>/notifications/read-all" data-submit-once><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button type="submit" class="btn btn-secondary btn-sm">Mark all read</button></form><% } %>
+<%- include('../partials/page-header', { title: 'Notifications' }) %>
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+  <%- include('../partials/chips', { chipsLabel: 'Show', chips: [{ label: 'All', href: '?', current: !unreadOnly }, { label: 'Unread', href: '?filter=unread', current: unreadOnly }] }) %>
+  <% if (anyUnread) { %><form method="post" action="<%= adminBase %>/notifications/read-all" data-submit-once><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button type="submit" class="btn btn-secondary btn-sm"><%- icon('check') %><span>Mark all as read</span></button></form><% } %>
 </div>
-<% if (!rows.length) { %><p class="mt-6 text-small text-muted">Nothing here yet.</p><% } %>
-<ul class="mt-6 flex max-w-[44rem] flex-col gap-4">
-  <% rows.forEach(function (row) { %>
-  <li class="admin-card">
-    <h2 class="text-small font-semibold"><%= row.title %><% if (!row.readAt) { %> <span class="badge border-warning text-warning">Unread</span><% } %></h2>
-    <% if (row.body) { %><p class="mt-2 text-small text-muted"><%= row.body %></p><% } %>
-    <p class="mt-2 text-caption text-muted tabular-nums"><%= new Date(row.createdAt).toISOString().replace('T', ' ').slice(0, 16) %> UTC</p>
-    <div class="row-actions mt-4">
-      <% if (row.link) { %><a class="btn btn-secondary btn-sm" href="<%= adminBase %><%= row.link %>">Open</a><% } %>
-      <% if (!row.readAt) { %><form method="post" action="<%= adminBase %>/notifications/<%= row.id %>/read" data-submit-once><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button type="submit" class="btn btn-secondary btn-sm">Mark read</button></form><% } %>
+<% if (!rows.length) { %>
+  <div class="list"><%- include('../partials/empty-state', { emptyIcon: 'bell', emptyText: unreadOnly ? 'You have no unread notifications.' : 'Nothing here yet.' }) %></div>
+<% } else { %>
+<ul class="list enter" aria-label="Notifications">
+  <% rows.forEach(function (row) {
+    var items = [];
+    if (row.link) items.push({ label: 'Open', href: adminBase + row.link, icon: 'external-link' });
+    if (!row.readAt) items.push({ label: 'Mark as read', post: adminBase + '/notifications/' + row.id + '/read', icon: 'check' });
+  %>
+  <li class="row<%= row.readAt ? '' : ' row--unread' %>">
+    <span class="row__lead pl-2"><%- icon('bell') %></span>
+    <div class="row__main">
+      <% if (row.link) { %><a class="row__title" href="<%= adminBase %><%= row.link %>"><%= row.title %></a><% } else { %><span class="row__title"><%= row.title %></span><% } %>
+      <% if (row.body) { %><p class="row__sub"><%= row.body %></p><% } %>
     </div>
+    <div class="row__cells"><span><%- include('../partials/time', { value: row.createdAt }) %></span><% if (!row.readAt) { %><span class="sr-only">Unread</span><% } %></div>
+    <div class="row__end"><%- include('../partials/actions-menu', { menuId: row.id, menuItems: items, menuLabel: 'Actions for this notification' }) %></div>
   </li>
   <% }) %>
 </ul>
-<nav class="pager mt-6" aria-label="Pages">
-  <% if (newerHref !== null) { %><a class="btn btn-secondary btn-sm" href="<%= newerHref %>">Newer</a><% } %>
-  <span class="text-caption text-muted">Page <span class="tabular-nums"><%= page %></span></span>
-  <% if (olderHref !== null) { %><a class="btn btn-secondary btn-sm" href="<%= olderHref %>">Older</a><% } %>
-</nav>
+<% } %>
+<%- include('../partials/pager', { newerHref: newerHref, olderHref: olderHref, page: page }) %>
