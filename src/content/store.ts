@@ -1,3 +1,4 @@
+import { searchPage, SEARCH_BOUNDS } from '../admin/search.js';
 import type pg from 'pg';
 import { writeAudit, type AuditAction } from '../admin/audit.js';
 import { checkSlug } from './slug.js';
@@ -7,6 +8,7 @@ import { changedFields, defaultSlug, NOTE_MAX, titleOf, validateValues } from '.
 
 export const REVISION_KEY = 'content_revision';
 export const LIST_PAGE_SIZE = 25;
+export const CONTENT_SEARCH_BOUND = SEARCH_BOUNDS.content;
 
 export interface ItemRow {
   id: string;
@@ -240,13 +242,9 @@ export async function listItems(
   pool: Db,
   def: ContentDefinition,
   filter: { q: string; status: StatusFilter; page: number },
-): Promise<{ rows: ItemRow[]; hasMore: boolean }> {
+): Promise<{ rows: ItemRow[]; hasMore: boolean; truncated: boolean }> {
   const params: unknown[] = [def.id];
   const where = ['type = $1'];
-  if (filter.q) {
-    params.push(`%${filter.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`);
-    where.push(`title ILIKE $${params.length}`);
-  }
   switch (filter.status) {
     case '':
       where.push("status <> 'archived'");
@@ -268,6 +266,24 @@ export async function listItems(
   }
   const order =
     def.order === 'manual' ? 'sort_order ASC, created_at ASC, id ASC' : 'created_at DESC, id DESC';
+  if (filter.q) {
+    // Search: the most recently updated items of this section, ranked in application code.
+    params.push(CONTENT_SEARCH_BOUND + 1);
+    const result = await pool.query(
+      `SELECT * FROM content_items WHERE ${where.join(' AND ')}
+       ORDER BY updated_at DESC, id DESC LIMIT $${params.length}`,
+      params,
+    );
+    const all = result.rows.map(mapItem);
+    return searchPage(
+      all.slice(0, CONTENT_SEARCH_BOUND),
+      filter.q,
+      (item) => ({ primary: item.title, secondary: item.slug }),
+      filter.page,
+      LIST_PAGE_SIZE,
+      all.length <= CONTENT_SEARCH_BOUND,
+    );
+  }
   params.push(LIST_PAGE_SIZE + 1, (Math.max(1, filter.page) - 1) * LIST_PAGE_SIZE);
   const result = await pool.query(
     `SELECT * FROM content_items WHERE ${where.join(' AND ')}
@@ -275,7 +291,25 @@ export async function listItems(
     params,
   );
   const rows = result.rows.map(mapItem);
-  return { rows: rows.slice(0, LIST_PAGE_SIZE), hasMore: rows.length > LIST_PAGE_SIZE };
+  return {
+    rows: rows.slice(0, LIST_PAGE_SIZE),
+    hasMore: rows.length > LIST_PAGE_SIZE,
+    truncated: false,
+  };
+}
+
+/** Counts per display status for one section, for the content hub. Archived items are left out. */
+export async function countByStatus(
+  pool: Db,
+  typeId: string,
+): Promise<{ live: number; drafts: number }> {
+  const result = await pool.query(
+    `SELECT count(*) FILTER (WHERE status = 'published')::int AS live,
+            count(*) FILTER (WHERE status = 'draft')::int AS drafts
+     FROM content_items WHERE type = $1`,
+    [typeId],
+  );
+  return { live: result.rows[0].live as number, drafts: result.rows[0].drafts as number };
 }
 
 export interface HistoryRow extends VersionRow {
@@ -772,12 +806,14 @@ export async function restoreVersion(
   });
 }
 
+export type MoveDirection = 'up' | 'down' | 'top' | 'bottom';
+
 export async function moveItem(
   pool: Db,
   def: ContentDefinition,
   ctx: Ctx,
   id: string,
-  direction: 'up' | 'down',
+  direction: MoveDirection,
 ): Promise<Outcome<{ moved: boolean }>> {
   if (def.order !== 'manual') return fail('refused', 'This list is not ordered by hand.');
   return run<{ moved: boolean }>(pool, async (client) => {
@@ -790,8 +826,17 @@ export async function moveItem(
     const rows = all.rows as { id: string; status: string }[];
     const index = rows.findIndex((row) => row.id === id);
     if (index === -1) throw new Abort(fail('missing', 'That item no longer exists.'));
-    const target = direction === 'up' ? index - 1 : index + 1;
-    if (target < 0 || target >= rows.length) return { ok: true, moved: false };
+    const target =
+      direction === 'up'
+        ? index - 1
+        : direction === 'down'
+          ? index + 1
+          : direction === 'top'
+            ? 0
+            : rows.length - 1;
+    if (target < 0 || target >= rows.length || target === index) {
+      return { ok: true, moved: false };
+    }
 
     const publishedBefore = rows.filter((r) => r.status === 'published').map((r) => r.id);
     const reordered = [...rows];

@@ -26,19 +26,19 @@ export async function checkImages(
     );
   if (wanted.length === 0) return {};
   const result = await client.query(
-    'SELECT id, state, alt_text, decorative FROM media_assets WHERE id = ANY($1::uuid[]) FOR SHARE',
+    'SELECT id, state, alt_text, decorative, purpose FROM media_assets WHERE id = ANY($1::uuid[]) FOR SHARE',
     [wanted.map(([, id]) => id)],
   );
   const byId = new Map(
     result.rows.map((row) => [
       row.id as string,
-      row as { state: string; alt_text: string; decorative: boolean },
+      row as { state: string; alt_text: string; decorative: boolean; purpose: string },
     ]),
   );
   const errors: Record<string, string> = {};
   for (const [name, id] of wanted) {
     const asset = byId.get(id);
-    if (!asset || asset.state !== 'ready') {
+    if (!asset || asset.state !== 'ready' || asset.purpose !== 'library') {
       errors[name] = 'Choose an image from the library.';
     } else if (asset.alt_text === '' && !asset.decorative) {
       errors[name] =
