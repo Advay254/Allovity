@@ -75,10 +75,11 @@ export async function listNotifications(
   db: Queryable,
   userId: string,
   page: number,
+  unreadOnly = false,
 ): Promise<{ rows: NotificationRow[]; hasMore: boolean }> {
   const result = await db.query(
     `SELECT id, kind, title, body, link, created_at, read_at FROM admin_notifications
-     WHERE user_id = $1 ORDER BY created_at DESC, id DESC LIMIT $2 OFFSET $3`,
+     WHERE user_id = $1 ${unreadOnly ? 'AND read_at IS NULL' : ''} ORDER BY created_at DESC, id DESC LIMIT $2 OFFSET $3`,
     [userId, NOTIFICATION_PAGE_SIZE + 1, (Math.max(1, page) - 1) * NOTIFICATION_PAGE_SIZE],
   );
   const rows = result.rows.map((row): NotificationRow => ({

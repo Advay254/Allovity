@@ -20,6 +20,8 @@ export interface AdminUser {
   sectionMode: 'all' | 'selected';
   lastLoginAt: Date | null;
   createdAt: Date;
+  /** The profile picture, when there is one. */
+  avatarAssetId: string | null;
 }
 
 export interface AdminUserRecord extends AdminUser {
@@ -30,7 +32,7 @@ export interface AdminUserRecord extends AdminUser {
 
 const COLUMNS = `id, email, display_name, password_hash, role, active, must_change_password,
   totp_secret_encrypted, totp_enabled_at, totp_last_step, last_login_at, created_at,
-  manager_id, section_mode,
+  manager_id, section_mode, avatar_asset_id,
   (SELECT count(*)::int FROM admin_passkeys p WHERE p.user_id = admin_users.id) AS passkey_count`;
 
 function toRecord(row: Record<string, unknown>): AdminUserRecord {
@@ -50,6 +52,7 @@ function toRecord(row: Record<string, unknown>): AdminUserRecord {
     passkeyCount,
     managerId: (row.manager_id as string | null) ?? null,
     sectionMode: row.section_mode === 'all' ? 'all' : 'selected',
+    avatarAssetId: (row.avatar_asset_id as string | null) ?? null,
     twoStepPending:
       (row.totp_enabled_at === null || row.totp_enabled_at === undefined) &&
       row.totp_secret_encrypted !== null &&

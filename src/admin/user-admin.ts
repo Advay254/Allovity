@@ -1,3 +1,4 @@
+import { retireAvatarAsset } from '../media/avatar.js';
 import { randomInt } from 'node:crypto';
 import type pg from 'pg';
 import { writeAudit, type AuditAction } from './audit.js';
@@ -526,15 +527,20 @@ export async function deleteUser(
   targetId: string,
   info: RequestInfo,
 ): Promise<UserOpResult> {
-  return structural(svc, async (db) => {
+  let avatarId: string | null = null;
+  const outcome = await structural(svc, async (db) => {
     const target = await lockTarget(db, actor, targetId, 'delete');
     if (target.active) throw new Stop(fail(409, 'Deactivate the account before deleting it.'));
+    avatarId = target.avatarAssetId;
     await handOverEditors(db, actor, target.id, info, 'manager_deleted');
     await withdrawPending(db, target.id);
     await revokeUserSessions(db, target.id);
     await db.query('DELETE FROM admin_users WHERE id = $1', [target.id]);
     await record(db, actor, 'user.deleted', target.id, info, { role: target.role });
   });
+  // The picture's files go with the account.
+  if (outcome.ok && avatarId) await retireAvatarAsset(svc.media, avatarId).catch(() => undefined);
+  return outcome;
 }
 
 /* Ownership ------------------------------------------------------------------------------------ */

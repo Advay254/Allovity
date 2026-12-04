@@ -41,39 +41,6 @@ export async function contentCounts(db: Queryable): Promise<SectionCounts[]> {
   });
 }
 
-const TEAM_EVENTS = [
-  'auth.sign_in_failed',
-  'auth.two_step_failed',
-  'user.created',
-  'user.role_changed',
-  'user.deactivated',
-  'user.deleted',
-  'user.password_reset',
-  'two_step.reset',
-  'ownership.transferred',
-  'team.policy_changed',
-  'passkey.added',
-  'passkey.removed',
-];
-
-export interface EventRow {
-  action: string;
-  actor: string;
-  createdAt: Date;
-}
-
-export async function recentTeamEvents(db: Queryable, limit = 8): Promise<EventRow[]> {
-  const result = await db.query(
-    'SELECT action, actor, created_at FROM audit_log WHERE action = ANY($1::text[]) ORDER BY id DESC LIMIT $2',
-    [TEAM_EVENTS, limit],
-  );
-  return result.rows.map((row) => ({
-    action: row.action as string,
-    actor: row.actor as string,
-    createdAt: row.created_at as Date,
-  }));
-}
-
 export async function oldestWaiting(db: Queryable): Promise<Date | null> {
   const result = await db.query(
     "SELECT min(created_at) AS oldest FROM content_submissions WHERE status = 'pending'",
@@ -87,7 +54,6 @@ export interface OwnerDashboard {
   waiting: number;
   oldestWaiting: Date | null;
   content: SectionCounts[];
-  events: EventRow[];
 }
 
 export async function ownerDashboard(
@@ -95,14 +61,13 @@ export async function ownerDashboard(
   owner: AdminUser,
   policy: TeamPolicy,
 ): Promise<OwnerDashboard> {
-  const [counts, waiting, oldest, content, events] = await Promise.all([
+  const [counts, waiting, oldest, content] = await Promise.all([
     countTeam(db),
     queueCount(db, owner, policy.reviewPolicy),
     oldestWaiting(db),
     contentCounts(db),
-    recentTeamEvents(db),
   ]);
-  return { counts, policy, waiting, oldestWaiting: oldest, content, events };
+  return { counts, policy, waiting, oldestWaiting: oldest, content };
 }
 
 export interface EditorSummary {

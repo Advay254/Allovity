@@ -11,7 +11,7 @@ import {
   verifyPreSignInToken,
   verifySessionCsrf,
 } from './csrf.js';
-import { navFor, type NavState } from './nav.js';
+import { groupNav, navFor, tabsFor, type NavState } from './nav.js';
 import { unreadCount } from './notifications.js';
 import { queueCount } from './review.js';
 import { allows, sectionAccessFor, type SectionAccess } from './sections.js';
@@ -130,9 +130,13 @@ export async function renderAdminShell(
     navId: string;
     data?: Record<string, unknown>;
     extraScript?: string | string[];
+    /** A focused screen: slim back bar and sticky actions on phones, no tab bar. */
+    focus?: { back: string; title: string };
   },
 ): Promise<void> {
   const loaded = stateOf(res).loaded as LoadedSession;
+  const entries = navFor(loaded.user.role, navStateOf(res));
+  const user = publicUser(loaded.user);
   await renderPage(
     req,
     res,
@@ -145,10 +149,16 @@ export async function renderAdminShell(
       ...(options.extraScript ? { extraScript: options.extraScript } : {}),
     },
     {
+      flash: null,
       adminBase: res.locals.adminBase,
-      me: publicUser(loaded.user),
+      me: user,
       csrfToken: res.locals.csrfToken,
-      navItems: navFor(loaded.user.role, navStateOf(res)),
+      navItems: entries,
+      navGroups: groupNav(entries),
+      tabs: tabsFor(entries),
+      canSettings: entries.some((entry) => entry.id === 'settings'),
+      unreadCount: navStateOf(res).badges.notifications,
+      focus: options.focus ?? null,
       navId: options.navId,
       ...options.data,
     },

@@ -52,7 +52,10 @@ export type AuditAction =
   | 'review.rejected'
   | 'passkey.added'
   | 'passkey.removed'
-  | 'system.emergency_recovery';
+  | 'system.emergency_recovery'
+  | 'profile.updated'
+  | 'profile.picture_changed'
+  | 'profile.picture_removed';
 
 export const AUDIT_ACTIONS: readonly AuditAction[] = [
   'auth.sign_in',
@@ -105,6 +108,9 @@ export const AUDIT_ACTIONS: readonly AuditAction[] = [
   'passkey.added',
   'passkey.removed',
   'system.emergency_recovery',
+  'profile.updated',
+  'profile.picture_changed',
+  'profile.picture_removed',
 ];
 
 export interface AuditEvent {
@@ -177,9 +183,20 @@ export const AUDIT_PAGE_SIZE = 25;
 /** Whose events a viewer may see. The restriction is part of the query, not the view. */
 export type AuditScope = { kind: 'all' } | { kind: 'team'; adminId: string };
 
+export interface AuditFilter {
+  /** Only these action codes. Built from a category by the caller. */
+  actions?: readonly string[];
+  actor?: string;
+  /** Inclusive day range, as YYYY-MM-DD in UTC. */
+  from?: string;
+  to?: string;
+  page: number;
+  scope?: AuditScope;
+}
+
 export async function listAudit(
   db: Queryable,
-  filter: { action?: string; actor?: string; page: number; scope?: AuditScope },
+  filter: AuditFilter,
 ): Promise<{ rows: AuditRow[]; hasMore: boolean }> {
   const where: string[] = [];
   const params: unknown[] = [];
@@ -193,13 +210,21 @@ export async function listAudit(
         OR (entity = 'admin_user' AND entity_id IN (SELECT id::text FROM admin_users WHERE id = ${me}::uuid OR manager_id = ${me}::uuid)))`,
     );
   }
-  if (filter.action) {
-    params.push(filter.action);
-    where.push(`action = $${params.length}`);
+  if (filter.actions && filter.actions.length > 0) {
+    params.push([...filter.actions]);
+    where.push(`action = ANY($${params.length}::text[])`);
   }
   if (filter.actor) {
     params.push(filter.actor);
     where.push(`actor = $${params.length}`);
+  }
+  if (filter.from) {
+    params.push(filter.from);
+    where.push(`created_at >= $${params.length}::date`);
+  }
+  if (filter.to) {
+    params.push(filter.to);
+    where.push(`created_at < ($${params.length}::date + 1)`);
   }
   params.push(AUDIT_PAGE_SIZE + 1, (Math.max(1, filter.page) - 1) * AUDIT_PAGE_SIZE);
   const result = await db.query(
