@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title><%= meta.title %> | <%= site.name %></title>
   <meta name="robots" content="noindex, nofollow, noarchive">
   <meta name="theme-color" content="<%= site.themeColor %>">
@@ -14,45 +14,94 @@
   <link rel="stylesheet" href="<%= asset('admin.css') %>">
   <script src="<%= asset('page-init.js') %>"></script>
 </head>
-<body data-page="<%= meta.pageId %>">
+<body data-page="<%= meta.pageId %>"<% if (focus) { %> data-focus<% } %>>
   <a class="skip-link" href="#main" data-drawer-background>Skip to main content</a>
-  <div class="admin-frame">
-    <header class="admin-bar" data-drawer-background>
-      <div class="admin-bar__start">
-        <button type="button" class="menu-button" data-drawer-open aria-expanded="false" aria-controls="admin-drawer" aria-label="Open menu"><%- icon('menu', 'h-5 w-5') %></button>
-        <span class="admin-brand"><%- include('../partials/symbol') %><%= site.name %><span class="hidden xs:inline">&nbsp;Admin</span></span>
+  <div class="shell">
+    <% if (focus) { %>
+    <div class="focusbar" data-drawer-background>
+      <a class="icon-btn" href="<%= focus.back %>" aria-label="Back"><%- icon('chevron-left') %></a>
+      <p class="focusbar__title"><%= focus.title %></p>
+    </div>
+    <% } %>
+    <header class="topbar" data-drawer-background>
+      <div class="topbar__start">
+        <span class="brand"><%- include('../partials/symbol') %><span>Allovity</span><span class="brand__tag">Admin</span></span>
       </div>
-      <div class="admin-bar__end">
-        <span class="admin-identity"><span class="admin-identity__name"><%= me.displayName %></span><span class="admin-identity__role"><%= me.role %></span></span>
-        <form method="post" action="<%= adminBase %>/logout">
-          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-          <button type="submit" class="btn btn-secondary btn-sm"><%- icon('log-out', 'h-4 w-4') %><span class="whitespace-nowrap">Sign out</span></button>
-        </form>
+      <div class="topbar__end">
+        <a class="icon-btn" href="<%= adminBase %>/notifications" aria-label="Notifications<%= unreadCount > 0 ? ', ' + (unreadCount > 99 ? 'more than 99' : unreadCount) + ' unread' : '' %>">
+          <%- icon('bell') %>
+          <% if (unreadCount > 0) { %><span class="bell__badge" aria-hidden="true"><%= unreadCount > 99 ? '99+' : unreadCount %></span><% } %>
+        </a>
+        <div class="menu menu--profile" data-menu>
+          <button type="button" class="profile-btn" data-menu-button data-menu-popover aria-haspopup="menu" aria-expanded="false" aria-controls="menu-profile" aria-label="Profile menu for <%= me.displayName %>">
+            <%- include('partials/avatar', { name: me.displayName, id: me.id, url: avatarUrl(me.avatarAssetId, 'a64'), size: '' }) %>
+            <span class="profile-btn__text"><span class="profile-btn__name"><%= me.displayName %></span><span class="role-chip"><%= me.role %></span><%- icon('chevron-down', 'h-4 w-4 text-muted') %></span>
+          </button>
+          <div class="menu__panel" id="menu-profile" role="menu" data-menu-panel>
+            <div class="menu__head">
+              <%- include('partials/avatar', { name: me.displayName, id: me.id, url: avatarUrl(me.avatarAssetId, 'a64'), size: '' }) %>
+              <div class="menu__head-text">
+                <p class="menu__head-name"><%= me.displayName %></p>
+                <p class="menu__head-mail"><%= me.email %></p>
+                <span class="role-chip mt-1"><%= me.role %></span>
+              </div>
+            </div>
+            <hr class="menu__sep">
+            <a role="menuitem" class="menu__item" href="<%= adminBase %>/account/profile"><%- icon('user-round') %><span>Profile</span></a>
+            <a role="menuitem" class="menu__item" href="<%= adminBase %>/account/security"><%- icon('shield-check') %><span>Security</span></a>
+            <a role="menuitem" class="menu__item" href="<%= adminBase %>/account/sessions"><%- icon('monitor-smartphone') %><span>Sessions</span></a>
+            <a role="menuitem" class="menu__item" href="<%= adminBase %>/notifications"><%- icon('bell') %><span>Notifications</span></a>
+            <% if (canSettings) { %><a role="menuitem" class="menu__item" href="<%= adminBase %>/settings"><%- icon('settings') %><span>Settings</span></a><% } %>
+            <hr class="menu__sep">
+            <form method="post" action="<%= adminBase %>/logout"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button type="submit" role="menuitem" class="menu__item menu__item--danger"><%- icon('log-out') %><span>Sign out</span></button></form>
+          </div>
+        </div>
       </div>
     </header>
-    <div class="admin-body">
-      <nav class="admin-side" aria-label="Admin" data-drawer-background>
+    <div class="shell__body">
+      <nav class="sidenav" aria-label="Admin" data-drawer-background>
         <%- include('partials/nav', { variant: 'side' }) %>
       </nav>
-      <main id="main" class="admin-content" tabindex="-1" data-drawer-background>
-        <%- body %>
+      <main id="main" class="content" tabindex="-1" data-drawer-background>
+        <div class="content__inner<%= meta.narrow ? ' content__inner--narrow' : '' %>">
+          <%- body %>
+        </div>
       </main>
     </div>
-    <p class="admin-foot" data-drawer-background>&copy; <span class="tabular-nums"><%= year %></span> <%= site.name %></p>
+    <p class="footline" data-drawer-background><%= site.name %> Admin</p>
   </div>
-  <div class="admin-drawer" id="admin-drawer" data-open="false" inert>
-    <div class="admin-drawer__scrim" data-drawer-close></div>
-    <div class="admin-drawer__panel" role="dialog" aria-modal="true" aria-label="Menu">
-      <div class="admin-drawer__head">
-        <span class="eyebrow">Menu</span>
-        <button type="button" class="btn btn-secondary h-11 w-11 min-h-0 px-0" data-drawer-close aria-label="Close menu"><%- icon('x', 'h-5 w-5') %></button>
+  <% if (!focus) { %>
+  <nav class="tabbar" aria-label="Main" data-drawer-background>
+    <% tabs.forEach(function (tab) { %>
+    <a class="tab" href="<%= adminBase %><%= tab.path === '/' ? '/' : tab.path %>"<% if (tab.id === navId || (tab.id === 'content' && navId.indexOf('content') === 0) || (tab.id === 'review' && navId === 'review')) { %> aria-current="page"<% } %>>
+      <%- icon(tab.icon) %><span><%= tab.id === 'content' ? 'Content' : (tab.id === 'submissions' ? 'Mine' : tab.label.replace(' queue', '')) %></span>
+      <% if (tab.count > 0) { %><span class="tab__count"><span class="sr-only"><%= tab.count %> waiting</span><span aria-hidden="true"><%= tab.count > 99 ? '99+' : tab.count %></span></span><% } %>
+    </a>
+    <% }) %>
+    <button type="button" class="tab" data-drawer-open aria-expanded="false" aria-controls="admin-drawer"><%- icon('menu') %><span>More</span></button>
+  </nav>
+  <% } %>
+  <div class="drawer" id="admin-drawer" data-open="false" inert>
+    <div class="drawer__scrim" data-drawer-close></div>
+    <div class="drawer__panel" role="dialog" aria-modal="true" aria-label="Menu">
+      <div class="drawer__head">
+        <span class="brand"><%- include('../partials/symbol') %><span>Menu</span></span>
+        <button type="button" class="icon-btn" data-drawer-close aria-label="Close menu"><%- icon('x') %></button>
       </div>
+      <a class="drawer__profile" href="<%= adminBase %>/account" data-drawer-close>
+        <%- include('partials/avatar', { name: me.displayName, id: me.id, url: avatarUrl(me.avatarAssetId, 'a64'), size: '' }) %>
+        <span class="drawer__profile-text"><span class="menu__head-name block"><%= me.displayName %></span><span class="menu__head-mail block"><%= me.email %></span></span>
+        <span class="role-chip"><%= me.role %></span>
+      </a>
       <nav aria-label="Admin mobile">
         <%- include('partials/nav', { variant: 'drawer' }) %>
       </nav>
+      <form method="post" action="<%= adminBase %>/logout" class="mt-auto"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button type="submit" class="btn btn-secondary btn-block"><%- icon('log-out') %><span>Sign out</span></button></form>
     </div>
   </div>
+  <%- include('partials/toasts') %>
   <script src="<%= asset('admin/shell.js') %>" defer></script>
+  <script src="<%= asset('admin/ui.js') %>" defer></script>
   <% if (meta.pageScript) { %><script src="<%= asset(meta.pageScript) %>" defer></script><% } %>
   <% [].concat(meta.extraScript || []).forEach(function (src) { %><script src="<%= asset(src) %>" defer></script><% }) %>
 </body>

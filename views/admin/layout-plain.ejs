@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title><%= meta.title %> | <%= site.name %></title>
   <meta name="robots" content="noindex, nofollow, noarchive">
   <meta name="theme-color" content="<%= site.themeColor %>">
@@ -15,15 +15,24 @@
   <script src="<%= asset('page-init.js') %>"></script>
 </head>
 <body data-page="<%= meta.pageId %>">
-  <div class="admin-shell">
-    <div class="admin-bar">
-      <span class="admin-brand"><%- include('../partials/symbol') %><%= site.name %> Admin</span>
+  <div class="auth">
+    <aside class="auth__brand" aria-hidden="true">
+      <span class="brand"><%- include('../partials/symbol') %><span>Allovity</span></span>
+      <span class="auth__shape"></span>
+      <p class="auth__line">Engineering what's next.</p>
+    </aside>
+    <div class="auth__main">
+      <div class="auth__top">
+        <span class="brand"><%- include('../partials/symbol') %><span>Allovity</span><span class="brand__tag">Admin</span></span>
+        <a class="link-text text-a-body" href="/">Return to the site</a>
+      </div>
+      <main id="main" class="auth__center<%= meta.wide ? ' auth__center--wide' : '' %>" tabindex="-1">
+        <%- body %>
+      </main>
+      <p class="auth__foot"><span><%= site.name %> Admin</span></p>
     </div>
-    <main id="main" class="admin-main" tabindex="-1">
-      <%- body %>
-    </main>
-    <p class="admin-foot">&copy; <span class="tabular-nums"><%= year %></span> <%= site.name %></p>
   </div>
+  <script src="<%= asset('admin/ui.js') %>" defer></script>
   <% if (meta.pageScript) { %><script src="<%= asset(meta.pageScript) %>" defer></script><% } %>
   <% [].concat(meta.extraScript || []).forEach(function (src) { %><script src="<%= asset(src) %>" defer></script><% }) %>
 </body>
