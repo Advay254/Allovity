@@ -1,0 +1,23 @@
+<%
+  var map = {
+    published: ['circle-check', 'status-success'],
+    changed: ['refresh-cw', 'status-warning'],
+    review: ['clock', 'status-warning'],
+    pending: ['clock', 'status-warning'],
+    changes: ['circle-alert', 'status-danger'],
+    changes_requested: ['circle-alert', 'status-danger'],
+    rejected: ['circle-alert', 'status-danger'],
+    approved: ['circle-check', 'status-success'],
+    draft: ['pencil', ''],
+    archived: ['archive', ''],
+    withdrawn: ['undo', ''],
+    active: ['circle-check', 'status-success'],
+    inactive: ['circle-alert', 'status-danger'],
+    on: ['shield-check', 'status-success'],
+    off: ['triangle-alert', 'status-warning'],
+    info: ['info', 'status-primary']
+  };
+  var m = map[statusKey] || ['info', ''];
+  var ic = m[0] === 'undo' ? 'refresh-cw' : m[0];
+%>
+<span class="status <%= m[1] %>"><%- icon(ic) %><span><%= statusLabel %></span></span>

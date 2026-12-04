@@ -1,0 +1,22 @@
+<%
+  var leadSpec = (typeof lead !== 'undefined' && lead) ? lead : null;
+  var cellList = (typeof cells !== 'undefined' && cells) ? cells : [];
+  var menu = (typeof menuItems !== 'undefined' && menuItems) ? menuItems : [];
+  var unread = typeof rowUnread !== 'undefined' && rowUnread;
+%>
+<li class="row<%= unread ? ' row--unread' : '' %><%= (typeof rowClass !== 'undefined' && rowClass) ? ' ' + rowClass : '' %>">
+  <span class="row__lead"><% if (leadSpec && leadSpec.avatar) { %><%- include('avatar', { name: leadSpec.avatar.name, id: leadSpec.avatar.id, url: leadSpec.avatar.url, size: 'sm' }) %><% } else if (leadSpec && leadSpec.icon) { %><%- icon(leadSpec.icon) %><% } %></span>
+  <div class="row__main">
+    <% if (typeof href !== 'undefined' && href) { %><a class="row__title" href="<%= href %>"><%= title %></a><% } else { %><span class="row__title"><%= title %></span><% } %>
+    <% if (typeof sub !== 'undefined' && sub) { %><p class="row__sub"><%= sub %></p><% } %>
+  </div>
+  <div class="row__cells">
+    <% cellList.forEach(function (cell) { %>
+      <% if (cell.type === 'status') { %><span><%- include('status-chip', { statusKey: cell.key, statusLabel: cell.label }) %></span>
+      <% } else if (cell.type === 'time') { %><span><span class="cell-label">Updated </span><%- include('time', { value: cell.value }) %></span>
+      <% } else if (cell.type === 'role') { %><span class="role-chip"><%= cell.text %></span>
+      <% } else { %><span><% if (cell.label) { %><span class="cell-label"><%= cell.label %> </span><% } %><%= cell.text %></span><% } %>
+    <% }) %>
+  </div>
+  <div class="row__end"><% if (menu.length) { %><%- include('actions-menu', { menuId: menuId, menuItems: menu, menuLabel: (typeof menuLabel === 'undefined' ? 'More actions' : menuLabel) }) %><% } %></div>
+</li>

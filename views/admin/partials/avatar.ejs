@@ -1,0 +1,5 @@
+<%
+  var sz = typeof size === 'undefined' ? '' : size;
+  var av = typeof url !== 'undefined' && url ? url : '';
+%>
+<span class="avatar avatar--<%= avatarTone(String(id || name)) %><%= sz ? ' avatar--' + sz : '' %>"><% if (av) { %><img src="<%= av %>" alt="" width="64" height="64" loading="lazy" decoding="async"><% } else { %><%= initials(name) %><% } %></span>

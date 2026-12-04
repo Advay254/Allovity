@@ -1,5 +1,10 @@
-<ul class="<%= variant === 'drawer' ? 'admin-drawer__nav' : 'admin-nav' %>">
-  <% navItems.forEach(function (item) { %>
-  <li><a class="<%= variant === 'drawer' ? 'admin-drawer__link' : 'admin-nav__link' %>" href="<%= adminBase %><%= item.path === '/' ? '/' : item.path %>"<% if (item.id === navId) { %> aria-current="page"<% } %> <% if (variant === 'drawer') { %>data-drawer-close<% } %>><%- icon(item.icon, 'h-5 w-5') %><span><%= item.label %></span><% if (item.count > 0) { %><span class="admin-count"><span class="sr-only">, </span><%= item.count > 99 ? '99+' : item.count %><span class="sr-only"> <%= item.badge === 'review' ? 'waiting' : 'unread' %></span></span><% } %></a></li>
-  <% }) %>
-</ul>
+<% navGroups.forEach(function (group) { %>
+<div class="navgroup">
+  <p class="navgroup__title" id="nav-<%= variant %>-<%= group.id %>"><%= group.label %></p>
+  <ul class="navlist" aria-labelledby="nav-<%= variant %>-<%= group.id %>">
+    <% group.items.forEach(function (item) { %>
+    <li><a class="navlink" href="<%= adminBase %><%= item.path === '/' ? '/' : item.path %>"<% if (item.id === navId || (item.id === 'content' && navId === 'content')) { %> aria-current="page"<% } %><% if (variant === 'drawer') { %> data-drawer-close<% } %>><%- icon(item.icon) %><span class="navlink__label"><%= item.label %></span><% if (item.count > 0) { %><span class="count"><span class="sr-only">, </span><%= item.count > 99 ? '99+' : item.count %><span class="sr-only"> <%= item.badge === 'review' ? 'waiting' : 'unread' %></span></span><% } %></a></li>
+    <% }) %>
+  </ul>
+</div>
+<% }) %>

@@ -1,0 +1,5 @@
+<div class="empty">
+  <span class="empty__icon"><%- icon(typeof emptyIcon === 'undefined' ? 'inbox' : emptyIcon) %></span>
+  <p class="empty__text"><%= emptyText %></p>
+  <% if (typeof emptyAction !== 'undefined' && emptyAction) { %><a class="btn btn-primary btn-sm" href="<%= emptyAction.href %>"><% if (emptyAction.icon) { %><%- icon(emptyAction.icon) %><% } %><span><%= emptyAction.label %></span></a><% } %>
+</div>

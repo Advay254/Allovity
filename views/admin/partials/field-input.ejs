@@ -1,3 +1,4 @@
+<% if (typeof type !== 'undefined' && type === 'password') { %><%- include('password-field', { id: id, name: name, label: label, hint: (typeof hint === 'undefined' ? '' : hint), error: (typeof error === 'undefined' ? '' : error), autocomplete: (typeof autocomplete === 'undefined' ? 'current-password' : autocomplete), maxlength: (typeof maxlength === 'undefined' ? 1024 : maxlength), autofocus: (typeof autofocus !== 'undefined' && autofocus), failFocus: (typeof failFocus !== 'undefined' && failFocus), required: (typeof required === 'undefined' ? true : required), value: (typeof value === 'undefined' ? '' : value), extra: (typeof extra === 'undefined' ? '' : extra) }) %><% } else { %>
 <%
   var errorId = id + '-error';
   var hintId = id + '-hint';
@@ -26,3 +27,4 @@
   <% if (typeof maxlength !== 'undefined') { %><p class="field__hint" data-count-for="<%= id %>" data-max="<%= maxlength %>" hidden></p><% } %>
   <% if (invalid) { %><p class="field__error" id="<%= errorId %>"><%- icon('circle-alert', 'h-4 w-4') %><span><%= error %></span></p><% } %>
 </div>
+<% } %>

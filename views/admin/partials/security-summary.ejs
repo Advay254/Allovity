@@ -1,13 +1,12 @@
-<section class="admin-card mt-8" aria-labelledby="security-title">
-  <div class="admin-icon"><%- icon('shield-check') %></div>
-  <h2 id="security-title" class="text-h3 font-semibold">Your security</h2>
-  <dl class="admin-kv">
-    <dt>Two-step</dt><dd><%= summary.twoStep ? 'On' : 'Off' %></dd>
-    <% if (summary.twoStep) { %><dt>Methods</dt><dd><%= [summary.totp ? 'Authenticator app' : '', summary.passkeys > 0 ? (summary.passkeys === 1 ? '1 passkey' : summary.passkeys + ' passkeys') : ''].filter(Boolean).join(', ') %></dd><% } %>
-    <dt>Previous sign-in</dt><dd><%= summary.previousSignIn ? new Date(summary.previousSignIn).toUTCString() : 'This is your first sign-in' %></dd>
-    <dt>This session since</dt><dd><%= new Date(summary.sessionStarted).toUTCString() %></dd>
-    <dt>Active sessions</dt><dd class="tabular-nums"><%= summary.activeSessions %></dd>
-  </dl>
-  <% if (!summary.twoStep) { %><a class="btn btn-primary btn-sm mt-6" href="<%= adminBase %>/two-step/setup">Set up two-step verification</a><% } %>
-  <a class="btn btn-secondary btn-sm mt-6" href="<%= adminBase %>/account">Manage account</a>
+<section class="card mt-4" aria-labelledby="security-title">
+  <div class="card__head">
+    <h2 id="security-title" class="section-title">Your security</h2>
+    <a class="btn btn-secondary btn-sm" href="<%= adminBase %>/account/security"><span>Manage</span></a>
+  </div>
+  <div class="figures">
+    <div><p class="figure__value"><%= summary.twoStep ? 'On' : 'Off' %></p><p class="figure__label">Two-step</p></div>
+    <div><p class="figure__value tabular-nums"><%= summary.activeSessions %></p><p class="figure__label">Active sessions</p></div>
+    <div class="col-span-2"><p class="figure__value text-a-section"><% if (summary.previousSignIn) { %><%- include('time', { value: summary.previousSignIn, withTime: true }) %><% } else { %>First sign-in<% } %></p><p class="figure__label">Previous sign-in</p></div>
+  </div>
+  <% if (!summary.twoStep) { %><a class="btn btn-primary btn-sm mt-4" href="<%= adminBase %>/two-step/setup"><span>Set up two-step verification</span></a><% } %>
 </section>

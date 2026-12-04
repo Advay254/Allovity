@@ -1,0 +1,1 @@
+<% var d = new Date(value); var iso = d.toISOString(); %><time datetime="<%= iso %>" data-local<% if (typeof withTime !== 'undefined' && withTime) { %> data-with-time<% } %> class="tabular-nums"><%= iso.replace('T', ' ').slice(0, 16) %> UTC</time>

@@ -1,0 +1,18 @@
+<%
+  var mid = 'menu-' + menuId;
+  var list = menuItems.filter(Boolean);
+%>
+<% if (list.length) { %>
+<div class="menu" data-menu>
+  <button type="button" class="menu__btn" data-menu-button aria-haspopup="menu" aria-expanded="false" aria-controls="<%= mid %>" aria-label="<%= typeof menuLabel === 'undefined' ? 'More actions' : menuLabel %>"><%- icon('ellipsis') %></button>
+  <div class="menu__panel" id="<%= mid %>" role="menu" data-menu-panel>
+    <% list.forEach(function (item) { %>
+      <% if (item.sep) { %><hr class="menu__sep"><% } else if (item.post) { %>
+        <form method="post" action="<%= item.post %>" data-submit-once><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button type="submit" role="menuitem" class="menu__item<%= item.danger ? ' menu__item--danger' : '' %>"><% if (item.icon) { %><%- icon(item.icon) %><% } %><span><%= item.label %></span></button></form>
+      <% } else { %>
+        <a role="menuitem" class="menu__item<%= item.danger ? ' menu__item--danger' : '' %>" href="<%= item.href %>"><% if (item.icon) { %><%- icon(item.icon) %><% } %><span><%= item.label %></span></a>
+      <% } %>
+    <% }) %>
+  </div>
+</div>
+<% } %>

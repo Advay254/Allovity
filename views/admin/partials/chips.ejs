@@ -1,0 +1,3 @@
+<div class="chips" role="group" aria-label="<%= typeof chipsLabel === 'undefined' ? 'Filter' : chipsLabel %>">
+  <% chips.forEach(function (chip) { %><a class="chip" href="<%= chip.href %>" data-chip aria-current="<%= chip.current ? 'true' : 'false' %>"><%= chip.label %><% if (typeof chip.count !== 'undefined' && chip.count !== null) { %> <span class="chip__count"><%= chip.count %></span><% } %></a><% }) %>
+</div>

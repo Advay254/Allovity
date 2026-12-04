@@ -1,4 +1,10 @@
-<div class="alert alert-<%= kind %>" role="<%= kind === 'danger' || kind === 'warning' ? 'alert' : 'status' %>">
-  <%- icon(kind === 'success' ? 'circle-check' : (kind === 'info' ? 'info' : (kind === 'warning' ? 'triangle-alert' : 'circle-alert')), 'h-5 w-5') %>
-  <div><% if (typeof title !== 'undefined' && title) { %><p class="alert__title"><%= title %></p><% } %><p><%= message %></p></div>
+<%
+  var k = ['danger', 'warning', 'success', 'info'].indexOf(kind) === -1 ? 'info' : kind;
+  var ic = k === 'success' ? 'circle-check' : (k === 'info' ? 'info' : (k === 'warning' ? 'triangle-alert' : 'circle-alert'));
+  var role = (k === 'danger' || k === 'warning') ? 'alert' : 'status';
+  var attrs = (typeof extra !== 'undefined' && extra) ? extra : '';
+%>
+<div class="alert alert-<%= k %>" role="<%= role %>"<%- attrs %>>
+  <%- icon(ic) %>
+  <div class="min-w-0"><% if (typeof title !== 'undefined' && title) { %><p class="alert__title"><%= title %></p><% } %><p><%= message %></p></div>
 </div>

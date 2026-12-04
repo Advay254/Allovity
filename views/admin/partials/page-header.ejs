@@ -1,0 +1,22 @@
+<%
+  var crumbList = (typeof crumbs !== 'undefined' && crumbs) ? crumbs : [];
+  var primary = (typeof action !== 'undefined' && action) ? action : null;
+  var more = (typeof secondary !== 'undefined' && secondary) ? secondary : [];
+%>
+<header class="page-head">
+  <div class="page-head__text">
+    <% if (crumbList.length) { %>
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <% crumbList.forEach(function (c, i) { %><% if (i > 0) { %><%- icon('chevron-right') %><% } %><a href="<%= c.href %>"><%= c.label %></a><% }) %>
+    </nav>
+    <% } %>
+    <h1 class="page-title" id="page-title"><%= title %></h1>
+    <% if (typeof subtitle !== 'undefined' && subtitle) { %><p class="page-sub"><%= subtitle %></p><% } %>
+  </div>
+  <% if (primary || more.length) { %>
+  <div class="page-head__actions">
+    <% more.forEach(function (a) { %><a class="btn btn-secondary btn-sm" href="<%= a.href %>"<% if (a.current) { %> aria-current="true"<% } %>><% if (a.icon) { %><%- icon(a.icon) %><% } %><span><%= a.label %></span></a><% }) %>
+    <% if (primary) { %><a class="btn btn-primary btn-sm" href="<%= primary.href %>"><% if (primary.icon) { %><%- icon(primary.icon) %><% } %><span><%= primary.label %></span></a><% } %>
+  </div>
+  <% } %>
+</header>

@@ -1,0 +1,7 @@
+<% if (newerHref !== null || olderHref !== null) { %>
+<nav class="pager" aria-label="Pages">
+  <% if (newerHref !== null) { %><a class="btn btn-secondary btn-sm" data-page-link href="<%= newerHref %>"><%- icon('chevron-left') %><span>Newer</span></a><% } else { %><span></span><% } %>
+  <span class="text-a-caption text-muted">Page <span class="tabular-nums"><%= page %></span></span>
+  <% if (olderHref !== null) { %><a class="btn btn-secondary btn-sm" data-page-link href="<%= olderHref %>"><span>Older</span><%- icon('chevron-right') %></a><% } else { %><span></span><% } %>
+</nav>
+<% } %>

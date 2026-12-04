@@ -1,0 +1,9 @@
+<div class="toasts" aria-live="polite" aria-atomic="true">
+  <% if (typeof flash !== 'undefined' && flash) { %>
+  <div class="toast" data-toast role="status">
+    <%- icon('circle-check') %>
+    <p class="toast__text"><%= flash %></p>
+    <button type="button" class="toast__close" data-toast-close aria-label="Dismiss message"><%- icon('x') %></button>
+  </div>
+  <% } %>
+</div>

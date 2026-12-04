@@ -1,0 +1,19 @@
+<%
+  var hid = (typeof hidden !== 'undefined' && hidden) ? hidden : {};
+  var chipList = (typeof chips !== 'undefined' && chips) ? chips : [];
+  var hasSearch = typeof searchLabel !== 'undefined' && searchLabel;
+%>
+<form class="toolbar" method="get" action="<%= action %>" data-live-list role="search">
+  <% Object.keys(hid).forEach(function (key) { if (hid[key]) { %><input type="hidden" name="<%= key %>" value="<%= hid[key] %>"><% } }) %>
+  <% if (hasSearch) { %>
+  <div class="search" data-search data-filled="<%= q ? 'true' : 'false' %>">
+    <label class="sr-only" for="list-q"><%= searchLabel %></label>
+    <span class="search__icon"><%- icon('search') %></span>
+    <input class="field__input" id="list-q" name="q" type="search" value="<%= q %>" maxlength="100" autocomplete="off" placeholder="<%= searchLabel %>">
+    <span class="search__busy" aria-hidden="true"></span>
+    <button type="button" class="search__clear" data-search-clear aria-label="Clear search"><%- icon('x') %></button>
+  </div>
+  <% } %>
+  <% if (chipList.length) { %><%- include('chips', { chips: chipList, chipsLabel: (typeof chipsLabel === 'undefined' ? 'Filter' : chipsLabel) }) %><% } %>
+  <button type="submit" class="btn btn-secondary btn-sm apply-only self-start">Apply</button>
+</form>
