@@ -1,5 +1,18 @@
 # Version log
 
+## 1.5.0: Admin experience
+
+- The whole admin area was redesigned on one component system (`docs/ADMIN-UI.md`). It is phone first: a bottom bar, a menu drawer, focused edit screens with sticky actions, bottom sheets for row actions. Wide screens get a grouped side navigation and column headers on lists. The public site and its stylesheet are unchanged.
+- Every list uses one row pattern with a status chip, a relative time and an actions menu. Tables are gone.
+- Typo-forgiving search on content sections, the team and the media library (`src/admin/search.ts`), with filter chips that update in place and still work without JavaScript.
+- A Content hub, reorder mode with move to top and move to bottom, and a media library list view.
+- Account area split into short screens: profile, security, password, two-step, passkeys and sessions.
+- Profile pictures (migration `0006_admin_profile.sql`). They are square crops stored as two small WebP sizes, use the existing upload route and its checks, and never appear in the media library or the image picker.
+- Audit log rewritten as plain sentences in an accordion, with filters by type, person and date. Dashboards no longer list security events.
+- Password fields everywhere have a show and hide control and a caps lock note. Success messages are toasts. A signed-out Help page was added.
+- Fix: the audit log now applies the team restriction in its query, so an admin sees only their own events and those of the editors they manage, as 1.4.0 documented.
+- Added about 30 icons to the generated icon set.
+
 ## 1.4.0: Team, review and passkeys
 
 - A team hierarchy with one owner. Every admin and editor has a manager. Admins manage only the editors they manage. New screens and rules are in `docs/TEAM.md`.

@@ -95,6 +95,10 @@ See `docs/MEDIA.md`. In short: `src/media/` holds the storage client (own Signat
 
 See `docs/TEAM.md`. In short: `src/admin/team.ts` (policy), `sections.ts` (section access), `review.ts` (submissions and decisions), `notifications.ts`, `dashboard.ts`, `passkeys.ts` and the extended `user-admin.ts` and `permissions.ts`. Approval reuses `publishLockedVersion` from `src/content/store.ts`, so publishing has one implementation.
 
+## Admin experience (1.5.0)
+
+See `docs/ADMIN-UI.md`. In short: `views/admin/partials/` holds the shared components (page header, list row, actions menu, chips, toolbar, avatar, password field, status chip, empty state, toasts), `src/styles/admin.css` holds their styles, `src/client/admin/` holds `shell.js` (drawer, menus), `ui.js`, `list.js` and `avatar.js`. `src/admin/search.ts` is the single search utility, `src/admin/audit-text.ts` maps every audit action to a sentence, and `src/media/avatar.ts` handles profile pictures.
+
 ## Running the tests
 
 `npm test` needs a Postgres server it can create databases on. It reads `TEST_DATABASE_ADMIN_URL` (default `postgres://postgres:postgres@127.0.0.1:5432/postgres`) and creates and drops one uniquely named database per suite. `npm run test:browser` needs Chrome or Chromium: set `CHROMIUM_PATH` to its binary.
