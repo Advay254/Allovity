@@ -1612,6 +1612,703 @@
     @apply font-mono text-a-caption text-muted;
   }
 
+  /* Control centre dashboards (v1.6.0) ------------------------------------------------------------ */
+  .greet {
+    @apply flex items-start justify-between gap-3;
+  }
+
+  .greet__text {
+    @apply min-w-0;
+  }
+
+  .dash {
+    @apply grid gap-4;
+  }
+
+  .dash--two {
+    @apply lg:grid-cols-2;
+  }
+
+  .dash > .card + .card {
+    @apply mt-0;
+  }
+
+  /* Quick actions: one scrolling row on phones, a grid on wide screens. */
+  .qa {
+    @apply -mx-3 flex gap-2.5 overflow-x-auto px-3 pb-1 sm:-mx-5 sm:px-5 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 lg:grid-cols-6;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+  }
+
+  .qa::-webkit-scrollbar {
+    display: none;
+  }
+
+  .qa > li {
+    @apply min-w-0 shrink-0 md:shrink;
+    scroll-snap-align: start;
+  }
+
+  .qa__tile {
+    @apply relative flex min-h-[4.5rem] w-[7.25rem] flex-col items-start justify-between gap-2 rounded-lg border border-line bg-surface p-3 shadow-soft-1 md:w-full;
+    @apply transition-[transform,box-shadow,border-color] duration-fast ease-out;
+  }
+
+  .qa__tile:hover {
+    @apply -translate-y-0.5 border-primary/40 shadow-soft-2;
+  }
+
+  .qa__tile:active {
+    transform: scale(0.97);
+  }
+
+  .qa__icon {
+    @apply grid h-8 w-8 place-items-center rounded-full bg-primary-soft text-link;
+  }
+
+  .qa__icon svg {
+    @apply h-4 w-4;
+  }
+
+  .qa__label {
+    @apply break-words text-a-label font-semibold leading-tight text-fg;
+  }
+
+  .qa__count {
+    @apply absolute right-2 top-2 inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-warning-soft px-1.5 text-a-caption font-semibold tabular-nums text-warning;
+  }
+
+  /* Metric tiles ---------------------------------------------------------------------------------- */
+  .tiles {
+    @apply grid grid-cols-2 gap-3 sm:grid-cols-3;
+  }
+
+  .tiles--4 {
+    @apply sm:grid-cols-2 lg:grid-cols-4;
+  }
+
+  .tiles--5 {
+    @apply lg:grid-cols-5;
+  }
+
+  @media (max-width: 639px) {
+    .tiles > li:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .tile {
+    @apply flex h-full flex-col gap-0.5 rounded-lg border border-line bg-surface p-4 shadow-soft-1;
+    @apply transition-[transform,box-shadow,border-color] duration-fast ease-out;
+  }
+
+  .tile:hover {
+    @apply -translate-y-0.5 border-primary/40 shadow-soft-2;
+  }
+
+  .tile:active {
+    transform: scale(0.98);
+  }
+
+  .tile__top {
+    @apply mb-2 flex items-center justify-between gap-2;
+  }
+
+  .tile__icon {
+    @apply grid h-10 w-10 place-items-center rounded-full bg-neutral-soft text-muted;
+  }
+
+  .tile__icon svg {
+    @apply h-5 w-5;
+  }
+
+  .tile--primary .tile__icon {
+    @apply bg-primary-soft text-link;
+  }
+
+  .tile--success .tile__icon {
+    @apply bg-success-soft text-success;
+  }
+
+  .tile--warning .tile__icon {
+    @apply bg-warning-soft text-warning;
+  }
+
+  .tile--danger .tile__icon {
+    @apply bg-danger-soft text-danger;
+  }
+
+  .tile__value {
+    @apply font-display text-a-title font-semibold tabular-nums text-fg;
+  }
+
+  .tile__suffix {
+    @apply font-sans text-a-body font-normal text-muted;
+  }
+
+  .tile__label {
+    @apply text-a-label font-medium text-fg;
+  }
+
+  .tile__secondary {
+    @apply text-a-caption text-muted;
+  }
+
+  /* Progress ring: the arc draws in once. The numbers are written beside it. ------------------------ */
+  .dial {
+    @apply relative inline-grid shrink-0 place-items-center;
+  }
+
+  .dial--sm {
+    @apply h-11 w-11;
+  }
+
+  .dial--lg {
+    @apply h-[4.5rem] w-[4.5rem];
+  }
+
+  .dial svg {
+    @apply h-full w-full;
+  }
+
+  .dial__track {
+    stroke: rgb(var(--c-neutral-soft));
+  }
+
+  .dial__arc {
+    stroke: rgb(var(--c-primary));
+    animation: ring-draw 800ms ease-out both;
+  }
+
+  .dial--success .dial__arc {
+    stroke: rgb(var(--c-success));
+  }
+
+  .dial--warning .dial__arc {
+    stroke: rgb(var(--c-warning));
+  }
+
+  .dial--danger .dial__arc {
+    stroke: rgb(var(--c-danger));
+  }
+
+  .dial__center {
+    @apply absolute inset-0 grid place-items-center text-a-caption font-semibold tabular-nums text-fg;
+  }
+
+  /* Calm and attention ------------------------------------------------------------------------------ */
+  .calm,
+  .check__allset {
+    @apply flex items-center gap-3 text-a-body font-medium text-fg;
+  }
+
+  .calm__icon {
+    @apply grid h-10 w-10 shrink-0 place-items-center rounded-full bg-success-soft text-success;
+  }
+
+  .calm__icon svg {
+    @apply h-5 w-5;
+  }
+
+  .attn__item {
+    @apply flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line py-3 first:pt-0 last:border-b-0 last:pb-0;
+  }
+
+  .attn__icon {
+    @apply grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary-soft text-link;
+  }
+
+  .attn__icon svg {
+    @apply h-[18px] w-[18px];
+  }
+
+  .attn__item--warning .attn__icon {
+    @apply bg-warning-soft text-warning;
+  }
+
+  .attn__item--danger .attn__icon {
+    @apply bg-danger-soft text-danger;
+  }
+
+  .attn__text {
+    @apply min-w-0 text-a-body text-fg;
+    flex: 1 1 12rem;
+  }
+
+  .attn__action {
+    @apply shrink-0;
+  }
+
+  /* Activity chart ---------------------------------------------------------------------------------- */
+  .chart__caption {
+    @apply mb-2 text-a-caption text-muted;
+  }
+
+  .chart {
+    @apply flex w-full items-center;
+    min-height: 9.5rem;
+    max-width: 40rem;
+  }
+
+  .chart__svg {
+    @apply block h-auto w-full;
+    overflow: visible;
+  }
+
+  .chart__empty {
+    @apply w-full;
+  }
+
+  .chart__empty .empty {
+    @apply py-4;
+  }
+
+  .chart__base {
+    stroke: rgb(var(--c-line-strong));
+    stroke-width: 1;
+  }
+
+  .chart__tick {
+    font-size: 10px;
+    fill: rgb(var(--c-muted));
+  }
+
+  .bar {
+    outline: none;
+    cursor: default;
+  }
+
+  .bar__hit {
+    fill: transparent;
+  }
+
+  .bar__rect {
+    fill: rgb(var(--c-primary));
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: bar-grow 500ms ease-out both;
+  }
+
+  .bar__rect--zero {
+    fill: rgb(var(--c-line));
+  }
+
+  .bar__value {
+    font-size: 10px;
+    font-weight: 600;
+    fill: rgb(var(--c-fg));
+    opacity: 0;
+    transition: opacity 150ms ease-out;
+  }
+
+  .bar:hover .bar__value,
+  .bar:focus .bar__value {
+    opacity: 1;
+  }
+
+  .bar:focus-visible .bar__hit {
+    fill: rgb(var(--c-primary-soft));
+    stroke: rgb(var(--c-primary));
+    stroke-width: 2;
+  }
+
+  .chart .bar:nth-of-type(1) .bar__rect {
+    animation-delay: 0ms;
+  }
+
+  .chart .bar:nth-of-type(2) .bar__rect {
+    animation-delay: 20ms;
+  }
+
+  .chart .bar:nth-of-type(3) .bar__rect {
+    animation-delay: 40ms;
+  }
+
+  .chart .bar:nth-of-type(4) .bar__rect {
+    animation-delay: 60ms;
+  }
+
+  .chart .bar:nth-of-type(5) .bar__rect {
+    animation-delay: 80ms;
+  }
+
+  .chart .bar:nth-of-type(6) .bar__rect {
+    animation-delay: 100ms;
+  }
+
+  .chart .bar:nth-of-type(7) .bar__rect {
+    animation-delay: 120ms;
+  }
+
+  .chart .bar:nth-of-type(8) .bar__rect {
+    animation-delay: 140ms;
+  }
+
+  .chart .bar:nth-of-type(9) .bar__rect {
+    animation-delay: 160ms;
+  }
+
+  .chart .bar:nth-of-type(10) .bar__rect {
+    animation-delay: 180ms;
+  }
+
+  .chart .bar:nth-of-type(11) .bar__rect {
+    animation-delay: 200ms;
+  }
+
+  .chart .bar:nth-of-type(12) .bar__rect {
+    animation-delay: 220ms;
+  }
+
+  .chart .bar:nth-of-type(13) .bar__rect {
+    animation-delay: 240ms;
+  }
+
+  .chart .bar:nth-of-type(14) .bar__rect {
+    animation-delay: 260ms;
+  }
+
+  /* Status bars ------------------------------------------------------------------------------------ */
+  .legend {
+    @apply mb-3 flex flex-wrap gap-x-4 gap-y-1 text-a-caption text-muted;
+  }
+
+  .legend li {
+    @apply inline-flex items-center gap-1.5;
+  }
+
+  .legend__dot {
+    @apply grid h-5 w-5 place-items-center rounded-full;
+  }
+
+  .legend__dot svg {
+    @apply h-3 w-3;
+  }
+
+  .legend__dot--live {
+    @apply bg-success-soft text-success;
+  }
+
+  .legend__dot--draft {
+    @apply bg-neutral-soft text-muted;
+  }
+
+  .legend__dot--review {
+    @apply bg-warning-soft text-warning;
+  }
+
+  .sbars__row + .sbars__row {
+    @apply mt-4;
+  }
+
+  .sbars__head {
+    @apply mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3;
+  }
+
+  .sbars__name {
+    @apply text-a-body font-semibold text-fg hover:text-link;
+  }
+
+  .sbars__nums {
+    @apply text-a-caption text-muted;
+  }
+
+  .sbar {
+    @apply h-3 overflow-hidden rounded-full bg-sunken;
+  }
+
+  .sbar svg {
+    @apply block h-full w-full;
+  }
+
+  .sbar__live {
+    fill: rgb(var(--c-success));
+  }
+
+  .sbar__draft {
+    fill: rgb(var(--c-line-strong));
+  }
+
+  .sbar__review {
+    fill: rgb(var(--c-warning));
+  }
+
+  .sbar__none {
+    fill: transparent;
+  }
+
+  /* Latest changes, team strip, security ----------------------------------------------------------- */
+  .feed__item {
+    @apply flex items-start gap-3 border-b border-line py-2.5 first:pt-0 last:border-b-0 last:pb-0;
+  }
+
+  .feed__text {
+    @apply min-w-0 flex-1;
+  }
+
+  .feed__link,
+  .feed__plain {
+    @apply block text-a-body text-fg;
+  }
+
+  .feed__link:hover {
+    @apply text-link;
+  }
+
+  .feed__time {
+    @apply text-a-caption text-muted;
+  }
+
+  .strip {
+    @apply flex flex-wrap items-center gap-2.5;
+  }
+
+  .strip__item {
+    @apply relative;
+  }
+
+  .strip__dot {
+    @apply absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-surface;
+  }
+
+  .strip__dot--on {
+    @apply bg-success;
+  }
+
+  .strip__dot--off {
+    @apply bg-line-strong;
+  }
+
+  .strip__more {
+    @apply grid h-10 w-10 place-items-center rounded-full bg-neutral-soft text-a-caption font-semibold text-fg;
+  }
+
+  .sec > li {
+    @apply flex items-center justify-between gap-3 border-b border-line py-2.5 first:pt-0 last:border-b-0 last:pb-0;
+  }
+
+  .sec__label {
+    @apply text-a-body text-fg;
+  }
+
+  .sec__value {
+    @apply text-a-body font-medium text-fg;
+  }
+
+  .secs {
+    @apply grid gap-3 sm:grid-cols-2 lg:grid-cols-3;
+  }
+
+  .sec-card {
+    @apply flex flex-col items-start gap-2 rounded-lg border border-line bg-surface p-4 shadow-soft-1;
+  }
+
+  .sec-card__title {
+    @apply font-display text-a-section font-semibold text-fg;
+  }
+
+  .sec-card__nums {
+    @apply flex flex-wrap gap-x-3 gap-y-0.5 text-a-caption text-muted;
+  }
+
+  /* Getting started checklist --------------------------------------------------------------------- */
+  .check__progress {
+    @apply flex items-center gap-3;
+  }
+
+  .check__count {
+    @apply text-a-label font-medium text-muted;
+  }
+
+  .check__item {
+    @apply flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line py-3 last:border-b-0;
+  }
+
+  .check__mark {
+    @apply grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 border-line-strong text-primary-fg;
+  }
+
+  .check__item[data-done='true'] .check__mark {
+    @apply border-success bg-success;
+  }
+
+  .check__mark svg {
+    @apply h-4 w-4;
+  }
+
+  .check__tick {
+    stroke-dasharray: 100;
+    stroke-dashoffset: 0;
+  }
+
+  .check__item--new .check__tick {
+    animation: tick-draw 450ms ease-out both;
+  }
+
+  .check__text {
+    @apply min-w-0;
+    flex: 1 1 12rem;
+  }
+
+  .check__label {
+    @apply text-a-body font-medium text-fg;
+  }
+
+  .check__item[data-done='true'] .check__label {
+    @apply text-muted;
+  }
+
+  .check__reason {
+    @apply text-a-caption text-muted;
+  }
+
+  .check__more {
+    @apply mt-2;
+  }
+
+  .check__more > summary {
+    @apply inline-flex min-h-[2.5rem] cursor-pointer items-center text-a-body font-medium text-link;
+  }
+
+  /* Quick find ------------------------------------------------------------------------------------- */
+  .qf {
+    @apply w-[min(40rem,94vw)] max-w-none overflow-hidden rounded-xl border border-line bg-surface p-0 text-fg shadow-soft-2;
+    margin: 8vh auto auto;
+    max-height: 80vh;
+  }
+
+  .qf[open] {
+    @apply flex flex-col;
+  }
+
+  .qf::backdrop {
+    @apply bg-fg/40;
+  }
+
+  .qf__panel {
+    @apply flex min-h-0 flex-1 flex-col;
+  }
+
+  .qf__head {
+    @apply flex items-center gap-2 border-b border-line p-3;
+  }
+
+  .qf__field {
+    @apply relative min-w-0 flex-1;
+  }
+
+  .qf__icon {
+    @apply pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted;
+  }
+
+  .qf__icon svg {
+    @apply h-5 w-5;
+  }
+
+  .qf__input {
+    @apply h-11 w-full rounded-md border border-line-strong bg-surface pl-10 pr-11 text-base text-fg;
+  }
+
+  .qf__input::placeholder {
+    @apply text-muted;
+  }
+
+  .qf__input:focus-visible {
+    @apply border-primary outline outline-2 outline-offset-0 outline-primary;
+  }
+
+  .qf__input::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  .qf__clear {
+    @apply absolute right-0.5 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full text-muted hover:bg-sunken;
+  }
+
+  .qf__clear svg {
+    @apply h-4 w-4;
+  }
+
+  .qf__body {
+    @apply min-h-0 flex-1 overflow-y-auto p-2;
+  }
+
+  .qf__body:empty {
+    display: none;
+  }
+
+  .qf__label {
+    @apply px-3 pb-1 pt-3 text-a-caption font-semibold text-muted;
+  }
+
+  .qf__item {
+    @apply flex min-h-[3rem] items-center gap-3 rounded-md px-3 py-1.5 text-fg;
+  }
+
+  .qf__item:hover,
+  .qf__item--active {
+    @apply bg-primary-soft;
+  }
+
+  .qf__item--active {
+    @apply outline outline-2 -outline-offset-2 outline-primary;
+  }
+
+  .qf__lead:not(.avatar) {
+    @apply grid h-8 w-8 shrink-0 place-items-center rounded-full bg-neutral-soft text-muted;
+  }
+
+  .qf__lead svg {
+    @apply h-4 w-4;
+  }
+
+  .qf__text {
+    @apply flex min-w-0 flex-col;
+  }
+
+  .qf__title {
+    @apply truncate text-a-body font-medium;
+  }
+
+  .qf__sub {
+    @apply truncate text-a-caption text-muted;
+  }
+
+  .qf__hint {
+    @apply px-4 py-6 text-center text-a-body text-muted;
+  }
+
+  @media (max-width: 767px) {
+    .qf {
+      @apply h-full w-full rounded-none border-0;
+      margin: 0;
+      max-height: 100%;
+    }
+
+    .qf__close {
+      @apply h-12 w-12;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dial__arc,
+    .bar__rect,
+    .check__item--new .check__tick {
+      animation: none !important;
+    }
+
+    .tile:hover,
+    .tile:active,
+    .qa__tile:hover,
+    .qa__tile:active {
+      transform: none;
+    }
+
+    .bar__value {
+      transition: none;
+    }
+  }
+
   html.is-locked {
     overflow: hidden;
   }
@@ -1631,5 +2328,24 @@
     .icon-btn:active {
       transform: none;
     }
+  }
+}
+
+/* Dashboard animations (v1.6.0). Each runs once on load and is switched off under reduced motion. */
+@keyframes ring-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+
+@keyframes bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes tick-draw {
+  from {
+    stroke-dashoffset: 100;
   }
 }
