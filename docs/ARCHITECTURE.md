@@ -106,3 +106,7 @@ See `docs/ADMIN-UI.md`. In short: `views/admin/partials/` holds the shared compo
 ## Spacing and shape rules
 
 Corner radii are 6, 10, 16 and 24 px. A child inside a parent uses the next size down (for example 6 px options inside a 10 px control). The container is 1200 px wide with a 24 px gutter, 16 px below 400 px. Fast transitions are 150 ms, normal ones 250 ms, entrances use ease-out.
+
+## Control centre (1.6.0)
+
+Dashboards read bounded aggregates in parallel and scope them inside SQL by role (all, the admin's team, or the person alone). `GET <admin>/find` is the only new route: JSON, session required, limited to 30 requests per 15 seconds per person in the shared limit store, no audit entry. Migration `0007_dashboard_indexes.sql` adds partial indexes on `audit_log` for the activity chart and latest changes, and indexes on `content_items` and `content_submissions`.

@@ -1,5 +1,16 @@
 # Version log
 
+## 1.6.0: Control centre
+
+- Three dashboards, one per role, chosen by permission and scoped on the server. Owner: live, draft, waiting, team and library figures, content by section, activity, latest changes, team strip. Admin: waiting for you, editors, changes requested, team activity. Editor: in review, changes requested, drafts, live, sections, drafts and submissions lists.
+- Needs attention: prioritised rules built from real figures (changes requested with a note preview, submissions waiting more than 24 hours, storage at 80 percent or more, admin limit reached, storage not connected, accounts with no second step when it is not required, unread notifications). At most five, and a calm state when there is nothing.
+- Getting started checklist, computed from real data on every visit and stored nowhere. Items are entries in `CHECKLIST` in `src/admin/checklist.ts`.
+- Quick find: a search over pages, content, people and media from the top bar, with `/` or Ctrl/Cmd+K. Each group applies the same scope as its screen inside the query. Typo-forgiving, bounded, rate limited per person, and it writes no audit entry.
+- Activity chart: saves and publishes per day for 14 days, grouped in the database.
+- Dashboards no longer show sign-in or security events or the previous sign-in time. Those stay in the audit log. A compact "Your security" card shows two-step status, passkey count and active sessions.
+- Migration 0007 adds indexes only. No data changes. No new permissions, audit actions or environment variables.
+- Count-up, ring and bar animations run once and are off under reduced motion.
+
 ## 1.5.0: Admin experience
 
 - The whole admin area was redesigned on one component system (`docs/ADMIN-UI.md`). It is phone first: a bottom bar, a menu drawer, focused edit screens with sticky actions, bottom sheets for row actions. Wide screens get a grouped side navigation and column headers on lists. The public site and its stylesheet are unchanged.

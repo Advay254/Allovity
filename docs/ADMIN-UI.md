@@ -1,4 +1,4 @@
-# Admin interface (1.5.0)
+# Admin interface (1.6.0)
 
 The admin area is light only and phone first. Everything below is built from the shared partials in `views/admin/partials/` and the classes in `src/styles/admin.css`.
 
@@ -36,3 +36,13 @@ Each event is one sentence built from `src/admin/audit-text.ts`. A test would fa
 ## Motion
 
 Ease-out, about 200 ms, 150 ms on hover, entrance stagger of 30 ms on first load only. No bounce. Under reduced motion the entrances, the sign-in shake, the brand panel drift and the toast animation are removed.
+
+## Control centre (1.6.0)
+
+Order on every dashboard: greeting and date, quick actions (at most six, only what the person may do), key figure tiles, needs attention, charts and lists, getting started, your security. Tile tints mean something: primary for the role's main figure, success for live content, warning for things waiting on people or sent back, danger only for a real problem (storage full), neutral otherwise. State is never shown by colour alone: every tile has an icon and words.
+
+- Figures count up once, rings and bars draw once. Reduced motion shows final values at once.
+- The chart is inline SVG with a hidden table with the same figures. A bar shows its value on hover, tap or focus.
+- No inline styles anywhere (the content security policy forbids them), so bar widths are SVG attributes and tints are classes.
+- Quick find opens as a full-screen dialog on phones and a centred panel on wide screens. Arrow keys move, Enter opens, Escape closes and returns focus to the search button. Results are plain text built with `textContent`.
+- Dashboard figures live in `src/admin/dashboard.ts` (queries), `src/admin/dashboard-model.ts` (view model), `src/admin/attention.ts` and `src/admin/checklist.ts`. Each dashboard uses at most `QUERY_BUDGET` (10) queries.
