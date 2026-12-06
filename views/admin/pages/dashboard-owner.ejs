@@ -1,37 +1,18 @@
-<%- include('../partials/page-header', { title: 'Dashboard', subtitle: 'Signed in as ' + me.displayName + ', owner.' }) %>
-<section class="card" aria-labelledby="team-title">
-  <div class="card__head"><h2 id="team-title" class="section-title">Team</h2>
-    <div class="flex gap-2"><a class="btn btn-secondary btn-sm" href="<%= adminBase %>/users"><span>Open team</span></a><a class="btn btn-quiet btn-sm max-sm:hidden" href="<%= adminBase %>/settings/team"><span>Team policy</span></a></div></div>
-  <div class="figures">
-    <div><p class="figure__value"><%= owner.counts.admins %><span class="text-a-body font-normal text-muted"> of <%= owner.policy.maxAdmins %></span></p><p class="figure__label">Admins</p></div>
-    <div><p class="figure__value"><%= owner.counts.editors %><span class="text-a-body font-normal text-muted"><%= owner.policy.maxEditors === null ? ' (no limit)' : ' of ' + owner.policy.maxEditors %></span></p><p class="figure__label">Editors</p></div>
-    <div><p class="figure__value"><%= owner.counts.inactive %></p><p class="figure__label">Inactive accounts</p></div>
-  </div>
-</section>
-<section class="card mt-4" aria-labelledby="wait-title">
-  <div class="card__head"><h2 id="wait-title" class="section-title">Waiting for review</h2><a class="btn btn-secondary btn-sm" href="<%= adminBase %>/review"><span>Open queue</span></a></div>
-  <div class="figures">
-    <div><p class="figure__value"><%= owner.waiting %></p><p class="figure__label">Submissions</p></div>
-    <% if (owner.oldestWaiting) { %><div class="col-span-2"><p class="figure__value text-a-section"><%- include('../partials/time', { value: owner.oldestWaiting, withTime: true }) %></p><p class="figure__label">Oldest waiting since</p></div><% } %>
-  </div>
-</section>
-<section class="mt-4" aria-labelledby="content-title">
-  <h2 id="content-title" class="section-title mb-2">Content by section</h2>
-  <ul class="list list--c4 enter" aria-label="Content by section">
-    <li class="list__head" aria-hidden="true"><span></span><span>Section</span><span>Draft</span><span>Live</span><span>Live, newer draft</span><span></span></li>
-    <% owner.content.forEach(function (row) { %>
-    <li class="row">
-      <span class="row__lead"><%- icon('file-text') %></span>
-      <div class="row__main"><a class="row__title" href="<%= adminBase %>/content/<%= row.id %>"><%= row.label %></a></div>
-      <div class="row__cells">
-        <span><span class="tabular-nums font-medium text-fg"><%= row.draft %></span> draft</span>
-        <span><span class="tabular-nums font-medium text-fg"><%= row.published %></span> live</span>
-        <span><span class="tabular-nums font-medium text-fg"><%= row.changed %></span> newer draft</span>
-        <span><span class="tabular-nums font-medium text-fg"><%= row.inReview %></span> in review</span>
-      </div>
-      <div class="row__end"><span class="text-muted"><%- icon('chevron-right') %></span></div>
-    </li>
-    <% }) %>
-  </ul>
-</section>
-<%- include('../partials/security-summary') %>
+<%- include('../partials/dash-greeting') %>
+<%- include('../partials/dash-actions') %>
+<%- include('../partials/dash-tiles') %>
+<div class="dash mt-4">
+  <%- include('../partials/dash-attention') %>
+</div>
+<div class="dash dash--two mt-4">
+  <%- include('../partials/dash-chart', { chartHeading: 'Activity, last 14 days' }) %>
+  <%- include('../partials/dash-bars') %>
+</div>
+<div class="dash mt-4">
+  <%- include('../partials/dash-checklist') %>
+</div>
+<div class="dash dash--two mt-4">
+  <%- include('../partials/dash-feed') %>
+  <%- include('../partials/dash-team') %>
+</div>
+<%- include('../partials/dash-security') %>

@@ -1,41 +1,33 @@
-<%- include('../partials/page-header', { title: 'Dashboard', subtitle: 'Signed in as ' + me.displayName + ', admin.' }) %>
-<section class="card" aria-labelledby="wait-title">
-  <div class="card__head"><h2 id="wait-title" class="section-title">Waiting for review</h2><a class="btn btn-secondary btn-sm" href="<%= adminBase %>/review"><span>Open queue</span></a></div>
-  <div class="figures"><div><p class="figure__value"><%= admin.waiting %></p><p class="figure__label">Submissions</p></div></div>
-</section>
+<%- include('../partials/dash-greeting') %>
+<%- include('../partials/dash-actions') %>
+<%- include('../partials/dash-tiles') %>
+<div class="dash dash--two mt-4">
+  <%- include('../partials/dash-attention') %>
+  <%- include('../partials/dash-chart', { chartHeading: 'Team activity, last 14 days' }) %>
+</div>
 <section class="mt-4" aria-labelledby="editors-title">
-  <div class="mb-2 flex items-center justify-between gap-3"><h2 id="editors-title" class="section-title">Your editors</h2><% if (admin.editors.length) { %><a class="btn btn-secondary btn-sm" href="<%= adminBase %>/users"><span>Open team</span></a><% } %></div>
-  <% if (!admin.editors.length) { %><div class="list"><%- include('../partials/empty-state', { emptyIcon: 'users', emptyText: 'You do not manage any editors yet.' }) %></div><% } else { %>
+  <div class="mb-2 flex items-center justify-between gap-3"><h2 id="editors-title" class="section-title">Your editors</h2><% if (dash.editors.length) { %><a class="btn btn-secondary btn-sm" href="<%= adminBase %>/users"><span>Open team</span></a><% } %></div>
+  <% if (!dash.editors.length) { %><div class="list"><%- include('../partials/empty-state', { emptyIcon: 'users', emptyText: 'You do not manage any editors yet.', emptyAction: { href: adminBase + '/users/new', label: 'Add editor', icon: 'plus' } }) %></div><% } else { %>
   <ul class="list list--c3 enter" aria-label="Your editors">
     <li class="list__head" aria-hidden="true"><span></span><span>Name</span><span>Sections</span><span>Last sign-in</span><span>Status</span><span></span></li>
-    <% admin.editors.forEach(function (editor) { %>
+    <% dash.editors.forEach(function (editor) { %>
     <%- include('../partials/list-row', {
-      lead: { avatar: { name: editor.name, id: editor.name, url: '' } },
+      lead: { avatar: { name: editor.name, id: editor.id, url: avatarUrl(editor.avatarAssetId, 'a64') } },
       title: editor.name,
-      cells: [{ type: 'text', text: editor.sections }, editor.lastSignIn ? { type: 'time', value: editor.lastSignIn } : { type: 'text', text: 'Never signed in' }, { type: 'status', key: editor.active ? 'active' : 'inactive', label: editor.active ? 'Active' : 'Inactive' }],
-      menuId: 'e-' + editor.name,
+      cells: [
+        { type: 'text', text: editor.sections },
+        editor.lastSignIn ? { type: 'time', value: editor.lastSignIn, label: 'Last sign-in' } : { type: 'text', text: 'Never signed in' },
+        editor.changesRequested > 0 ? { type: 'status', key: 'changes', label: 'Changes requested' } : { type: 'status', key: editor.active ? 'active' : 'inactive', label: editor.active ? 'Active' : 'Inactive' }
+      ],
+      menuId: 'e-' + editor.id,
       menuItems: []
     }) %>
     <% }) %>
   </ul>
   <% } %>
 </section>
-<section class="mt-4" aria-labelledby="recent-title">
-  <h2 id="recent-title" class="section-title mb-2">Recent submissions by your editors</h2>
-  <% if (!admin.recent.length) { %><div class="list"><%- include('../partials/empty-state', { emptyIcon: 'inbox', emptyText: 'Nothing yet.' }) %></div><% } else { %>
-  <ul class="list list--c2 enter" aria-label="Recent submissions">
-    <li class="list__head" aria-hidden="true"><span></span><span>Item</span><span>Editor</span><span>Outcome</span><span></span></li>
-    <% admin.recent.forEach(function (row) { %>
-    <%- include('../partials/list-row', {
-      lead: { icon: 'file-text' },
-      title: row.title,
-      sub: row.section,
-      cells: [{ type: 'text', text: row.editor }, { type: 'text', text: row.status }, { type: 'time', value: row.at }],
-      menuId: 'r-' + row.title,
-      menuItems: []
-    }) %>
-    <% }) %>
-  </ul>
-  <% } %>
-</section>
-<%- include('../partials/security-summary') %>
+<div class="dash dash--two mt-4">
+  <%- include('../partials/dash-feed') %>
+  <%- include('../partials/dash-checklist') %>
+</div>
+<%- include('../partials/dash-security') %>

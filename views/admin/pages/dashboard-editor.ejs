@@ -1,47 +1,62 @@
-<%- include('../partials/page-header', { title: 'Dashboard', subtitle: 'Signed in as ' + me.displayName + ', editor.' }) %>
-<% if (editor.changesRequested > 0) { %><div class="mb-4"><%- include('../partials/alert', { kind: 'warning', title: 'Changes requested', message: editor.changesRequested === 1 ? 'A reviewer sent one item back to you.' : 'A reviewer sent ' + editor.changesRequested + ' items back to you.' }) %><p class="mt-2 text-a-body"><a class="link" href="<%= adminBase %>/submissions">Open my submissions</a></p></div><% } %>
-<section class="card" aria-labelledby="sections-title">
-  <h2 id="sections-title" class="section-title">Your sections</h2>
-  <% if (!editor.sections.length) { %><p class="mt-2 text-a-body text-muted">You have no sections yet. Ask your manager to give you access.</p><% } else { %>
-  <ul class="mt-3 flex flex-wrap gap-2">
-    <% editor.sections.forEach(function (section) { %><li><a class="chip" href="<%= adminBase %>/content/<%= section.id %>"><%= section.label %></a></li><% }) %>
+<%- include('../partials/dash-greeting') %>
+<%- include('../partials/dash-actions') %>
+<%- include('../partials/dash-tiles') %>
+<div class="dash mt-4">
+  <%- include('../partials/dash-attention') %>
+</div>
+<section class="mt-4" aria-labelledby="sections-title">
+  <h2 id="sections-title" class="section-title mb-2">Your sections</h2>
+  <% if (!dash.sections.length) { %><div class="list"><%- include('../partials/empty-state', { emptyIcon: 'folder-open', emptyText: 'You have no sections yet. Ask your manager to give you access.' }) %></div><% } else { %>
+  <ul class="secs enter">
+    <% dash.sections.forEach(function (section) { %>
+    <li class="sec-card">
+      <h3 class="sec-card__title"><%= section.label %></h3>
+      <p class="sec-card__nums"><span><span class="tabular-nums font-medium text-fg"><%= section.live %></span> live</span><span><span class="tabular-nums font-medium text-fg"><%= section.drafts %></span> your drafts</span><span><span class="tabular-nums font-medium text-fg"><%= section.inReview %></span> in review</span></p>
+      <a class="btn btn-secondary btn-sm" href="<%= adminBase %>/content/<%= section.id %>"><span>Open</span><span class="sr-only"> <%= section.label %></span></a>
+    </li>
+    <% }) %>
   </ul>
   <% } %>
 </section>
 <section class="mt-4" aria-labelledby="drafts-title">
   <h2 id="drafts-title" class="section-title mb-2">Your drafts</h2>
-  <% if (!editor.drafts.length) { %><div class="list"><%- include('../partials/empty-state', { emptyIcon: 'pencil', emptyText: 'No drafts right now.' }) %></div><% } else { %>
+  <% if (!dash.drafts.length) { %><div class="list"><%- include('../partials/empty-state', { emptyIcon: 'pencil', emptyText: 'No drafts right now.' }) %></div><% } else { %>
   <ul class="list list--c2 enter" aria-label="Your drafts">
     <li class="list__head" aria-hidden="true"><span></span><span>Title</span><span>Section</span><span>Updated</span><span></span></li>
-    <% editor.drafts.forEach(function (draft) { %>
+    <% dash.drafts.forEach(function (draft) { %>
     <%- include('../partials/list-row', {
       lead: { icon: 'file-text' },
       title: draft.title,
-      href: adminBase + '/content/' + draft.type + '/' + draft.id,
+      href: draft.href,
       cells: [{ type: 'text', text: draft.section }, { type: 'time', value: draft.updatedAt }],
-      menuId: draft.id,
-      menuItems: [{ label: 'Edit', href: adminBase + '/content/' + draft.type + '/' + draft.id, icon: 'pencil' }]
+      menuId: 'd-' + draft.id,
+      menuItems: [{ label: 'Edit', href: draft.href, icon: 'pencil' }]
     }) %>
     <% }) %>
   </ul>
   <% } %>
 </section>
 <section class="mt-4" aria-labelledby="subs-title">
-  <div class="mb-2 flex items-center justify-between gap-3"><h2 id="subs-title" class="section-title">Your submissions</h2><% if (editor.submissions.length) { %><a class="btn btn-secondary btn-sm" href="<%= adminBase %>/submissions"><span>Open all</span></a><% } %></div>
-  <% if (!editor.submissions.length) { %><div class="list"><%- include('../partials/empty-state', { emptyIcon: 'inbox', emptyText: 'Nothing submitted yet.' }) %></div><% } else { %>
+  <div class="mb-2 flex items-center justify-between gap-3"><h2 id="subs-title" class="section-title">Your submissions</h2><% if (dash.submissions.length) { %><a class="btn btn-secondary btn-sm" href="<%= adminBase %>/submissions"><span>Open all</span></a><% } %></div>
+  <% if (!dash.submissions.length) { %><div class="list"><%- include('../partials/empty-state', { emptyIcon: 'inbox', emptyText: 'Nothing submitted yet.' }) %></div><% } else { %>
   <ul class="list list--c2 enter" aria-label="Your submissions">
-    <li class="list__head" aria-hidden="true"><span></span><span>Item</span><span>Status</span><span>Submitted</span><span></span></li>
-    <% editor.submissions.forEach(function (row) { %>
+    <li class="list__head" aria-hidden="true"><span></span><span>Item</span><span>Status</span><span>Updated</span><span></span></li>
+    <% dash.submissions.forEach(function (row, i) { %>
     <%- include('../partials/list-row', {
       lead: { icon: 'send' },
       title: row.title,
-      sub: row.section + (row.note ? '. ' + row.note : ''),
-      cells: [{ type: 'text', text: row.status }, { type: 'time', value: row.at }],
-      menuId: 's-' + row.title,
+      sub: row.section,
+      href: row.href,
+      cells: [{ type: 'status', key: row.statusKey, label: row.statusLabel }, { type: 'time', value: row.at }],
+      menuId: 's-' + i,
       menuItems: []
     }) %>
     <% }) %>
   </ul>
   <% } %>
 </section>
-<%- include('../partials/security-summary') %>
+<div class="dash dash--two mt-4">
+  <%- include('../partials/dash-checklist') %>
+  <%- include('../partials/dash-chart', { chartHeading: 'Your activity, last 14 days' }) %>
+</div>
+<%- include('../partials/dash-security') %>
