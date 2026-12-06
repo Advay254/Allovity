@@ -1,0 +1,8 @@
+<% var d = new Date(dash.todayIso); %>
+<header class="greet">
+  <div class="greet__text">
+    <h1 class="page-title" id="page-title" data-greeting data-name="<%= dash.name %>">Welcome back, <%= dash.name %></h1>
+    <p class="page-sub"><time datetime="<%= dash.todayIso %>" data-today><%= d.toUTCString().slice(0, 16) %></time></p>
+  </div>
+  <span class="role-chip"><%= me.role %></span>
+</header>

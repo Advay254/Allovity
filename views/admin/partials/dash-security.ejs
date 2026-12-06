@@ -1,0 +1,9 @@
+<% var s = dash.security; %>
+<section class="card mt-4" aria-labelledby="security-title">
+  <div class="card__head"><h2 id="security-title" class="section-title">Your security</h2><a class="btn btn-secondary btn-sm" href="<%= adminBase %>/account/security"><span>Manage</span></a></div>
+  <ul class="sec">
+    <li><span class="sec__label">Two-step verification</span><%- include('status-chip', { statusKey: s.twoStep ? 'on' : 'off', statusLabel: s.twoStep ? 'On' : 'Off' }) %></li>
+    <li><span class="sec__label">Passkeys</span><span class="sec__value tabular-nums"><%= s.passkeys %></span></li>
+    <li><span class="sec__label">Active sessions</span><span class="sec__value tabular-nums"><%= s.sessions %></span></li>
+  </ul>
+</section>

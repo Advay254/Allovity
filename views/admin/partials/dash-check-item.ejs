@@ -1,0 +1,8 @@
+<li class="check__item" data-check-id="<%= item.id %>" data-done="<%= item.done ? 'true' : 'false' %>">
+  <span class="check__mark"><% if (item.done) { %><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="check__tick" pathLength="100" d="M5 12.5l4.5 4.5L19 7.5"></path></svg><% } %></span>
+  <div class="check__text">
+    <p class="check__label"><%= item.label %><% if (item.optional) { %> <span class="badge">Optional</span><% } %><span class="sr-only"><%= item.done ? ', done' : ', not done' %></span></p>
+    <p class="check__reason"><%= item.reason %></p>
+  </div>
+  <% if (!item.done) { %><a class="btn btn-secondary btn-sm" href="<%= item.href %>"><span>Do this</span><span class="sr-only">: <%= item.label %></span></a><% } %>
+</li>

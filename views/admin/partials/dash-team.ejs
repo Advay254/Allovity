@@ -1,0 +1,17 @@
+<section class="card" aria-labelledby="strip-title">
+  <div class="card__head"><h2 id="strip-title" class="section-title"><%= typeof teamHeading === 'undefined' ? 'Team' : teamHeading %></h2><a class="btn btn-quiet btn-sm" href="<%= dash.team.href %>"><span>Open team</span></a></div>
+  <% if (!dash.team.people.length) { %>
+  <p class="text-a-body text-muted">No one here yet.</p>
+  <% } else { %>
+  <ul class="strip">
+    <% dash.team.people.forEach(function (p) { %>
+    <li class="strip__item">
+      <%- include('avatar', { name: p.name, id: p.id, url: avatarUrl(p.avatarAssetId, 'a64'), size: '' }) %>
+      <span class="strip__dot strip__dot--<%= p.active ? 'on' : 'off' %>" aria-hidden="true"></span>
+      <span class="sr-only"><%= p.name %>, <%= p.active ? 'active' : 'inactive' %></span>
+    </li>
+    <% }) %>
+    <% if (dash.team.overflow > 0) { %><li><a class="strip__more" href="<%= dash.team.href %>"><span aria-hidden="true">+<%= dash.team.overflow %></span><span class="sr-only"><%= dash.team.overflow %> more people</span></a></li><% } %>
+  </ul>
+  <% } %>
+</section>

@@ -1,0 +1,10 @@
+<% if (dash.quickActions.length) { %>
+<section aria-labelledby="actions-title" class="mt-4">
+  <h2 id="actions-title" class="sr-only">Quick actions</h2>
+  <ul class="qa enter">
+    <% dash.quickActions.forEach(function (a) { %>
+    <li><a class="qa__tile" href="<%= a.href %>"><span class="qa__icon"><%- icon(a.icon) %></span><span class="qa__label"><%= a.label %></span><% if (a.count > 0) { %><span class="qa__count"><span class="sr-only"><%= a.count %> waiting</span><span aria-hidden="true"><%= a.count > 99 ? '99+' : a.count %></span></span><% } %></a></li>
+    <% }) %>
+  </ul>
+</section>
+<% } %>

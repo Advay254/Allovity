@@ -1,0 +1,22 @@
+<% var cl = dash.checklist; var open = cl.items.filter(function (i) { return !i.done; }); var finished = cl.items.filter(function (i) { return i.done; }); %>
+<section class="card" aria-labelledby="check-title" data-checklist>
+  <div class="card__head">
+    <h2 id="check-title" class="section-title">Getting started</h2>
+    <div class="check__progress"><span class="check__count"><%= cl.done %> of <%= cl.total %> done</span><%- include('dash-ring', { percent: cl.percent, label: cl.done + ' of ' + cl.total + ' steps done', tone: 'success', size: 'sm', center: '' }) %></div>
+  </div>
+  <% if (cl.allSet) { %>
+  <p class="check__allset"><span class="calm__icon"><%- icon('circle-check') %></span>All set</p>
+  <% if (cl.items.length) { %>
+  <details class="check__more"><summary>Show all steps</summary>
+    <ul class="check"><% cl.items.forEach(function (item) { %><%- include('dash-check-item', { item: item }) %><% }) %></ul>
+  </details>
+  <% } %>
+  <% } else { %>
+  <ul class="check"><% open.forEach(function (item) { %><%- include('dash-check-item', { item: item }) %><% }) %></ul>
+  <% if (finished.length) { %>
+  <details class="check__more"><summary>Completed (<%= finished.length %>)</summary>
+    <ul class="check"><% finished.forEach(function (item) { %><%- include('dash-check-item', { item: item }) %><% }) %></ul>
+  </details>
+  <% } %>
+  <% } %>
+</section>

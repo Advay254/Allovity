@@ -1,0 +1,18 @@
+<section class="card" aria-labelledby="feed-title">
+  <div class="card__head"><h2 id="feed-title" class="section-title">Latest changes</h2><% if (dash.canViewAudit) { %><a class="btn btn-quiet btn-sm" href="<%= adminBase %>/audit?category=content"><span>View all activity</span></a><% } %></div>
+  <% if (!dash.feed.length) { %>
+  <%- include('empty-state', { emptyIcon: 'history', emptyText: 'Nothing yet. Changes will appear here as work is saved and published.' }) %>
+  <% } else { %>
+  <ul class="feed enter">
+    <% dash.feed.forEach(function (item) { %>
+    <li class="feed__item">
+      <%- include('avatar', { name: item.actorName, id: item.actorId, url: avatarUrl(item.avatarAssetId, 'a64'), size: 'sm' }) %>
+      <div class="feed__text">
+        <% if (item.href) { %><a class="feed__link" href="<%= item.href %>"><%= item.sentence %></a><% } else { %><p class="feed__plain"><%= item.sentence %></p><% } %>
+        <p class="feed__time"><%- include('time', { value: item.at, withTime: true }) %></p>
+      </div>
+    </li>
+    <% }) %>
+  </ul>
+  <% } %>
+</section>

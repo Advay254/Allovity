@@ -1,0 +1,21 @@
+<dialog class="qf" id="quickfind" data-quickfind data-url="<%= adminBase %>/find" aria-labelledby="qf-title">
+  <div class="qf__panel">
+    <div class="qf__head">
+      <h2 id="qf-title" class="sr-only">Quick find</h2>
+      <div class="qf__field">
+        <span class="qf__icon" aria-hidden="true"><%- icon('search') %></span>
+        <input class="qf__input" type="search" role="combobox" aria-expanded="false" aria-controls="qf-results" aria-autocomplete="list" aria-label="Search pages, content and people" placeholder="Search pages, content and people" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80" data-qf-input>
+        <button type="button" class="qf__clear" aria-label="Clear search" data-qf-clear hidden><%- icon('x') %></button>
+      </div>
+      <button type="button" class="icon-btn qf__close" aria-label="Close quick find" data-qf-close><%- icon('x') %></button>
+    </div>
+    <div class="qf__body" id="qf-results" role="listbox" aria-label="Results" data-qf-results></div>
+    <p class="qf__hint" data-qf-hint>Type to search pages, content and people.</p>
+    <p class="sr-only" role="status" aria-live="polite" data-qf-status></p>
+  </div>
+  <template data-qf-icons>
+    <span data-kind="page"><%- icon('arrow-right') %></span>
+    <span data-kind="content"><%- icon('file-text') %></span>
+    <span data-kind="media"><%- icon('image') %></span>
+  </template>
+</dialog>

@@ -1,0 +1,27 @@
+<% var a = dash.activity; var chartTitle = typeof chartHeading === 'undefined' ? 'Activity' : chartHeading; %>
+<section class="card" aria-labelledby="chart-title">
+  <div class="card__head"><h2 id="chart-title" class="section-title"><%= chartTitle %></h2></div>
+  <p class="chart__caption"><%= a.caption %></p>
+  <div class="chart">
+    <% if (a.total === 0) { %>
+    <div class="chart__empty"><%- include('empty-state', { emptyIcon: 'history', emptyText: 'Nothing yet. Changes will appear here as work is saved and published.' }) %></div>
+    <% } else { %>
+    <svg class="chart__svg" viewBox="0 0 336 130" role="group" aria-label="Bar chart of changes per day for the last 14 days. The same figures are in the table after the chart.">
+      <line class="chart__base" x1="0" x2="336" y1="100.5" y2="100.5"></line>
+      <% a.bars.forEach(function (bar, i) { %>
+      <g class="bar" tabindex="0" role="img" aria-label="<%= bar.text %>">
+        <rect class="bar__hit" x="<%= Math.round(i * 24) %>" y="0" width="24" height="100"></rect>
+        <rect class="bar__rect<%= bar.count === 0 ? ' bar__rect--zero' : '' %>" x="<%= bar.x %>" y="<%= bar.y %>" width="12" height="<%= bar.height %>" rx="3"></rect>
+        <text class="bar__value" x="<%= bar.x + 6 %>" y="<%= Math.max(10, bar.y - 4) %>" text-anchor="middle"><%= bar.count %></text>
+      </g>
+      <% }) %>
+      <% a.ticks.forEach(function (t) { %><text class="chart__tick" x="<%= t.x %>" y="120" text-anchor="<%= t.anchor %>"><%= t.text %></text><% }) %>
+    </svg>
+    <table class="sr-only">
+      <caption>Changes per day, last 14 days (UTC)</caption>
+      <thead><tr><th scope="col">Day</th><th scope="col">Changes</th></tr></thead>
+      <tbody><% a.days.forEach(function (day) { %><tr><th scope="row"><%= day.label %></th><td><%= day.count %></td></tr><% }) %></tbody>
+    </table>
+    <% } %>
+  </div>
+</section>

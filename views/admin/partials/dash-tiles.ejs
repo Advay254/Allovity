@@ -1,0 +1,18 @@
+<section aria-labelledby="tiles-title" class="mt-4">
+  <h2 id="tiles-title" class="sr-only">Key figures</h2>
+  <ul class="tiles tiles--<%= dash.tiles.length %> enter">
+    <% dash.tiles.forEach(function (tile) { %>
+    <li>
+      <a class="tile tile--<%= tile.tone %>" href="<%= tile.href %>">
+        <span class="tile__top">
+          <span class="tile__icon"><%- icon(tile.icon) %></span>
+          <% if (tile.ring) { %><%- include('dash-ring', { percent: tile.ring.percent, label: tile.ring.label, tone: tile.tone === 'neutral' ? 'primary' : tile.tone, size: 'sm', center: '' }) %><% } %>
+        </span>
+        <span class="tile__value"><span data-count="<%= tile.value %>"><%= tile.value %></span><% if (tile.suffix) { %><span class="tile__suffix"><%= tile.suffix %></span><% } %></span>
+        <span class="tile__label"><%= tile.label %></span>
+        <span class="tile__secondary"><%= tile.secondary %></span>
+      </a>
+    </li>
+    <% }) %>
+  </ul>
+</section>

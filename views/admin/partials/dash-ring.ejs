@@ -1,0 +1,12 @@
+<%
+  var pct = Math.max(0, Math.min(100, Number(percent) || 0));
+  var ringTone = typeof tone === 'undefined' ? 'primary' : tone;
+  var ringSize = typeof size === 'undefined' ? 'sm' : size;
+%>
+<span class="dial dial--<%= ringSize %> dial--<%= ringTone %>" role="img" aria-label="<%= label %>">
+  <svg viewBox="0 0 36 36" aria-hidden="true" focusable="false">
+    <circle class="dial__track" cx="18" cy="18" r="16" fill="none" stroke-width="4" pathLength="100"></circle>
+    <circle class="dial__arc" cx="18" cy="18" r="16" fill="none" stroke-width="4" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="<%= 100 - pct %>" transform="rotate(-90 18 18)"></circle>
+  </svg>
+  <% if (typeof center !== 'undefined' && center) { %><span class="dial__center" aria-hidden="true"><%= center %></span><% } %>
+</span>
