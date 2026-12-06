@@ -1,23 +1,21 @@
 import { Router, type Response } from 'express';
-import { adminDashboard, editorDashboard, ownerDashboard } from '../../admin/dashboard.js';
+import { loadDashboard } from '../../admin/dashboard-model.js';
 import {
+  navStateOf,
   renderAdminShell,
   requireSignedIn,
   requirePermission,
-  sectionsOf,
   stateOf,
   wrap,
 } from '../../admin/middleware.js';
-import { sectionAccessFor } from '../../admin/sections.js';
 import type { AdminServices } from '../../admin/services.js';
-import { listActiveSessions } from '../../admin/sessions.js';
 import { getTeamPolicy } from '../../admin/team.js';
-import { listTeamFor, publicUser } from '../../admin/users.js';
-import { can } from '../../security/permissions.js';
+import { publicUser } from '../../admin/users.js';
+import { isConfigured } from '../../media/types.js';
 
 type Loaded = NonNullable<ReturnType<typeof stateOf>['loaded']>;
 
-/** One dashboard per role, chosen by permission, with the same security summary on each. */
+/** One control centre per role, chosen by permission. Data and links are scoped on the server. */
 export function dashboardRouter(svc: AdminServices): Router {
   const router = Router();
   const me = (res: Response): Loaded => stateOf(res).loaded as Loaded;
@@ -27,46 +25,28 @@ export function dashboardRouter(svc: AdminServices): Router {
     requireSignedIn(svc),
     requirePermission('account.self'),
     wrap(async (req, res) => {
-      const { user, session } = me(res);
-      const person = publicUser(user);
-      const sessions = await listActiveSessions(svc.pool, user.id, svc.now());
-      const previous = await svc.pool.query<{ created_at: Date }>(
-        `SELECT created_at FROM audit_log WHERE actor = $1 AND action = 'auth.sign_in'
-         ORDER BY id DESC OFFSET 1 LIMIT 1`,
-        [`user:${user.id}`],
-      );
-      const summary = {
-        twoStep: user.twoStepEnabled,
-        totp: user.totpEnabled,
-        passkeys: user.passkeyCount,
+      const { user } = me(res);
+      const nav = navStateOf(res);
+      const settings = svc.media.settings.get();
+      const dashboard = await loadDashboard(svc.pool, {
+        base: res.locals.adminBase as string,
+        now: new Date(svc.now()),
+        user: publicUser(user),
+        sections: nav.sections,
+        policy: await getTeamPolicy(svc.pool),
+        unread: nav.badges.notifications,
         twoStepRequired: svc.config.admin.requireTwoFactor,
-        previousSignIn: previous.rows[0]?.created_at ?? null,
-        activeSessions: sessions.length,
-        sessionStarted: session.createdAt,
-      };
-      const policy = await getTeamPolicy(svc.pool);
-      let view = 'editor';
-      let extra: Record<string, unknown> = {};
-      if (can(user.role, 'team.settings')) {
-        view = 'owner';
-        const owner = await ownerDashboard(svc.pool, person, policy);
-        extra = { owner };
-      } else if (can(user.role, 'review.decide')) {
-        view = 'admin';
-        const team = await listTeamFor(svc.pool, { id: user.id, seesAll: false });
-        const editors = team.filter((member) => member.id !== user.id);
-        extra = {
-          admin: await adminDashboard(svc.pool, person, policy, editors, (member) =>
-            sectionAccessFor(svc.pool, member),
-          ),
-        };
-      } else {
-        extra = { editor: await editorDashboard(svc.pool, person, sectionsOf(res)) };
-      }
-      await renderAdminShell(req, res, `admin/pages/dashboard-${view}`, {
+        media: {
+          enabled: settings.enabled,
+          configured: isConfigured(settings),
+          totalMb: settings.totalMb,
+        },
+      });
+      await renderAdminShell(req, res, `admin/pages/dashboard-${dashboard.role}`, {
         title: 'Dashboard',
         navId: 'dashboard',
-        data: { summary, ...extra },
+        extraScript: 'admin/dashboard.js',
+        data: { dash: dashboard },
       });
     }),
   );

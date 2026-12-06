@@ -20,6 +20,7 @@ import { mediaRouter } from './media.js';
 import { notificationsRouter } from './notifications.js';
 import { dashboardRouter } from './dashboard.js';
 import { passkeysRouter } from './passkeys.js';
+import { quickFindRouter } from './quickfind.js';
 import { reviewRouter } from './review.js';
 import { settingsRouter } from './settings.js';
 import { usersRouter } from './users.js';
@@ -70,6 +71,7 @@ export function adminRouter(
   router.use(authRouter(services));
   router.use(accountRouter(services));
   router.use(dashboardRouter(services));
+  router.use(quickFindRouter(services));
   router.use(passkeysRouter(services));
   router.use(usersRouter(services));
   router.use(reviewRouter(services));
