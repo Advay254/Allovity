@@ -28,6 +28,7 @@
         <span class="brand"><%- include('../partials/symbol') %><span>Allovity</span><span class="brand__tag">Admin</span></span>
       </div>
       <div class="topbar__end">
+        <button type="button" class="icon-btn" data-quickfind-open aria-haspopup="dialog" aria-controls="quickfind" aria-keyshortcuts="/ Control+K Meta+K" aria-label="Quick find"><%- icon('search') %></button>
         <a class="icon-btn" href="<%= adminBase %>/notifications" aria-label="Notifications<%= unreadCount > 0 ? ', ' + (unreadCount > 99 ? 'more than 99' : unreadCount) + ' unread' : '' %>">
           <%- icon('bell') %>
           <% if (unreadCount > 0) { %><span class="bell__badge" aria-hidden="true"><%= unreadCount > 99 ? '99+' : unreadCount %></span><% } %>
@@ -100,8 +101,10 @@
     </div>
   </div>
   <%- include('partials/toasts') %>
+  <%- include('partials/quickfind') %>
   <script src="<%= asset('admin/shell.js') %>" defer></script>
   <script src="<%= asset('admin/ui.js') %>" defer></script>
+  <script src="<%= asset('admin/quickfind.js') %>" defer></script>
   <% if (meta.pageScript) { %><script src="<%= asset(meta.pageScript) %>" defer></script><% } %>
   <% [].concat(meta.extraScript || []).forEach(function (src) { %><script src="<%= asset(src) %>" defer></script><% }) %>
 </body>
