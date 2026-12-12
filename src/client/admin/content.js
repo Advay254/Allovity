@@ -143,3 +143,28 @@
     });
   });
 })();
+
+// Search preview: shows roughly how the page will look in a search result.
+(function () {
+  'use strict';
+  var block = document.querySelector('[data-seo-block]');
+  if (!block) return;
+  var titleEl = block.querySelector('[data-seo-title]');
+  var descEl = block.querySelector('[data-seo-desc]');
+  var seoTitle = document.getElementById('f-seoTitle');
+  var seoDesc = document.getElementById('f-seoDescription');
+  var pageTitle = document.getElementById('f-' + block.getAttribute('data-title-field'));
+  function trim(text, max) {
+    return text.length > max ? text.slice(0, max - 1).replace(/\s+\S*$/, '') + '...' : text;
+  }
+  function update() {
+    var title = (seoTitle && seoTitle.value.trim()) || (pageTitle && pageTitle.value.trim()) || 'Page title';
+    var desc = (seoDesc && seoDesc.value.trim()) || 'No search description yet. Search engines will pick text from the page.';
+    titleEl.textContent = trim(title, 60);
+    descEl.textContent = trim(desc, 160);
+  }
+  [seoTitle, seoDesc, pageTitle].forEach(function (el) {
+    if (el) el.addEventListener('input', update);
+  });
+  update();
+})();
