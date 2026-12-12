@@ -10,7 +10,7 @@ import {
 
 /** Purposes a key can be derived for. One purpose, one key: the raw secret is never used directly. */
 export type KeyPurpose =
-  'totp-encryption' | 'csrf' | 'recovery-codes' | 'identifier-hash' | 'media-storage-secret';
+  'totp-encryption' | 'csrf' | 'recovery-codes' | 'identifier-hash' | 'media-storage-secret' | 'contact-form';
 
 const SALT = Buffer.from('allovity-admin-keys-v1', 'utf8');
 

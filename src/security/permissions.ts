@@ -20,6 +20,7 @@ export const PERMISSIONS = [
   'media.delete',
   'storage.manage',
   'team.settings',
+  'inbox.manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -36,6 +37,7 @@ const GRANTS: Record<Role, readonly Permission[]> = {
     'review.decide',
     'media.upload',
     'media.delete',
+    'inbox.manage',
   ],
   editor: ['account.self', 'content.edit', 'content.submit', 'media.upload'],
 };
