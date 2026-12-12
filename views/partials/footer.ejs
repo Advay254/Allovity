@@ -1,19 +1,25 @@
 <footer class="site-footer" data-drawer-background>
   <div class="container-site">
     <div class="footer-grid">
-      <div class="flex max-w-sm flex-col gap-3">
+      <div class="footer-about">
         <span class="wordmark"><%- include('symbol') %><span><%= site.name %></span></span>
-        <p class="text-small text-muted"><%= site.descriptor %></p>
+        <% if (site.introduction) { %><p class="text-small text-muted"><%= site.introduction %></p><% } %>
         <p class="font-display text-h3 font-semibold"><%= site.tagline %></p>
+        <% if (site.social.length) { %>
+        <ul class="social-list" aria-label="Social links">
+          <% site.social.forEach(function (link) { %><li><a class="social-link" href="<%= link.url %>" rel="noopener noreferrer"><%= link.label %></a></li><% }) %>
+        </ul>
+        <% } %>
       </div>
-      <nav aria-label="Footer">
+      <% footerGroups.forEach(function (group) { %>
+      <nav aria-label="<%= group.title %>">
+        <p class="footer-title"><%= group.title %></p>
         <ul class="footer-links">
-          <% footerLinks.forEach(function (item) { %>
-          <li><a class="footer-link" href="<%= item.href %>"><%= item.label %></a></li>
-          <% }) %>
+          <% group.items.forEach(function (item) { %><li><a class="footer-link" href="<%= item.href %>"><%= item.label %></a></li><% }) %>
         </ul>
       </nav>
+      <% }) %>
     </div>
-    <p class="footer-meta">&copy; <span class="tabular-nums"><%= year %></span> <%= site.name %>. All rights reserved.</p>
+    <p class="footer-meta">&copy; <span class="tabular-nums"><%= year %></span> <%= site.name %>.<% if (site.footerText) { %> <%= site.footerText %><% } %><% if (site.contactEmail) { %> <a class="footer-mail" href="mailto:<%= site.contactEmail %>"><%= site.contactEmail %></a><% } %></p>
   </div>
 </footer>
