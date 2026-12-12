@@ -3,26 +3,35 @@ export interface NavItem {
   href: string;
 }
 
-/**
- * Single source for site navigation. Later versions add entries here.
- * Every entry must point to a page or in-page section that exists.
- */
-export const primaryNav: readonly NavItem[] = [
-  { label: 'Studio', href: '/#studio' },
-  { label: 'Capabilities', href: '/#capabilities' },
-];
+/** Which optional sections the public site currently shows. */
+export interface SectionFlags {
+  products: boolean;
+  openSource: boolean;
+  updates: boolean;
+}
 
-export const headerCta: NavItem = { label: 'Explore products', href: '/#studio' };
+/** Public navigation. Optional sections only appear when they have something to show. */
+export function primaryNav(flags: SectionFlags): NavItem[] {
+  const items: NavItem[] = [{ label: 'Services', href: '/services' }];
+  if (flags.products) items.push({ label: 'Products', href: '/products' });
+  if (flags.openSource) items.push({ label: 'Open source', href: '/open-source' });
+  items.push({ label: 'About', href: '/about' });
+  if (flags.updates) items.push({ label: 'Updates', href: '/updates' });
+  return items;
+}
 
-export const footerLinks: readonly NavItem[] = [
-  { label: 'Home', href: '/' },
-  { label: 'Studio', href: '/#studio' },
-  { label: 'Capabilities', href: '/#capabilities' },
-];
+export const headerCta: NavItem = { label: 'Start a project', href: '/contact' };
 
-export const capabilities = [
-  { label: 'Communication', icon: 'messages-square' },
-  { label: 'Automation', icon: 'hexagon-box' },
-  { label: 'Infrastructure', icon: 'layers' },
-  { label: 'Digital Experiences', icon: 'heart' },
-] as const;
+export function footerGroups(flags: SectionFlags): Array<{ title: string; items: NavItem[] }> {
+  return [
+    { title: 'Studio', items: primaryNav(flags).concat([{ label: 'Contact', href: '/contact' }]) },
+    {
+      title: 'Legal',
+      items: [
+        { label: 'Privacy policy', href: '/legal/privacy' },
+        { label: 'Terms of use', href: '/legal/terms' },
+        { label: 'Cookie notice', href: '/legal/cookies' },
+      ],
+    },
+  ];
+}
