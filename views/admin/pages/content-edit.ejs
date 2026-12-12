@@ -39,7 +39,23 @@
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <% if (item) { %><input type="hidden" name="baseVersion" value="<%= baseVersion %>"><% } %>
     <fieldset class="form min-w-0"<%= archived ? ' disabled' : '' %>>
-      <% fields.forEach(function (f) { %><%- include('../partials/content-field', { f: f, form: form, def: def, iconNames: iconNames, imageInfo: imageInfo }) %><% }) %>
+      <% fields.filter(function (f) { return f.group !== 'seo'; }).forEach(function (f) { %><%- include('../partials/content-field', { f: f, form: form, def: def, iconNames: iconNames, imageInfo: imageInfo }) %><% }) %>
+      <% var seoFields = fields.filter(function (f) { return f.group === 'seo'; }); %>
+      <% if (seoFields.length) { %>
+      <details class="acc seo-block" data-seo-block data-title-field="<%= def.titleField %>">
+        <summary class="acc__summary"><span class="acc__icon"><%- icon('search') %></span><span class="acc__text">Search and sharing</span><span class="acc__chev"><%- icon('chevron-down') %></span></summary>
+        <div class="acc__body">
+          <div class="form">
+            <% seoFields.forEach(function (f) { %><%- include('../partials/content-field', { f: f, form: form, def: def, iconNames: iconNames, imageInfo: imageInfo }) %><% }) %>
+          </div>
+          <div class="seo-preview" aria-label="Search result preview" data-seo-preview>
+            <p class="seo-preview__url"><%= site.name %></p>
+            <p class="seo-preview__title" data-seo-title></p>
+            <p class="seo-preview__desc" data-seo-desc></p>
+          </div>
+        </div>
+      </details>
+      <% } %>
       <% if (showSlug) { %>
         <% if (item && slugLocked) { %>
         <div class="field">

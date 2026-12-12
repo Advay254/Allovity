@@ -1,0 +1,34 @@
+<%
+  var listUrl = adminBase + '/inbox';
+  var base = listUrl + '/' + enquiry.id;
+%>
+<%- include('../partials/page-header', {
+  title: enquiry.name,
+  subtitle: enquiry.email,
+  crumbs: [{ label: 'Inbox', href: listUrl }],
+  action: { label: 'Reply by email', href: mailto, icon: 'mail' }
+}) %>
+<% if (flash) { %><div class="mb-4"><%- include('../partials/alert', { kind: 'success', message: flash }) %></div><% } %>
+<section class="card" aria-labelledby="enquiry-title">
+  <h2 id="enquiry-title" class="sr-only">Enquiry details</h2>
+  <dl class="detail-list">
+    <dt>Status</dt><dd><%- include('../partials/status-chip', { statusKey: enquiry.status === 'new' ? 'info' : (enquiry.status === 'replied' ? 'approved' : 'archived'), statusLabel: statusLabels[enquiry.status] }) %></dd>
+    <dt>Received</dt><dd><%- include('../partials/time', { value: enquiry.createdAt }) %></dd>
+    <dt>Email</dt><dd><a class="link" href="<%= mailto %>"><%= enquiry.email %></a></dd>
+    <dt>Needs</dt><dd><%= enquiry.need || 'Not given' %></dd>
+    <dt>Budget</dt><dd><%= enquiry.budget || 'Not given' %></dd>
+  </dl>
+  <h3 class="mt-5 text-a-caption text-muted">Message</h3>
+  <p class="mt-1 whitespace-pre-wrap break-words text-a-body"><%= enquiry.message %></p>
+  <div class="actionbar mt-4">
+    <% if (enquiry.status !== 'replied') { %>
+    <form method="post" action="<%= base %>/status" data-submit-once><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="status" value="replied"><button type="submit" class="btn btn-primary btn-sm"><%- icon('check') %><span>Mark as replied</span></button></form>
+    <% } %>
+    <% if (enquiry.status !== 'archived') { %>
+    <form method="post" action="<%= base %>/status" data-submit-once><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="status" value="archived"><button type="submit" class="btn btn-secondary btn-sm"><%- icon('archive') %><span>Archive</span></button></form>
+    <% } else { %>
+    <form method="post" action="<%= base %>/status" data-submit-once><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="status" value="new"><button type="submit" class="btn btn-secondary btn-sm"><%- icon('inbox') %><span>Move back to inbox</span></button></form>
+    <% } %>
+    <a class="btn btn-quiet btn-sm" href="<%= base %>/delete"><%- icon('trash-2') %><span>Delete</span></a>
+  </div>
+</section>

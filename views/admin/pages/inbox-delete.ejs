@@ -1,0 +1,12 @@
+<div class="narrow">
+<%- include('../partials/page-header', { title: 'Delete this enquiry?', subtitle: 'From ' + enquiry.name + '. It is removed for good and cannot be brought back.' }) %>
+<section class="card" aria-labelledby="page-title">
+  <form class="form" method="post" action="<%= adminBase %>/inbox/<%= enquiry.id %>/delete" data-submit-once>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="actionbar flex-wrap">
+      <button type="submit" class="btn btn-danger"><span>Delete permanently</span></button>
+      <a class="btn btn-quiet" href="<%= adminBase %>/inbox/<%= enquiry.id %>"><span>Cancel</span></a>
+    </div>
+  </form>
+</section>
+</div>

@@ -1,0 +1,49 @@
+<%
+  var listUrl = adminBase + '/inbox';
+  var chipHref = function (value) { return listUrl + (value ? '?status=' + value : ''); };
+%>
+<%- include('../partials/page-header', {
+  title: 'Inbox',
+  subtitle: 'Enquiries from the contact form on your site.',
+  secondary: [{ label: 'Export CSV', href: listUrl + '/export.csv', icon: 'download' }]
+}) %>
+<%- include('../partials/list-toolbar', {
+  action: listUrl,
+  q: search,
+  searchLabel: 'Search enquiries',
+  chips: [
+    { label: 'Open', href: chipHref(''), current: status === '' },
+    { label: 'New', href: chipHref('new'), current: status === 'new' },
+    { label: 'Replied', href: chipHref('replied'), current: status === 'replied' },
+    { label: 'Archived', href: chipHref('archived'), current: status === 'archived' }
+  ],
+  chipsLabel: 'Filter by status',
+  hidden: { status: status }
+}) %>
+<div data-list-region>
+  <% if (!rows.length) { %>
+  <div class="list">
+    <%- include('../partials/empty-state', {
+      emptyIcon: search ? 'search' : 'inbox',
+      emptyText: search ? 'Nothing matches "' + search + '". Check the spelling or try fewer words.' : (status ? 'No enquiries with this status.' : 'No enquiries yet. They appear here when someone uses the contact form.')
+    }) %>
+  </div>
+  <% } else { %>
+  <ul class="list list--c2 enter" aria-label="Enquiries">
+    <li class="list__head" aria-hidden="true"><span></span><span>From</span><span>Status</span><span>Received</span><span></span></li>
+    <% rows.forEach(function (row) { %>
+    <%- include('../partials/list-row', {
+      lead: { icon: 'mail' },
+      rowUnread: !row.readAt,
+      title: row.name,
+      href: listUrl + '/' + row.id,
+      sub: (row.need ? row.need + '. ' : '') + row.message.slice(0, 90) + (row.message.length > 90 ? '...' : ''),
+      cells: [{ type: 'status', key: row.status === 'new' ? 'info' : (row.status === 'replied' ? 'approved' : 'archived'), label: statusLabels[row.status] }, { type: 'time', value: row.createdAt, label: 'Received' }],
+      menuId: row.id,
+      menuItems: [{ label: 'Open', href: listUrl + '/' + row.id, icon: 'eye' }]
+    }) %>
+    <% }) %>
+  </ul>
+  <% } %>
+  <%- include('../partials/pager', { newerHref: newerHref, olderHref: olderHref, page: page }) %>
+</div>

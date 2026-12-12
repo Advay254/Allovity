@@ -1,10 +1,21 @@
 <%- include('../partials/page-header', { title: 'Settings' }) %>
+<% if (flash) { %><div class="mb-4"><%- include('../partials/alert', { kind: 'success', message: flash }) %></div><% } %>
 <ul class="list enter" aria-label="Settings">
   <% sections.forEach(function (section) { %>
   <li class="srow">
-    <span class="srow__icon"><%- icon(section.href.indexOf('/team') !== -1 ? 'users' : 'image') %></span>
+    <span class="srow__icon"><%- icon(section.icon || 'settings') %></span>
     <div class="srow__text"><a class="srow__title" href="<%= section.href %>"><%= section.title %></a><p class="srow__sub"><%= section.text %></p></div>
     <span class="srow__chev"><%- icon('chevron-right') %></span>
   </li>
   <% }) %>
 </ul>
+<section class="card mt-4" aria-labelledby="maintenance-title">
+  <h2 id="maintenance-title" class="text-a-h3 font-semibold">Maintenance mode</h2>
+  <p class="mt-1 text-a-body text-muted">When on, visitors see a short notice instead of the public site. You can still sign in here and see the site is unaffected underneath.</p>
+  <form class="mt-3" method="post" action="<%= adminBase %>/settings/maintenance" data-submit-once>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="mode" value="<%= maintenance ? 'off' : 'on' %>">
+    <button type="submit" class="btn <%= maintenance ? 'btn-primary' : 'btn-secondary' %> btn-sm"><%- icon('toggle-right') %><span><%= maintenance ? 'Turn maintenance mode off' : 'Turn maintenance mode on' %></span></button>
+    <% if (maintenance) { %><p class="mt-2 text-a-caption text-muted">The public site is currently showing the maintenance notice.</p><% } %>
+  </form>
+</section>
