@@ -2348,4 +2348,21 @@
   from {
     stroke-dashoffset: 100;
   }
+
+  /* Search preview in the content editor */
+  .seo-preview {
+    @apply mt-4 rounded-md border border-line bg-sunken p-3;
+  }
+
+  .seo-preview__url {
+    @apply truncate text-a-caption text-muted;
+  }
+
+  .seo-preview__title {
+    @apply mt-0.5 break-words text-a-body font-semibold text-link;
+  }
+
+  .seo-preview__desc {
+    @apply mt-0.5 break-words text-a-caption text-muted;
+  }
 }
