@@ -3,9 +3,8 @@ import type pg from 'pg';
 import { createApp } from './app.js';
 import { ConfigError, loadConfig, type AppConfig } from './config/env.js';
 import { createPool } from './db/pool.js';
-import { runMigrations } from './db/migrate.js';
+import { ensureSchema } from './db/schema.js';
 import { createLogger, type Logger } from './lib/logger.js';
-import { MIGRATIONS_DIR } from './lib/paths.js';
 import { MemoryRateLimitStore } from './security/rate-limit-store.js';
 import { PostgresRateLimitStore } from './security/pg-rate-limit-store.js';
 import { createAdminServices } from './admin/services.js';
@@ -23,13 +22,13 @@ function sleep(ms: number): Promise<void> {
 }
 
 /** A database that is still starting is common right after a deploy, so retry briefly. */
-async function migrateWithRetry(pool: pg.Pool, logger: Logger): Promise<void> {
+async function updateSchemaWithRetry(pool: pg.Pool, logger: Logger): Promise<void> {
   for (let attempt = 1; ; attempt += 1) {
     try {
-      await runMigrations(pool, { dir: MIGRATIONS_DIR, logger });
+      await ensureSchema(pool, { logger });
       return;
     } catch (error) {
-      const isConnectionProblem = (error as { name?: string }).name !== 'MigrationError';
+      const isConnectionProblem = (error as { name?: string }).name !== 'SchemaError';
       if (!isConnectionProblem || attempt >= CONNECT_ATTEMPTS) throw error;
       logger.warn('Database not reachable yet, retrying', { attempt });
       await sleep(attempt * 2000);
@@ -58,14 +57,14 @@ async function main(): Promise<void> {
 
   if (config.runMigrations) {
     try {
-      await migrateWithRetry(pool, logger);
+      await updateSchemaWithRetry(pool, logger);
     } catch (error) {
-      logger.error('Migrations failed, refusing to start', { err: error });
+      logger.error('Database schema update failed, refusing to start', { err: error });
       await pool.end().catch(() => undefined);
       process.exit(1);
     }
   } else {
-    logger.info('RUN_MIGRATIONS is off, skipping migrations');
+    logger.info('RUN_MIGRATIONS is off, skipping the database schema update');
   }
 
   await seedContent(pool, logger);
@@ -109,7 +108,14 @@ async function main(): Promise<void> {
     mediaTimer.unref();
   }
 
-  const app = createApp({ config, logger, pool, rateLimitStore: store, adminServices });
+  const app = createApp({
+    config,
+    logger,
+    pool,
+    rateLimitStore: store,
+    adminRateLimitStore: adminStore,
+    adminServices,
+  });
   const server: Server = app.listen(config.port, () => {
     logger.info('Server listening', { port: config.port, env: config.nodeEnv });
   });

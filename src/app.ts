@@ -14,6 +14,8 @@ import { ROOT_FILES_DIR, STATIC_DIR, VIEWS_DIR } from './lib/paths.js';
 import { mediaRouter } from './media/serve.js';
 import { adminRouter } from './routes/admin/index.js';
 import { createAdminServices, type AdminServices } from './admin/services.js';
+import { randomBytes } from 'node:crypto';
+import { deriveKey } from './security/crypto.js';
 import { PostgresRateLimitStore } from './security/pg-rate-limit-store.js';
 import { livenessRouter, readinessRouter } from './routes/health.js';
 import { publicRouter } from './routes/public.js';
@@ -47,19 +49,18 @@ export function createApp(deps: AppDependencies): Express {
   const store =
     deps.rateLimitStore ?? new MemoryRateLimitStore({ maxKeys: config.rateLimit.maxKeys });
 
+  const sharedStore =
+    deps.adminRateLimitStore ??
+    new PostgresRateLimitStore(pool, { maxRows: 50_000 }, (error) =>
+      logger.error('Shared rate limit store error', { err: error }),
+    );
   const adminServices =
     deps.adminServices !== undefined
       ? deps.adminServices
-      : createAdminServices({
-          config,
-          logger,
-          pool,
-          store:
-            deps.adminRateLimitStore ??
-            new PostgresRateLimitStore(pool, { maxRows: 50_000 }, (error) =>
-              logger.error('Admin rate limit store error', { err: error }),
-            ),
-        });
+      : createAdminServices({ config, logger, pool, store: sharedStore });
+  const formKey = config.admin.secretKey
+    ? deriveKey(config.admin.secretKey, 'contact-form')
+    : randomBytes(32);
 
   const app = express();
   app.disable('x-powered-by');
@@ -110,8 +111,17 @@ export function createApp(deps: AppDependencies): Express {
   });
 
   app.use(readinessRouter(health));
-  app.use(seoRouter(config));
-  app.use(publicRouter());
+  app.use(seoRouter(config, pool));
+  app.use(
+    publicRouter({
+      config,
+      logger,
+      pool,
+      media: adminServices?.media ?? null,
+      store: sharedStore,
+      formKey,
+    }),
+  );
   app.use(`/${config.adminPathSlug}`, adminRouter(adminServices, config));
 
   app.use(notFoundHandler);
