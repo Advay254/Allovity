@@ -1,7 +1,13 @@
 import { FIELD_KINDS, type ContentDefinition } from './types.js';
 import { ICON_NAMES, maxLengthOf } from './validate.js';
-import { capabilities } from './definitions/capabilities.js';
+import { about } from './definitions/about.js';
+import { home } from './definitions/home.js';
+import { legal } from './definitions/legal.js';
+import { openSource } from './definitions/open-source.js';
+import { products } from './definitions/products.js';
+import { services } from './definitions/services.js';
 import { siteSettings } from './definitions/site-settings.js';
+import { updates } from './definitions/updates.js';
 
 const ID_PATTERN = /^[a-z][a-z0-9-]{0,39}$/;
 const FIELD_PATTERN = /^[a-z][A-Za-z0-9]{0,39}$/;
@@ -44,7 +50,16 @@ export function checkDefinition(def: ContentDefinition): void {
   }
 }
 
-const DEFINITIONS: readonly ContentDefinition[] = [siteSettings, capabilities];
+const DEFINITIONS: readonly ContentDefinition[] = [
+  home,
+  services,
+  products,
+  openSource,
+  about,
+  updates,
+  legal,
+  siteSettings,
+];
 for (const def of DEFINITIONS) checkDefinition(def);
 
 /** Every content type. Adding a type means adding its definition file and listing it here. */

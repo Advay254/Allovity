@@ -43,6 +43,8 @@ export interface FieldDefinition {
   options?: readonly SelectOption[];
   /** Number kind: whole numbers only. */
   integer?: boolean;
+  /** Fields in the "seo" group are shown together in a collapsible block in the editor. */
+  group?: 'seo';
 }
 
 export type SlugSource = { kind: 'title' } | { kind: 'fixed'; value: string };
