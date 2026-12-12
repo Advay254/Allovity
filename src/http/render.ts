@@ -1,5 +1,5 @@
 import type { Request, RequestHandler, Response } from 'express';
-import { capabilities, footerLinks, headerCta, primaryNav } from '../config/nav.js';
+import { footerGroups, headerCta, primaryNav } from '../config/nav.js';
 import type { AppConfig } from '../config/env.js';
 import { site } from '../config/site.js';
 import type { AssetResolver } from '../lib/assets.js';
@@ -15,6 +15,15 @@ export interface PageMeta {
   /** Path of a social image, for example an asset URL. Defaults to the site image. */
   image?: string;
   noindex?: boolean;
+  /** Open Graph type. Articles also set published and modified. */
+  ogType?: 'website' | 'article';
+  published?: Date;
+  modified?: Date;
+  imageWidth?: number;
+  imageHeight?: number;
+  imageAlt?: string;
+  /** Structured data objects, printed as one JSON-LD block. */
+  jsonLd?: object[];
   /** Logical asset name of a page script, for example "pages/home.js". */
   pageScript?: string;
   /** More page scripts, loaded in order after the first. */
@@ -27,14 +36,15 @@ export function templateLocals(config: AppConfig, asset: AssetResolver): Request
     new URL(path, `${config.publicSiteUrl}/`).toString();
   return (_req, res, next) => {
     Object.assign(res.locals, {
-      site,
+      site: { ...site, introduction: '', footerText: '', contactEmail: '', social: [] },
       asset,
       icon,
       absoluteUrl,
-      nav: primaryNav,
+      nav: primaryNav({ products: false, openSource: false, updates: false }),
       headerCta,
-      footerLinks,
-      capabilities,
+      footerGroups: footerGroups({ products: false, openSource: false, updates: false }),
+      jsonLdText: (data: object[]): string =>
+        JSON.stringify(data.length === 1 ? data[0] : data).replace(/</g, '\\u003c'),
       year: new Date().getFullYear(),
     });
     next();
