@@ -16,6 +16,7 @@ import { accountRouter } from './account.js';
 import { auditRouter } from './audit.js';
 import { authRouter } from './auth.js';
 import { contentRouter } from './content.js';
+import { inboxRouter } from './inbox.js';
 import { mediaRouter } from './media.js';
 import { notificationsRouter } from './notifications.js';
 import { dashboardRouter } from './dashboard.js';
@@ -77,6 +78,7 @@ export function adminRouter(
   router.use(reviewRouter(services));
   router.use(notificationsRouter(services));
   router.use(contentRouter(services));
+  router.use(inboxRouter(services));
   router.use(mediaRouter(services));
   router.use(settingsRouter(services));
   router.use(auditRouter(services));

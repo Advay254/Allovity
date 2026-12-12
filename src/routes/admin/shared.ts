@@ -70,6 +70,10 @@ const FLASH: Record<string, string> = {
   submitted: 'Submitted for review.',
   'team-policy': 'Team policy saved.',
   'settings-saved': 'Storage settings saved.',
+  'enquiry-updated': 'The enquiry was updated.',
+  'enquiry-deleted': 'The enquiry was deleted.',
+  'maintenance-on': 'Maintenance mode is on. Visitors see a short notice instead of the site.',
+  'maintenance-off': 'Maintenance mode is off. The site is live again.',
   'settings-credentials-removed': 'The saved keys were removed and storage is off.',
 };
 

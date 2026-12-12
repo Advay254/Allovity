@@ -13,6 +13,7 @@ import {
 import type { AdminServices } from '../../admin/services.js';
 import { recentlyReauthenticated } from '../../admin/sessions.js';
 import { formBody } from '../../http/parsers.js';
+import { isMaintenance, setMaintenance } from '../../public/maintenance.js';
 import { countAllAssets, libraryTotals } from '../../media/assets.js';
 import {
   checkSettingsForm,
@@ -58,20 +59,52 @@ export function settingsRouter(svc: AdminServices): Router {
         navId: 'settings',
         data: {
           flash: flashFrom(req),
+          maintenance: await isMaintenance(svc.pool, 0),
           sections: [
+            {
+              title: 'Brand and footer',
+              text: 'Site name, tagline, contact email, social links and footer text.',
+              href: `${base(res)}/content/site-settings`,
+              icon: 'app-window',
+            },
+            {
+              title: 'People and review',
+              text: 'Add teammates, choose their access and review their work. Hidden from the menu while you work alone.',
+              href: `${base(res)}/users`,
+              icon: 'users',
+            },
             {
               title: 'Team policy',
               text: 'How many admins and editors there can be, and who can review submissions.',
               href: `${base(res)}/settings/team`,
+              icon: 'users',
             },
             {
               title: 'Media storage',
               text: 'Where uploaded images are kept: the bucket, keys and limits.',
               href: `${base(res)}/settings/media-storage`,
+              icon: 'image',
             },
           ],
         },
       });
+    }),
+  );
+
+  router.post(
+    '/settings/maintenance',
+    ...post,
+    wrap(async (req, res) => {
+      const on = (req.body as Record<string, unknown> | undefined)?.mode === 'on';
+      await setMaintenance(svc.pool, on);
+      await writeAudit(svc.pool, {
+        actor: `user:${me(res).user.id}`,
+        action: 'site.maintenance_changed',
+        entity: 'site',
+        metadata: { on },
+        ip: requestInfo(req).ip,
+      });
+      res.redirect(303, `${base(res)}/settings?done=${on ? 'maintenance-on' : 'maintenance-off'}`);
     }),
   );
 
