@@ -55,7 +55,12 @@ export type AuditAction =
   | 'system.emergency_recovery'
   | 'profile.updated'
   | 'profile.picture_changed'
-  | 'profile.picture_removed';
+  | 'profile.picture_removed'
+  | 'enquiry.received'
+  | 'enquiry.updated'
+  | 'enquiry.deleted'
+  | 'enquiry.exported'
+  | 'site.maintenance_changed';
 
 export const AUDIT_ACTIONS: readonly AuditAction[] = [
   'auth.sign_in',
@@ -111,6 +116,11 @@ export const AUDIT_ACTIONS: readonly AuditAction[] = [
   'profile.updated',
   'profile.picture_changed',
   'profile.picture_removed',
+  'enquiry.received',
+  'enquiry.updated',
+  'enquiry.deleted',
+  'enquiry.exported',
+  'site.maintenance_changed',
 ];
 
 export interface AuditEvent {

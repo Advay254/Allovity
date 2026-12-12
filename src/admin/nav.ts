@@ -5,11 +5,10 @@ import { allows, type SectionAccess } from './sections.js';
 
 export const NAV_GROUPS = [
   { id: 'overview', label: 'Overview' },
-  { id: 'content', label: 'Content' },
-  { id: 'workflow', label: 'Workflow' },
+  { id: 'content', label: 'Pages and sections' },
   { id: 'library', label: 'Library' },
   { id: 'team', label: 'Team' },
-  { id: 'system', label: 'System' },
+  { id: 'system', label: 'Site and account' },
 ] as const;
 export type NavGroupId = (typeof NAV_GROUPS)[number]['id'];
 
@@ -27,12 +26,16 @@ export interface AdminNavItem {
   /** Content entries only show for people who have that section. */
   section?: string;
   /** Entries that show a count next to the label. */
-  badge?: 'notifications' | 'review';
+  badge?: 'notifications' | 'review' | 'inbox';
+  /** Team screens stay out of the way until there is a team or something waiting for review. */
+  teamOnly?: boolean;
 }
 
 export interface NavState {
   sections: SectionAccess;
-  badges: { notifications: number; review: number };
+  badges: { notifications: number; review: number; inbox: number };
+  /** True when there is more than one active account or a submission waiting. */
+  teamActive: boolean;
 }
 
 /** One entry per content type, generated from the definitions. */
@@ -73,9 +76,20 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
   },
   ...CONTENT_NAV,
   {
+    id: 'inbox',
+    group: 'overview',
+    order: 2,
+    label: 'Inbox',
+    path: '/inbox',
+    icon: 'inbox',
+    permission: 'inbox.manage',
+    badge: 'inbox',
+  },
+  {
     id: 'review',
-    group: 'workflow',
-    order: 1,
+    group: 'team',
+    order: 2,
+    teamOnly: true,
     label: 'Review queue',
     path: '/review',
     icon: 'clipboard-check',
@@ -84,8 +98,9 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
   },
   {
     id: 'submissions',
-    group: 'workflow',
-    order: 2,
+    group: 'team',
+    order: 3,
+    teamOnly: true,
     label: 'My submissions',
     path: '/submissions',
     icon: 'inbox',
@@ -104,7 +119,8 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
     id: 'users',
     group: 'team',
     order: 1,
-    label: 'Team',
+    teamOnly: true,
+    label: 'People',
     path: '/users',
     icon: 'users',
     permission: 'users.manage',
@@ -121,11 +137,20 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
   {
     id: 'audit',
     group: 'system',
-    order: 99,
-    label: 'Audit log',
+    order: 90,
+    label: 'Activity',
     path: '/audit',
     icon: 'scroll-text',
     permission: 'audit.view',
+  },
+  {
+    id: 'account',
+    group: 'system',
+    order: 99,
+    label: 'Account',
+    path: '/account',
+    icon: 'user-round',
+    permission: 'account.self',
   },
 ];
 
@@ -149,15 +174,15 @@ export function groupNav(entries: readonly NavEntry[]): NavGroup[] {
 }
 
 /**
- * The phone bottom bar: Dashboard, Content, Review (or My submissions for people who cannot
- * review) and Media, limited to what the person may open. "More" is added by the layout.
+ * The phone bottom bar: Dashboard, Content, Inbox (or Review, or My submissions for people
+ * without inbox access) and Media, limited to what the person may open. "More" is added by the layout.
  */
 export function tabsFor(entries: readonly NavEntry[]): NavEntry[] {
   const byId = new Map(entries.map((entry) => [entry.id, entry]));
   const picks = [
     byId.get('dashboard'),
     byId.get('content'),
-    byId.get('review') ?? byId.get('submissions'),
+    byId.get('inbox') ?? byId.get('review') ?? byId.get('submissions'),
     byId.get('media'),
   ];
   return picks.filter((entry): entry is NavEntry => entry !== undefined);
@@ -167,7 +192,8 @@ export function navFor(role: Role, state?: NavState): NavEntry[] {
   return ADMIN_NAV.filter(
     (item) =>
       can(role, item.permission) &&
-      (!item.section || !state || allows(state.sections, item.section)),
+      (!item.section || !state || allows(state.sections, item.section)) &&
+      (!item.teamOnly || !state || state.teamActive),
   ).map((item) => ({
     ...item,
     count: item.badge && state ? state.badges[item.badge] : 0,

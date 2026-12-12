@@ -168,7 +168,8 @@ export async function renderAdminShell(
 
 const EMPTY_NAV: NavState = {
   sections: { all: true, ids: new Set() },
-  badges: { notifications: 0, review: 0 },
+  badges: { notifications: 0, review: 0, inbox: 0 },
+  teamActive: true,
 };
 
 export function navStateOf(res: Response): NavState {
@@ -194,16 +195,27 @@ export function exposeNavState(svc: AdminServices): RequestHandler {
     const loaded = stateOf(res).loaded;
     if (loaded && loaded.session.stage === 'active') {
       const user = loaded.user;
-      const [sections, notifications] = await Promise.all([
+      const [sections, notifications, extras] = await Promise.all([
         sectionAccessFor(svc.pool, user),
         unreadCount(svc.pool, user.id),
+        svc.pool.query<{ inbox: number; people: number; waiting: boolean }>(
+          `SELECT
+             (SELECT count(*)::int FROM contact_enquiries WHERE status = 'new') AS inbox,
+             (SELECT count(*)::int FROM admin_users WHERE active) AS people,
+             EXISTS (SELECT 1 FROM content_submissions WHERE status = 'pending') AS waiting`,
+        ),
       ]);
+      const extra = extras.rows[0] ?? { inbox: 0, people: 1, waiting: false };
       let review = 0;
       if (can(user.role, 'review.decide')) {
         const policy = await getTeamPolicy(svc.pool);
         review = await queueCount(svc.pool, user, policy.reviewPolicy);
       }
-      res.locals.navState = { sections, badges: { notifications, review } } satisfies NavState;
+      res.locals.navState = {
+        sections,
+        badges: { notifications, review, inbox: can(user.role, 'inbox.manage') ? extra.inbox : 0 },
+        teamActive: extra.people > 1 || extra.waiting || review > 0,
+      } satisfies NavState;
     }
     next();
   });

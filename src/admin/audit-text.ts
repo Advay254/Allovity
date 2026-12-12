@@ -13,6 +13,7 @@ export const AUDIT_CATEGORIES = [
   { id: 'content', label: 'Content' },
   { id: 'review', label: 'Review' },
   { id: 'media', label: 'Media' },
+  { id: 'inbox', label: 'Inbox' },
   { id: 'settings', label: 'Settings' },
 ] as const;
 export type AuditCategory = (typeof AUDIT_CATEGORIES)[number]['id'];
@@ -289,6 +290,31 @@ export const AUDIT_MAP: Record<AuditAction, Entry> = {
     category: 'settings',
     icon: 'users',
     sentence: () => 'The first owner account was created',
+  },
+  'enquiry.received': {
+    category: 'inbox',
+    icon: 'inbox',
+    sentence: () => 'A new enquiry arrived from the contact form',
+  },
+  'enquiry.updated': {
+    category: 'inbox',
+    icon: 'inbox',
+    sentence: (i) => `${i.actor} changed the status of an enquiry`,
+  },
+  'enquiry.deleted': {
+    category: 'inbox',
+    icon: 'trash-2',
+    sentence: (i) => `${i.actor} deleted an enquiry`,
+  },
+  'enquiry.exported': {
+    category: 'inbox',
+    icon: 'download',
+    sentence: (i) => `${i.actor} exported the enquiries`,
+  },
+  'site.maintenance_changed': {
+    category: 'settings',
+    icon: 'settings',
+    sentence: (i) => `${i.actor} changed maintenance mode`,
   },
   'system.emergency_recovery': {
     category: 'security',
