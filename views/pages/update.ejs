@@ -1,0 +1,16 @@
+<article>
+  <section class="page-hero" aria-labelledby="page-title">
+    <div class="container-site narrow-col">
+      <nav class="crumbs-public" aria-label="Breadcrumb"><a href="/updates">Updates</a></nav>
+      <p class="meta-line mt-4"><span><%= update.kindLabel %></span><time datetime="<%= update.date.toISOString().slice(0, 10) %>"><%= update.date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) %></time></p>
+      <h1 id="page-title" class="mt-3 text-h1 font-bold"><%= update.title %></h1>
+      <p class="lead mt-4"><%= update.summary %></p>
+    </div>
+  </section>
+  <section class="band band--flush">
+    <div class="container-site narrow-col">
+      <% if (update.imageId && images.html(update.imageId, { sizes: '(min-width: 768px) 720px, 92vw', priority: true, className: 'product-image' })) { %><div class="tile-media tile-media--large mb-8"><%- images.html(update.imageId, { sizes: '(min-width: 768px) 720px, 92vw', priority: true, className: 'product-image' }) %></div><% } %>
+      <div class="prose"><%- update.bodyHtml %></div>
+    </div>
+  </section>
+</article>

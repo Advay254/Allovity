@@ -1,0 +1,31 @@
+<section class="page-hero" aria-labelledby="page-title">
+  <div class="container-site">
+    <p class="eyebrow">Services</p>
+    <h1 id="page-title" class="mt-4 text-h1 font-bold">What we build, and what you get.</h1>
+    <% if (lead) { %><p class="lead mt-5 max-w-2xl"><%= lead %></p><% } %>
+  </div>
+</section>
+<section class="band band--flush" aria-label="Services">
+  <div class="container-site">
+    <ul class="service-list">
+      <% services.forEach(function (service) { %>
+      <li class="service" id="<%= service.slug %>">
+        <div class="service__head">
+          <span class="tile-icon"><%- icon(service.icon, 'h-6 w-6') %></span>
+          <h2 class="text-h2 font-bold"><%= service.title %></h2>
+          <p class="text-body text-muted"><%= service.outcome %></p>
+        </div>
+        <div class="service__body">
+          <% if (service.included.length) { %>
+          <h3 class="eyebrow">Included</h3>
+          <ul class="check-list">
+            <% service.included.forEach(function (item) { %><li><%- icon('check', 'h-5 w-5') %><span><%= item %></span></li><% }) %>
+          </ul>
+          <% } %>
+          <a class="btn btn-secondary mt-6" href="/contact?need=<%= encodeURIComponent(needs.indexOf(service.title) !== -1 ? service.title : '') %>">Enquire about <%= service.title.toLowerCase() %></a>
+        </div>
+      </li>
+      <% }) %>
+    </ul>
+  </div>
+</section>

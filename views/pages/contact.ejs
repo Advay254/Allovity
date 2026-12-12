@@ -1,0 +1,65 @@
+<section class="page-hero" aria-labelledby="page-title">
+  <div class="container-site">
+    <p class="eyebrow">Contact</p>
+    <h1 id="page-title" class="mt-4 text-h1 font-bold"><%= sent ? 'Thank you. We have your message.' : 'Start a project.' %></h1>
+    <p class="lead mt-5 max-w-2xl"><%= sent ? 'We read every message ourselves and reply by email, usually within two working days.' : 'Tell us what you want to build. We reply with honest questions and a clear next step.' %></p>
+  </div>
+</section>
+<section class="band band--flush" aria-label="Contact form">
+  <div class="container-site contact-grid">
+    <% if (sent) { %>
+    <div class="side-card">
+      <p class="check-line"><%- icon('circle-check', 'h-6 w-6') %><span>Your message was sent.</span></p>
+      <a class="btn btn-secondary mt-6" href="/">Back to home</a>
+    </div>
+    <% } else { %>
+    <form class="contact-form" method="post" action="/contact" novalidate data-contact-form>
+      <% if (notice) { %><p class="form-notice" role="alert"><%- icon('triangle-alert', 'h-5 w-5') %><span><%= notice %></span></p><% } %>
+      <input type="hidden" name="_token" value="<%= token %>">
+      <div class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input type="text" id="website" name="website" tabindex="-1" autocomplete="off"></div>
+      <div class="pf">
+        <label class="pf__label" for="name">Your name</label>
+        <input class="pf__input" id="name" name="name" type="text" autocomplete="name" maxlength="120" required value="<%= form.values.name || '' %>"<% if (form.errors.name) { %> aria-invalid="true" aria-describedby="name-error"<% } %>>
+        <% if (form.errors.name) { %><p class="pf__error" id="name-error"><%= form.errors.name %></p><% } %>
+      </div>
+      <div class="pf">
+        <label class="pf__label" for="email">Email</label>
+        <input class="pf__input" id="email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required value="<%= form.values.email || '' %>"<% if (form.errors.email) { %> aria-invalid="true" aria-describedby="email-error"<% } %>>
+        <% if (form.errors.email) { %><p class="pf__error" id="email-error"><%= form.errors.email %></p><% } %>
+      </div>
+      <div class="pf">
+        <label class="pf__label" for="need">What do you need?</label>
+        <select class="pf__input" id="need" name="need">
+          <option value="">Choose one</option>
+          <% needs.forEach(function (n) { %><option value="<%= n %>"<%= form.values.need === n ? ' selected' : '' %>><%= n %></option><% }) %>
+        </select>
+        <% if (form.errors.need) { %><p class="pf__error"><%= form.errors.need %></p><% } %>
+      </div>
+      <div class="pf">
+        <label class="pf__label" for="budget">Budget range</label>
+        <select class="pf__input" id="budget" name="budget">
+          <option value="">Choose one</option>
+          <% budgets.forEach(function (b) { %><option value="<%= b %>"<%= form.values.budget === b ? ' selected' : '' %>><%= b %></option><% }) %>
+        </select>
+        <% if (form.errors.budget) { %><p class="pf__error"><%= form.errors.budget %></p><% } %>
+      </div>
+      <div class="pf">
+        <label class="pf__label" for="message">Tell us about it</label>
+        <textarea class="pf__input pf__input--area" id="message" name="message" rows="6" maxlength="5000" required<% if (form.errors.message) { %> aria-invalid="true" aria-describedby="message-error"<% } %>><%= form.values.message || '' %></textarea>
+        <% if (form.errors.message) { %><p class="pf__error" id="message-error"><%= form.errors.message %></p><% } %>
+      </div>
+      <button type="submit" class="btn btn-primary btn-lg"><span>Send message</span></button>
+      <p class="text-caption text-muted">We use your details only to reply. See the <a class="link" href="/legal/privacy">privacy policy</a>.</p>
+    </form>
+    <aside class="side-card" aria-labelledby="after-title">
+      <h2 id="after-title" class="eyebrow">What happens next</h2>
+      <ol class="mini-steps">
+        <li>We read your message and reply by email.</li>
+        <li>If it looks like a fit, we set up a short call.</li>
+        <li>You get a written plan and estimate before anything starts.</li>
+      </ol>
+      <% if (site.contactEmail) { %><p class="mt-6 text-small text-muted">Prefer email? <a class="link" href="mailto:<%= site.contactEmail %>"><%= site.contactEmail %></a></p><% } %>
+    </aside>
+    <% } %>
+  </div>
+</section>

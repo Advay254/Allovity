@@ -1,0 +1,44 @@
+<section class="page-hero" aria-labelledby="page-title">
+  <div class="container-site">
+    <p class="eyebrow">About</p>
+    <h1 id="page-title" class="mt-4 max-w-3xl text-h1 font-bold"><%= about.heading %></h1>
+  </div>
+</section>
+<section class="band band--flush" aria-label="Our story">
+  <div class="container-site narrow-col">
+    <div class="prose"><%- about.storyHtml %></div>
+  </div>
+</section>
+<% if (about.founderName) { %>
+<section class="band band--tint" aria-labelledby="founder-title">
+  <div class="container-site founder">
+    <% if (about.founderImageId && images.html(about.founderImageId, { sizes: '220px', className: 'founder-photo' })) { %><div class="founder-media"><%- images.html(about.founderImageId, { sizes: '220px', className: 'founder-photo' }) %></div><% } %>
+    <div>
+      <p class="eyebrow">Founder</p>
+      <h2 id="founder-title" class="mt-2 text-h2 font-bold"><%= about.founderName %></h2>
+      <% if (about.founderRole) { %><p class="text-small text-muted"><%= about.founderRole %></p><% } %>
+      <div class="prose mt-4"><%- about.founderBioHtml %></div>
+    </div>
+  </div>
+</section>
+<% } %>
+<% if (about.values.length) { %>
+<section class="band" aria-labelledby="values-title">
+  <div class="container-site">
+    <div class="section-heading section-heading--center"><p class="eyebrow">Values</p><h2 id="values-title" class="text-h1 font-bold">How we behave</h2></div>
+    <ul class="card-grid card-grid--three">
+      <% about.values.forEach(function (v) { %><li class="card-tile"><h3 class="text-h3 font-semibold"><%= v.title %></h3><% if (v.text) { %><p class="text-small text-muted"><%= v.text %></p><% } %></li><% }) %>
+    </ul>
+  </div>
+</section>
+<% } %>
+<% if (about.location) { %>
+<section class="band band--tint" aria-labelledby="where-title">
+  <div class="container-site narrow-col">
+    <p class="eyebrow"><%- icon('map-pin', 'inline h-4 w-4') %> Where we work from</p>
+    <h2 id="where-title" class="sr-only">Where we work from</h2>
+    <p class="lead mt-3"><%= about.location %></p>
+    <a class="btn btn-primary mt-6" href="/contact">Start a project</a>
+  </div>
+</section>
+<% } %>

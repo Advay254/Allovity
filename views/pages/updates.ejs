@@ -1,0 +1,19 @@
+<section class="page-hero" aria-labelledby="page-title">
+  <div class="container-site">
+    <p class="eyebrow">Updates</p>
+    <h1 id="page-title" class="mt-4 text-h1 font-bold">News and release notes.</h1>
+  </div>
+</section>
+<section class="band band--flush" aria-label="Updates">
+  <div class="container-site narrow-col">
+    <ul class="update-list">
+      <% updates.forEach(function (u) { %>
+      <li class="update-row">
+        <p class="meta-line"><span><%= u.kindLabel %></span><time datetime="<%= u.date.toISOString().slice(0, 10) %>"><%= u.date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) %></time></p>
+        <h2 class="text-h3 font-semibold"><a class="link-plain" href="/updates/<%= u.slug %>"><%= u.title %></a></h2>
+        <p class="text-small text-muted"><%= u.summary %></p>
+      </li>
+      <% }) %>
+    </ul>
+  </div>
+</section>

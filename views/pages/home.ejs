@@ -3,38 +3,148 @@
   <div class="container-site hero__inner">
     <div class="hero__content">
       <p class="eyebrow"><%= site.descriptor %></p>
-      <h1 id="hero-title" class="mt-5 font-display text-display font-bold">Engineering what's next.</h1>
-      <p class="lead reveal mt-6 max-w-2xl">We create software products that make technology more useful, accessible and powerful.</p>
-      <div class="reveal-late mt-10">
-        <a class="btn btn-primary btn-lg" href="#studio">Explore products <%- icon('arrow-down', 'h-5 w-5') %></a>
+      <h1 id="hero-title" class="mt-5 font-display text-display font-bold"><%= content.heroTitle %></h1>
+      <% if (content.heroLead) { %><p class="lead reveal mt-6 max-w-2xl"><%= content.heroLead %></p><% } %>
+      <div class="reveal-late mt-10 flex flex-col items-center gap-3 sm:flex-row">
+        <a class="btn btn-primary btn-lg" href="/contact"><%= content.primaryCtaLabel %> <%- icon('arrow-right', 'h-5 w-5') %></a>
+        <a class="btn btn-secondary btn-lg" href="#services"><%= content.secondaryCtaLabel %></a>
       </div>
     </div>
   </div>
 </section>
 
-<section id="studio" class="studio" aria-labelledby="studio-title">
-  <div class="container-site studio__grid">
-    <div class="studio__statement">
-      <div class="section-heading">
-        <p class="eyebrow">The studio</p>
-        <h2 id="studio-title" class="text-h1 font-bold">
-          <span class="block">Independent products.</span>
-          <span class="block text-muted">Thoughtful engineering.</span>
-          <span class="block text-muted">Real-world solutions.</span>
-        </h2>
-      </div>
+<section id="services" class="band" aria-labelledby="services-title">
+  <div class="container-site">
+    <div class="section-heading section-heading--center">
+      <p class="eyebrow">Services</p>
+      <h2 id="services-title" class="text-h1 font-bold"><%= content.servicesHeading %></h2>
+      <% if (content.servicesLead) { %><p class="lead max-w-2xl"><%= content.servicesLead %></p><% } %>
     </div>
-    <div id="capabilities" class="studio__caps">
-      <h3 class="eyebrow">Capabilities</h3>
-      <ol class="cap-list">
-        <% capabilities.forEach(function (cap, index) { %>
-        <li class="cap">
-          <span class="cap__index"><%= String(index + 1).padStart(2, '0') %></span>
-          <span class="cap__label"><%= cap.label %></span>
-          <%- icon(cap.icon, 'cap__icon') %>
-        </li>
-        <% }) %>
-      </ol>
+    <ul class="card-grid">
+      <% services.forEach(function (service) { %>
+      <li class="card-tile">
+        <span class="tile-icon"><%- icon(service.icon, 'h-6 w-6') %></span>
+        <h3 class="text-h3 font-semibold"><%= service.title %></h3>
+        <p class="text-small text-muted"><%= service.outcome %></p>
+      </li>
+      <% }) %>
+    </ul>
+    <p class="mt-8 text-center"><a class="link-arrow" href="/services">All services and what is included <%- icon('arrow-right', 'h-4 w-4') %></a></p>
+  </div>
+</section>
+
+<% if (featured.length) { %>
+<section class="band band--tint" aria-labelledby="products-title">
+  <div class="container-site">
+    <div class="section-heading section-heading--center">
+      <p class="eyebrow">Products</p>
+      <h2 id="products-title" class="text-h1 font-bold">Software we build and run</h2>
+    </div>
+    <ul class="card-grid card-grid--three">
+      <% featured.forEach(function (p) { %>
+      <li class="card-tile card-tile--link">
+        <% if (p.imageId && images.html(p.imageId, { sizes: '(min-width: 1024px) 360px, 90vw', className: 'tile-image' })) { %><div class="tile-media"><%- images.html(p.imageId, { sizes: '(min-width: 1024px) 360px, 90vw', className: 'tile-image' }) %></div><% } %>
+        <span class="badge badge--<%= p.status %>"><%= p.statusLabel %></span>
+        <h3 class="text-h3 font-semibold"><a class="stretched" href="/products/<%= p.slug %>"><%= p.name %></a></h3>
+        <p class="text-small text-muted"><%= p.pitch %></p>
+      </li>
+      <% }) %>
+    </ul>
+    <p class="mt-8 text-center"><a class="link-arrow" href="/products">All products <%- icon('arrow-right', 'h-4 w-4') %></a></p>
+  </div>
+</section>
+<% } %>
+
+<% if (openSource.length) { %>
+<section class="band" aria-labelledby="oss-title">
+  <div class="container-site">
+    <div class="section-heading section-heading--center">
+      <p class="eyebrow">Open source</p>
+      <h2 id="oss-title" class="text-h1 font-bold">Code we share</h2>
+    </div>
+    <ul class="card-grid card-grid--three">
+      <% openSource.forEach(function (p) { %>
+      <li class="card-tile">
+        <span class="tile-icon"><%- icon('git-branch', 'h-6 w-6') %></span>
+        <h3 class="text-h3 font-semibold"><a class="link" href="<%= p.repoUrl %>" rel="noopener noreferrer"><%= p.name %></a></h3>
+        <p class="text-small text-muted"><%= p.description %></p>
+        <% if (p.language) { %><p class="mono-tag"><%= p.language %></p><% } %>
+      </li>
+      <% }) %>
+    </ul>
+    <p class="mt-8 text-center"><a class="link-arrow" href="/open-source">All projects <%- icon('arrow-right', 'h-4 w-4') %></a></p>
+  </div>
+</section>
+<% } %>
+
+<% if (content.steps.length) { %>
+<section class="band band--tint" aria-labelledby="process-title">
+  <div class="container-site">
+    <div class="section-heading section-heading--center">
+      <p class="eyebrow">Process</p>
+      <h2 id="process-title" class="text-h1 font-bold"><%= content.processHeading %></h2>
+    </div>
+    <ol class="steps">
+      <% content.steps.forEach(function (step, index) { %>
+      <li class="step">
+        <span class="step__num"><%= String(index + 1).padStart(2, '0') %></span>
+        <h3 class="text-h3 font-semibold"><%= step.title %></h3>
+        <% if (step.text) { %><p class="text-small text-muted"><%= step.text %></p><% } %>
+      </li>
+      <% }) %>
+    </ol>
+  </div>
+</section>
+<% } %>
+
+<% if (content.proof.length) { %>
+<section class="band" aria-labelledby="why-title">
+  <div class="container-site why">
+    <div class="section-heading">
+      <p class="eyebrow">Why us</p>
+      <h2 id="why-title" class="text-h1 font-bold"><%= content.whyHeading %></h2>
+    </div>
+    <ul class="proof-list">
+      <% content.proof.forEach(function (point, index) { %>
+      <li class="proof">
+        <span class="tile-icon"><%- icon(['shield-check', 'gauge', 'key-round'][index % 3], 'h-6 w-6') %></span>
+        <div>
+          <h3 class="text-h3 font-semibold"><%= point.title %></h3>
+          <% if (point.text) { %><p class="mt-1 text-small text-muted"><%= point.text %></p><% } %>
+        </div>
+      </li>
+      <% }) %>
+    </ul>
+  </div>
+</section>
+<% } %>
+
+<% if (updates.length) { %>
+<section class="band band--tint" aria-labelledby="updates-title">
+  <div class="container-site">
+    <div class="section-heading section-heading--center">
+      <p class="eyebrow">Updates</p>
+      <h2 id="updates-title" class="text-h1 font-bold">Latest from the studio</h2>
+    </div>
+    <ul class="card-grid card-grid--three">
+      <% updates.forEach(function (u) { %>
+      <li class="card-tile card-tile--link">
+        <p class="meta-line"><span><%= u.kindLabel %></span><time datetime="<%= u.date.toISOString().slice(0, 10) %>"><%= u.date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) %></time></p>
+        <h3 class="text-h3 font-semibold"><a class="stretched" href="/updates/<%= u.slug %>"><%= u.title %></a></h3>
+        <p class="text-small text-muted"><%= u.summary %></p>
+      </li>
+      <% }) %>
+    </ul>
+  </div>
+</section>
+<% } %>
+
+<section class="band" aria-labelledby="cta-title">
+  <div class="container-site">
+    <div class="cta-panel">
+      <h2 id="cta-title" class="text-h1 font-bold"><%= content.ctaHeading %></h2>
+      <% if (content.ctaText) { %><p class="lead max-w-xl"><%= content.ctaText %></p><% } %>
+      <a class="btn btn-primary btn-lg" href="/contact"><%= content.ctaLabel %> <%- icon('arrow-right', 'h-5 w-5') %></a>
     </div>
   </div>
 </section>
