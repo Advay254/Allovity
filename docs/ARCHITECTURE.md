@@ -6,7 +6,7 @@ One deployable Node service. Presentation, routing, business logic and data acce
 
 ```text
 src/
-  server.ts          Process entry: config, migrations, listen, graceful shutdown
+  server.ts          Process entry: config, schema update, listen, graceful shutdown
   app.ts             createApp(deps): builds the Express app, never listens
   config/            env.ts (schema and validation), site.ts (brand copy), nav.ts (navigation)
   http/              Middleware: request context, security headers, rate limit, rendering, errors
@@ -14,13 +14,12 @@ src/
   admin/             Admin services: sign-in, sessions, users, limits, audit, middleware
   content/           Content engine: definitions, validation, markdown, store, read layer, seed
   services/          Business logic (health today; later features go here)
-  db/                pool.ts (connection and TLS) and migrate.ts (runner)
+  db/                pool.ts (connection and TLS) and schema.ts (the whole database schema)
   security/          Rate limit stores (memory and Postgres), crypto, passwords, TOTP, permissions
   lib/               Small helpers: logger, client IP, icons, asset manifest, paths
   client/            Static browser scripts (no build step)
   styles/            Tailwind entry files and shared component CSS
 views/               EJS layout, partials, pages and admin views
-migrations/          Numbered SQL files
 brand/               Official brand artwork (PNG sources)
 deploy/              Optional example configuration for specific hosts
 scripts/             Asset build and icon generation
@@ -32,7 +31,7 @@ Dependencies point one way: routes call services, services call db, views receiv
 
 ## Main decisions
 
-- **Migrations at startup.** Operators should not have to run SQL by hand, and the app should work on any host. A runner applies numbered files, each in its own transaction, and records them in `schema_migrations` with a checksum. An advisory lock makes concurrent starts safe. Editing an applied file stops startup with a clear message, because migrations must only move forward.
+- **One schema file, applied at startup.** `src/db/schema.ts` lists every table, column, index and constraint, each written to be safe to repeat. On start the server runs the whole list in one transaction under a database lock, so an empty database and a database from any earlier version both end up current, with data untouched. A failure rolls everything back and the server refuses to start. To change the schema, add an entry to that file.
 - **Security does not depend on the host.** The content security policy, headers, rate limiting and error handling are all set by the app. Platform settings are an extra layer.
 - **No inline scripts or styles.** The content security policy has no `unsafe-inline`. A small external script in the head adds the `js` class before first paint, for the no-JavaScript navigation fallback.
 - **Hashed static files.** `scripts/build-assets.mjs` writes content-hashed files and a manifest, so static files can be cached for a year while HTML stays on a 60 second cache.

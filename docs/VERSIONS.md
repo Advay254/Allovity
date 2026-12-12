@@ -1,5 +1,15 @@
 # Version log
 
+## 2.0.0: Launch
+
+- **One schema file.** The numbered migrations and their runner are gone. `src/db/schema.ts` holds the whole schema, safe to run on an empty database or on one from any earlier version. Existing data is untouched. See `DELETIONS.txt` in the release zip for the removed files.
+- **Public site.** Home, Services, Products, Open source, About, Updates, Contact and three legal pages, all rendered from the content engine. Products, Open source and Updates only appear in the menu when switched on or when they have content. Each page has its own title, description, canonical link, share image and structured data. Pages keep working with built-in copy if the database does not answer.
+- **Contact form and inbox.** Enquiries are stored, never emailed. A new Inbox in the admin lists, searches, marks, archives, deletes and exports them as CSV. The form uses a signed time token, a hidden field, a same-origin check and shared rate limits, and sets no cookies.
+- **Editing.** New content types: Home, Services, Products, Open source, About, Updates, Legal. Each public type has a collapsible Search and sharing block with a live preview. Updates with a future publish date stay hidden until that day. The old Capabilities type is no longer defined; its rows stay in the database, unused.
+- **Admin.** Team screens stay out of the menu until there is more than one account or something waiting for review. Settings gains Brand and footer, People and review, and a maintenance mode switch (public pages answer 503 with a short notice).
+- **Search.** `robots.txt`, `sitemap.xml` with last-modified dates, `llms.txt`, `llms-full.txt` and `/.well-known/security.txt`. The private admin address is deliberately not listed in `robots.txt`.
+- New permission `inbox.manage` (owner and admin), new audit actions for enquiries and maintenance mode, 24 more icons. No new environment variables or dependencies.
+
 ## 1.6.0: Control centre
 
 - Three dashboards, one per role, chosen by permission and scoped on the server. Owner: live, draft, waiting, team and library figures, content by section, activity, latest changes, team strip. Admin: waiting for you, editors, changes requested, team activity. Editor: in review, changes requested, drafts, live, sections, drafts and submissions lists.

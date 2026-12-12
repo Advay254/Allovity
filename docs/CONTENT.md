@@ -80,7 +80,7 @@ Every change writes an audit event in the same transaction as the change: create
 
 ## Starting content
 
-On startup, after migrations, each type with a `seed` is created once and published, using the current copy from `src/config/site.ts` and `src/config/nav.ts`. A marker row stops it from running again, so content someone deletes is not brought back. A seeding failure is logged as a warning and does not stop the server.
+On startup, after the schema update, each type with a `seed` is created once and published, using the current copy from `src/config/site.ts` and `src/config/nav.ts`. A marker row stops it from running again, so content someone deletes is not brought back. A seeding failure is logged as a warning and does not stop the server.
 
 ## Known limits
 

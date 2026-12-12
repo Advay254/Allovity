@@ -45,14 +45,14 @@ If the encryption secret is lost or changed, people with two-step verification c
 1. Create a PostgreSQL database and note its connection string.
 2. Create the service from this repository (container image or Node build) and set the environment variables above. Keep them in the host's secret or environment settings, never in the repository.
 3. Set the health check path to `/healthz`.
-4. Deploy. On first start the app applies its database migrations automatically.
+4. Deploy. On first start the app creates or updates its database tables automatically from `src/db/schema.ts`.
 5. Attach your domain and HTTPS certificate through your host, then set `PUBLIC_SITE_URL` to the final address and restart.
 
 ## Confirm it worked
 
 In the service logs a healthy start shows, in this order:
 
-- `"msg":"Migration applied"` for `0001_foundation.sql` and `0002_admin_auth.sql` (on later starts: `"msg":"Database schema is up to date"`)
+- `"msg":"Database schema is up to date"` (printed on every start, new or old database)
 - `"msg":"Server listening"`
 
 Then request these paths on your address:
