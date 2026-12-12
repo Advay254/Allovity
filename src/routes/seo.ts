@@ -1,28 +1,193 @@
-import { Router } from 'express';
+import { Router, type Response } from 'express';
+import type pg from 'pg';
 import type { AppConfig } from '../config/env.js';
+import {
+  loadAbout,
+  loadHome,
+  loadLegal,
+  loadOpenSource,
+  loadProducts,
+  loadServices,
+  loadSite,
+  loadUpdates,
+} from '../public/model.js';
+import { htmlToText } from '../public/text.js';
 
-/** Indexable public paths. Later versions add entries here. */
-export const sitemapPaths: readonly string[] = ['/'];
+const xml = (text: string): string =>
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-export function seoRouter(config: Pick<AppConfig, 'publicSiteUrl'>): Router {
+/** robots.txt, sitemap.xml, llms.txt, llms-full.txt and security.txt. */
+export function seoRouter(config: Pick<AppConfig, 'publicSiteUrl'>, pool: pg.Pool): Router {
   const router = Router();
   const origin = config.publicSiteUrl;
+  const abs = (path: string): string => new URL(path, `${origin}/`).toString();
+  const text = (res: Response, body: string, maxAge = 3600): void => {
+    res.setHeader('Cache-Control', `public, max-age=${maxAge}`);
+    res.type('text/plain; charset=utf-8').send(body);
+  };
 
+  // The private admin address is deliberately not listed here: robots.txt is public, so
+  // naming it would give it away. Admin pages are never linked and always send noindex.
   router.get('/robots.txt', (_req, res) => {
-    res.setHeader('Cache-Control', 'public, max-age=3600');
-    res.type('text/plain').send(`User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`);
+    text(
+      res,
+      [
+        'User-agent: *',
+        'Allow: /',
+        'Disallow: /media/',
+        '',
+        '# AI crawlers are welcome to read the public site.',
+        'User-agent: GPTBot',
+        'Allow: /',
+        'User-agent: ClaudeBot',
+        'Allow: /',
+        'User-agent: PerplexityBot',
+        'Allow: /',
+        'User-agent: Google-Extended',
+        'Allow: /',
+        '',
+        `Sitemap: ${abs('/sitemap.xml')}`,
+        '',
+      ].join('\n'),
+    );
   });
 
-  router.get('/sitemap.xml', (_req, res) => {
-    const urls = sitemapPaths
-      .map((path) => `  <url><loc>${new URL(path, `${origin}/`).toString()}</loc></url>`)
-      .join('\n');
-    res.setHeader('Cache-Control', 'public, max-age=3600');
-    res
-      .type('application/xml')
-      .send(
-        `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
-      );
+  router.get('/.well-known/security.txt', (_req, res) => {
+    const expires = new Date(Date.now() + 365 * 24 * 3600_000).toISOString();
+    loadSite(pool)
+      .then((site) =>
+        text(
+          res,
+          [
+            `Contact: ${site.contactEmail ? `mailto:${site.contactEmail}` : abs('/contact')}`,
+            `Expires: ${expires}`,
+            'Preferred-Languages: en',
+            `Canonical: ${abs('/.well-known/security.txt')}`,
+            '',
+          ].join('\n'),
+          86400,
+        ),
+      )
+      .catch(() => res.status(503).end());
+  });
+
+  router.get('/sitemap.xml', (_req, res, next) => {
+    (async () => {
+      const site = await loadSite(pool);
+      const [products, projects, updates, legal] = await Promise.all([
+        site.flags.products ? loadProducts(pool) : [],
+        site.flags.openSource ? loadOpenSource(pool) : [],
+        loadUpdates(pool),
+        loadLegal(pool),
+      ]);
+      const entries: Array<{ path: string; modified?: Date }> = [
+        { path: '/' },
+        { path: '/services' },
+        { path: '/about' },
+        { path: '/contact' },
+      ];
+      if (site.flags.products) {
+        entries.push({ path: '/products' });
+        for (const item of products) entries.push({ path: `/products/${item.slug}`, modified: item.modified });
+      }
+      if (projects.length > 0 || site.flags.openSource) entries.push({ path: '/open-source' });
+      if (updates.length > 0) {
+        entries.push({ path: '/updates', modified: updates[0]?.modified as Date });
+        for (const item of updates) entries.push({ path: `/updates/${item.slug}`, modified: item.modified });
+      }
+      for (const item of legal) entries.push({ path: `/legal/${item.slug}`, modified: item.modified });
+      const urls = entries
+        .map(
+          (entry) =>
+            `  <url><loc>${xml(abs(entry.path))}</loc>${
+              entry.modified ? `<lastmod>${entry.modified.toISOString()}</lastmod>` : ''
+            }</url>`,
+        )
+        .join('\n');
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res
+        .type('application/xml')
+        .send(
+          `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
+        );
+    })().catch(next);
+  });
+
+  router.get('/llms.txt', (_req, res, next) => {
+    (async () => {
+      const site = await loadSite(pool);
+      const [services, products, projects, updates, legal] = await Promise.all([
+        loadServices(pool),
+        site.flags.products ? loadProducts(pool) : [],
+        site.flags.openSource ? loadOpenSource(pool) : [],
+        loadUpdates(pool),
+        loadLegal(pool),
+      ]);
+      const lines = [`# ${site.name}`, '', `> ${site.description}`, '', '## Pages', ''];
+      lines.push(`- [Home](${abs('/')}): ${site.tagline}`);
+      lines.push(`- [Services](${abs('/services')}): ${services.map((s) => s.title).join(', ')}`);
+      lines.push(`- [About](${abs('/about')}): The studio and its founder`);
+      lines.push(`- [Contact](${abs('/contact')}): Start a project`);
+      if (products.length > 0) {
+        lines.push('', '## Products', '');
+        for (const p of products) lines.push(`- [${p.name}](${abs(`/products/${p.slug}`)}): ${p.pitch}`);
+      }
+      if (projects.length > 0) {
+        lines.push('', '## Open source', '');
+        for (const p of projects) lines.push(`- [${p.name}](${p.repoUrl}): ${p.description}`);
+      }
+      if (updates.length > 0) {
+        lines.push('', '## Updates', '');
+        for (const u of updates.slice(0, 20)) lines.push(`- [${u.title}](${abs(`/updates/${u.slug}`)}): ${u.summary}`);
+      }
+      lines.push('', '## Legal', '');
+      for (const l of legal) lines.push(`- [${l.title}](${abs(`/legal/${l.slug}`)})`);
+      lines.push('', `Full text: ${abs('/llms-full.txt')}`, '');
+      text(res, lines.join('\n'));
+    })().catch(next);
+  });
+
+  router.get('/llms-full.txt', (_req, res, next) => {
+    (async () => {
+      const site = await loadSite(pool);
+      const [home, about, services, products, projects, updates] = await Promise.all([
+        loadHome(pool),
+        loadAbout(pool),
+        loadServices(pool),
+        site.flags.products ? loadProducts(pool) : [],
+        site.flags.openSource ? loadOpenSource(pool) : [],
+        loadUpdates(pool),
+      ]);
+      const out: string[] = [`# ${site.name}`, '', `> ${site.description}`, '', home.heroLead, ''];
+      out.push('## Services', '');
+      for (const s of services) {
+        out.push(`### ${s.title}`, '', s.outcome, '');
+        for (const item of s.included) out.push(`- ${item}`);
+        out.push('');
+      }
+      out.push('## About', '', htmlToText(about.storyHtml), '');
+      if (about.location) out.push(about.location, '');
+      if (products.length > 0) {
+        out.push('## Products', '');
+        for (const p of products) {
+          out.push(`### ${p.name}`, '', `${p.pitch} (${p.statusLabel})`, '', p.descriptionText, '');
+          for (const f of p.features) out.push(`- ${f}`);
+          out.push('', abs(`/products/${p.slug}`), '');
+        }
+      }
+      if (projects.length > 0) {
+        out.push('## Open source', '');
+        for (const p of projects) out.push(`- ${p.name}: ${p.description} ${p.repoUrl}`);
+        out.push('');
+      }
+      if (updates.length > 0) {
+        out.push('## Updates', '');
+        for (const u of updates.slice(0, 20)) {
+          out.push(`### ${u.title}`, '', u.date.toISOString().slice(0, 10), '', htmlToText(u.bodyHtml) || u.summary, '');
+        }
+      }
+      text(res, out.join('\n'));
+    })().catch(next);
   });
 
   return router;
