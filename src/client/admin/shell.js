@@ -78,11 +78,66 @@
         first.focus();
       }
     });
-    var desktop = window.matchMedia('(min-width: 768px)');
+    var desktop = window.matchMedia('(min-width: 1024px)');
     var onChange = function (event) {
       if (event.matches) closeDrawer(false);
     };
     if (desktop.addEventListener) desktop.addEventListener('change', onChange);
+
+    /* Bottom sheet: drag the handle, or the sheet itself when it is scrolled to the top. ---- */
+    var panel = drawer.querySelector('.drawer__panel');
+    if (panel) {
+      var startY = 0;
+      var startT = 0;
+      var dragging = false;
+      var dy = 0;
+      var fromGrab = false;
+      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      panel.addEventListener(
+        'touchstart',
+        function (event) {
+          if (desktop.matches || event.touches.length !== 1) return;
+          fromGrab = !!(event.target.closest && event.target.closest('[data-sheet-grab]'));
+          if (!fromGrab && panel.scrollTop > 0) return;
+          startY = event.touches[0].clientY;
+          startT = Date.now();
+          dy = 0;
+          dragging = true;
+        },
+        { passive: true },
+      );
+      panel.addEventListener(
+        'touchmove',
+        function (event) {
+          if (!dragging) return;
+          dy = event.touches[0].clientY - startY;
+          if (dy <= 0) {
+            dy = 0;
+            panel.style.transform = '';
+            return;
+          }
+          if (!fromGrab && panel.scrollTop > 0) return;
+          panel.style.transition = 'none';
+          panel.style.transform = 'translateY(' + dy + 'px)';
+        },
+        { passive: true },
+      );
+      var finish = function () {
+        if (!dragging) return;
+        dragging = false;
+        var fast = dy / Math.max(1, Date.now() - startT) > 0.6;
+        panel.style.transition = reduce ? 'none' : '';
+        if (dy > 90 || (fast && dy > 30)) {
+          panel.style.transform = '';
+          closeDrawer(true);
+        } else {
+          panel.style.transform = '';
+        }
+        dy = 0;
+      };
+      panel.addEventListener('touchend', finish, { passive: true });
+      panel.addEventListener('touchcancel', finish, { passive: true });
+    }
   }
 
   /* Menus -------------------------------------------------------------------------------------- */
@@ -187,4 +242,39 @@
   document.addEventListener('click', function (event) {
     if (current && !current.panel.contains(event.target)) closeMenu(false);
   });
+  /* App bar: a hairline once the page scrolls, and the large title moving into the bar. ---- */
+  var bar = document.querySelector('.topbar');
+  if (bar) {
+    var wide = window.matchMedia('(min-width: 1024px)');
+    var onScroll = function () {
+      bar.toggleAttribute('data-scrolled', (window.pageYOffset || root.scrollTop) > 2);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    var big = document.querySelector('main .page-title');
+    var barTitle = bar.querySelector('[data-bar-title]');
+    if (big && barTitle && 'IntersectionObserver' in window) {
+      var sync = function () {
+        barTitle.textContent = (big.textContent || '').trim();
+      };
+      sync();
+      if ('MutationObserver' in window) {
+        new MutationObserver(sync).observe(big, {
+          childList: true,
+          characterData: true,
+          subtree: true,
+        });
+      }
+      var watch = new IntersectionObserver(
+        function (entries) {
+          var entry = entries[entries.length - 1];
+          var gone =
+            !entry.isIntersecting && entry.boundingClientRect.bottom < bar.offsetHeight + 4;
+          bar.toggleAttribute('data-collapsed', gone && !wide.matches);
+        },
+        { rootMargin: '-' + (bar.offsetHeight + 4) + 'px 0px 0px 0px', threshold: 0 },
+      );
+      watch.observe(big);
+    }
+  }
 })();
