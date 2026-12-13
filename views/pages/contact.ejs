@@ -10,7 +10,7 @@
     <% if (sent) { %>
     <div class="side-card">
       <p class="check-line"><%- icon('circle-check', 'h-6 w-6') %><span>Your message was sent.</span></p>
-      <a class="btn btn-secondary mt-6" href="/">Back to home</a>
+      <a class="btn btn-secondary mt-6" href="/" data-track="Sent back home">Back to home</a>
     </div>
     <% } else { %>
     <form class="contact-form" method="post" action="/contact" novalidate data-contact-form>
@@ -48,7 +48,7 @@
         <textarea class="pf__input pf__input--area" id="message" name="message" rows="6" maxlength="5000" required<% if (form.errors.message) { %> aria-invalid="true" aria-describedby="message-error"<% } %>><%= form.values.message || '' %></textarea>
         <% if (form.errors.message) { %><p class="pf__error" id="message-error"><%= form.errors.message %></p><% } %>
       </div>
-      <button type="submit" class="btn btn-primary btn-lg"><span>Send message</span></button>
+      <button type="submit" class="btn btn-primary btn-lg" data-track="Contact submit"><span>Send message</span></button>
       <p class="text-caption text-muted">We use your details only to reply. See the <a class="link" href="/legal/privacy">privacy policy</a>.</p>
     </form>
     <aside class="side-card" aria-labelledby="after-title">

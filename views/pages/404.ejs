@@ -1,19 +1,37 @@
-<section class="error-page" aria-labelledby="error-title">
-  <div class="container-site error-page__inner">
-    <svg class="error-art" viewBox="0 0 96 96" aria-hidden="true" focusable="false">
-      <g class="fill-primary">
-        <rect x="8" y="8" width="34" height="34" rx="6"/>
-        <rect x="54" y="8" width="34" height="34" rx="6"/>
-        <rect x="8" y="54" width="34" height="34" rx="6"/>
-      </g>
-      <rect x="55" y="55" width="32" height="32" rx="6" fill="none" class="stroke-line-strong" stroke-width="2" stroke-dasharray="5 5"/>
-    </svg>
-    <p class="eyebrow">Error <span class="tabular-nums">404</span></p>
-    <h1 id="error-title" class="font-bold text-h1">This page is not on the map.</h1>
-    <p class="lead max-w-xl">The address may have changed, or it may never have existed. Head back to somewhere that does.</p>
-    <div class="error-actions">
-      <a class="btn btn-primary" href="/"><%- icon('house', 'h-5 w-5') %> Back to home</a>
-      <a class="btn btn-secondary" href="/services">See our services</a>
+<section class="status" aria-labelledby="status-title">
+  <div class="container-site status__inner">
+    <div class="status-art"<% if (animation) { %> data-lottie="<%= animation %>" data-lib="<%= asset('vendor/lottie.js') %>"<% } %>>
+      <svg class="status-svg status-svg--lost" viewBox="0 0 240 160" role="img" aria-label="A missing piece drifting away from three connected blocks" focusable="false">
+        <ellipse class="status-shadow" cx="120" cy="146" rx="62" ry="6"></ellipse>
+        <g class="status-blocks">
+          <rect class="blk blk--a" x="52" y="34" width="52" height="52" rx="9"></rect>
+          <rect class="blk blk--b" x="112" y="34" width="52" height="52" rx="9"></rect>
+          <rect class="blk blk--c" x="52" y="94" width="52" height="52" rx="9"></rect>
+        </g>
+        <g class="status-piece">
+          <rect class="piece" x="112" y="94" width="52" height="52" rx="9"></rect>
+          <circle class="piece-dot" cx="138" cy="120" r="4"></circle>
+        </g>
+        <g class="status-glass" fill="none" stroke-linecap="round">
+          <circle cx="184" cy="48" r="11"></circle>
+          <path d="m192.5 56.5 9 9"></path>
+        </g>
+      </svg>
     </div>
+    <p class="eyebrow">Error <span class="tabular-nums">404</span></p>
+    <h1 id="status-title" class="font-bold text-h1">This page is not on the map.</h1>
+    <p class="lead max-w-xl">The address may have changed, or it may never have existed. Head back home, or pick a section below.</p>
+    <div class="status-actions">
+      <a class="btn btn-primary btn-lg" href="/"><%- icon('house', 'h-5 w-5') %> Back to home</a>
+    </div>
+    <% if (links.length) { %>
+    <nav class="status-links" aria-label="Sections of the site">
+      <ul>
+        <% links.forEach(function (item) { %>
+        <li><a href="<%= item.href %>"><%- icon(item.icon, 'h-4 w-4') %><span><%= item.label %></span></a></li>
+        <% }) %>
+      </ul>
+    </nav>
+    <% } %>
   </div>
 </section>

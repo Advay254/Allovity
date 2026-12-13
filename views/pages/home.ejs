@@ -6,8 +6,8 @@
       <h1 id="hero-title" class="mt-5 font-display text-display font-bold"><%= content.heroTitle %></h1>
       <% if (content.heroLead) { %><p class="lead reveal mt-6 max-w-2xl"><%= content.heroLead %></p><% } %>
       <div class="reveal-late mt-10 flex flex-col items-center gap-3 sm:flex-row">
-        <a class="btn btn-primary btn-lg" href="/contact"><%= content.primaryCtaLabel %> <%- icon('arrow-right', 'h-5 w-5') %></a>
-        <a class="btn btn-secondary btn-lg" href="#services"><%= content.secondaryCtaLabel %></a>
+        <a class="btn btn-primary btn-lg" href="/contact" data-track="Hero primary"><%= content.primaryCtaLabel %> <%- icon('arrow-right', 'h-5 w-5') %></a>
+        <a class="btn btn-secondary btn-lg" href="#services" data-track="Hero secondary"><%= content.secondaryCtaLabel %></a>
       </div>
     </div>
   </div>
@@ -29,7 +29,7 @@
       </li>
       <% }) %>
     </ul>
-    <p class="mt-8 text-center"><a class="link-arrow" href="/services">All services and what is included <%- icon('arrow-right', 'h-4 w-4') %></a></p>
+    <p class="mt-8 text-center"><a class="link-arrow" href="/services" data-track="Home all services">All services and what is included <%- icon('arrow-right', 'h-4 w-4') %></a></p>
   </div>
 </section>
 
@@ -50,7 +50,7 @@
       </li>
       <% }) %>
     </ul>
-    <p class="mt-8 text-center"><a class="link-arrow" href="/products">All products <%- icon('arrow-right', 'h-4 w-4') %></a></p>
+    <p class="mt-8 text-center"><a class="link-arrow" href="/products" data-track="Home all products">All products <%- icon('arrow-right', 'h-4 w-4') %></a></p>
   </div>
 </section>
 <% } %>
@@ -72,7 +72,7 @@
       </li>
       <% }) %>
     </ul>
-    <p class="mt-8 text-center"><a class="link-arrow" href="/open-source">All projects <%- icon('arrow-right', 'h-4 w-4') %></a></p>
+    <p class="mt-8 text-center"><a class="link-arrow" href="/open-source" data-track="Home all projects">All projects <%- icon('arrow-right', 'h-4 w-4') %></a></p>
   </div>
 </section>
 <% } %>
@@ -144,7 +144,7 @@
     <div class="cta-panel">
       <h2 id="cta-title" class="text-h1 font-bold"><%= content.ctaHeading %></h2>
       <% if (content.ctaText) { %><p class="lead max-w-xl"><%= content.ctaText %></p><% } %>
-      <a class="btn btn-primary btn-lg" href="/contact"><%= content.ctaLabel %> <%- icon('arrow-right', 'h-5 w-5') %></a>
+      <a class="btn btn-primary btn-lg" href="/contact" data-track="Home closing"><%= content.ctaLabel %> <%- icon('arrow-right', 'h-5 w-5') %></a>
     </div>
   </div>
 </section>

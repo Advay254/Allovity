@@ -1,7 +1,22 @@
-<section class="error-page" aria-labelledby="error-title">
-  <div class="container-site error-page__inner">
+<%
+  var back = maintenance.returnAt ? new Date(maintenance.returnAt) : null;
+  var backText = back ? back.toLocaleString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) + ' UTC' : '';
+%>
+<section class="status" aria-labelledby="status-title">
+  <div class="container-site status__inner">
+    <div class="status-art"<% if (animation) { %> data-lottie="<%= animation %>" data-lib="<%= asset('vendor/lottie.js') %>"<% } %>>
+      <svg class="status-svg status-svg--build" viewBox="0 0 240 160" role="img" aria-label="Four blocks fitting together" focusable="false">
+        <ellipse class="status-shadow" cx="120" cy="146" rx="62" ry="6"></ellipse>
+        <rect class="blk blk--a" x="64" y="30" width="52" height="52" rx="9"></rect>
+        <rect class="blk blk--b" x="124" y="30" width="52" height="52" rx="9"></rect>
+        <rect class="blk blk--c" x="64" y="90" width="52" height="52" rx="9"></rect>
+        <rect class="blk blk--d" x="124" y="90" width="52" height="52" rx="9"></rect>
+      </svg>
+    </div>
     <p class="eyebrow">Maintenance</p>
-    <h1 id="error-title" class="font-bold text-h1">Back soon.</h1>
-    <p class="lead max-w-xl">We are making some changes to the site. Please check again in a little while.</p>
+    <h1 id="status-title" class="font-bold text-h1">We will be right back</h1>
+    <p class="lead max-w-xl"><%= maintenance.message || 'We are making some changes to the site. Please check again in a little while.' %></p>
+    <% if (back) { %><p class="status-meta">Expected back around <time datetime="<%= back.toISOString() %>" data-local><%= backText %></time></p><% } %>
+    <% if (site.contactEmail) { %><p class="status-meta">Need something now? Email <a class="link" href="mailto:<%= site.contactEmail %>"><%= site.contactEmail %></a>.</p><% } %>
   </div>
 </section>

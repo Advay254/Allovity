@@ -19,7 +19,7 @@
         <span class="tile-icon"><%- icon('git-branch', 'h-6 w-6') %></span>
         <h2 class="text-h3 font-semibold"><%= p.name %></h2>
         <p class="text-small text-muted"><%= p.description %></p>
-        <p class="tile-foot"><% if (p.language) { %><span class="mono-tag"><%= p.language %></span><% } %><a class="link-arrow" href="<%= p.repoUrl %>" rel="noopener noreferrer">Repository <%- icon('external-link', 'h-4 w-4') %></a></p>
+        <p class="tile-foot"><% if (p.language) { %><span class="mono-tag"><%= p.language %></span><% } %><a class="link-arrow" href="<%= p.repoUrl %>" data-track="Open source repository" rel="noopener noreferrer">Repository <%- icon('external-link', 'h-4 w-4') %></a></p>
       </li>
       <% }) %>
     </ul>

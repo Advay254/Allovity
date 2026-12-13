@@ -22,7 +22,7 @@
             <% service.included.forEach(function (item) { %><li><%- icon('check', 'h-5 w-5') %><span><%= item %></span></li><% }) %>
           </ul>
           <% } %>
-          <a class="btn btn-secondary mt-6" href="/contact?need=<%= encodeURIComponent(needs.indexOf(service.title) !== -1 ? service.title : '') %>">Enquire about <%= service.title.toLowerCase() %></a>
+          <a class="btn btn-secondary mt-6" href="/contact?need=<%= encodeURIComponent(needs.indexOf(service.title) !== -1 ? service.title : '') %>" data-track="Service enquiry">Enquire about <%= service.title.toLowerCase() %></a>
         </div>
       </li>
       <% }) %>
