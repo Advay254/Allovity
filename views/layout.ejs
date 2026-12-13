@@ -50,6 +50,8 @@
   <%- include('partials/footer') %>
   <%- include('partials/drawer') %>
   <script src="<%= asset('site.js') %>" defer></script>
+  <script src="<%= asset('fx.js') %>" defer></script>
+  <% if (analytics) { %><script src="<%= analytics.loader %>" defer data-al data-src="<%= analytics.src %>" data-website-id="<%= analytics.id %>" data-domains="<%= analytics.domains %>" data-host="<%= analytics.host %>"></script><% } %>
   <% if (meta.pageScript) { %><script src="<%= asset(meta.pageScript) %>" defer></script><% } %>
   <% [].concat(meta.extraScript || []).forEach(function (name) { %><script src="<%= asset(name) %>" defer></script><% }) %>
 </body>
