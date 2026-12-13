@@ -1,4 +1,5 @@
 import { Router, type Request, type RequestHandler, type Response } from 'express';
+import type { AppConfig } from '../../config/env.js';
 import { requireRecentPassword } from '../../admin/auth.js';
 import { writeAudit } from '../../admin/audit.js';
 import {
@@ -13,7 +14,8 @@ import {
 import type { AdminServices } from '../../admin/services.js';
 import { recentlyReauthenticated } from '../../admin/sessions.js';
 import { formBody } from '../../http/parsers.js';
-import { isMaintenance, setMaintenance } from '../../public/maintenance.js';
+import { MESSAGE_MAX, readMaintenance, saveMaintenance } from '../../public/maintenance.js';
+import { keepAliveStatus } from '../../services/keepalive.js';
 import { countAllAssets, libraryTotals } from '../../media/assets.js';
 import {
   checkSettingsForm,
@@ -25,6 +27,34 @@ import {
 import { FAILURE_TEXT } from '../../media/storage.js';
 import { isConfigured, type MediaSettings } from '../../media/types.js';
 import { emptyForm, field, flashFrom, reauthFailure, type FormState } from './shared.js';
+
+function hostingView(config: AppConfig['keepAlive']): {
+  state: string;
+  interval: number;
+  target: string;
+  lastAt: Date | null;
+  lastResult: string;
+} {
+  const status = keepAliveStatus();
+  const state =
+    status.state === 'running'
+      ? 'On'
+      : status.state === 'idle'
+        ? 'Off (no public address known)'
+        : 'Off';
+  return {
+    state: config.enabled && status.state === 'off' ? 'Off' : state,
+    interval: config.intervalSeconds,
+    target: status.target ?? '',
+    lastAt: status.lastAt,
+    lastResult:
+      status.lastOk === null
+        ? 'No ping yet'
+        : status.lastOk
+          ? 'Worked'
+          : `Failed: ${status.lastDetail}`,
+  };
+}
 
 type Loaded = NonNullable<ReturnType<typeof stateOf>['loaded']>;
 
@@ -59,7 +89,9 @@ export function settingsRouter(svc: AdminServices): Router {
         navId: 'settings',
         data: {
           flash: flashFrom(req),
-          maintenance: await isMaintenance(svc.pool, 0),
+          maintenance: await readMaintenance(svc.pool, 0),
+          messageMax: MESSAGE_MAX,
+          hosting: hostingView(svc.config.keepAlive),
           sections: [
             {
               title: 'Brand and footer',
@@ -80,6 +112,12 @@ export function settingsRouter(svc: AdminServices): Router {
               icon: 'users',
             },
             {
+              title: 'Analytics',
+              text: 'Count visits without cookies, and connect the read-only login that fills the Analytics page.',
+              href: `${base(res)}/settings/analytics`,
+              icon: 'chart-no-axes-column',
+            },
+            {
               title: 'Media storage',
               text: 'Where uploaded images are kept: the bucket, keys and limits.',
               href: `${base(res)}/settings/media-storage`,
@@ -95,8 +133,21 @@ export function settingsRouter(svc: AdminServices): Router {
     '/settings/maintenance',
     ...post,
     wrap(async (req, res) => {
-      const on = (req.body as Record<string, unknown> | undefined)?.mode === 'on';
-      await setMaintenance(svc.pool, on);
+      const mode = (req.body as Record<string, unknown> | undefined)?.mode;
+      const current = await readMaintenance(svc.pool, 0);
+      const on = mode === 'on' ? true : mode === 'off' ? false : current.on;
+      const message = field(req, 'message', MESSAGE_MAX + 50)
+        // eslint-disable-next-line no-control-regex
+        .replace(/[\u0000-\u001F\u007F]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, MESSAGE_MAX);
+      const returnRaw = field(req, 'returnAt', 20);
+      const parsed = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(returnRaw)
+        ? Date.parse(`${returnRaw}:00Z`)
+        : NaN;
+      const returnAt = Number.isFinite(parsed) ? new Date(parsed).toISOString() : null;
+      await saveMaintenance(svc.pool, { on, message, returnAt });
       await writeAudit(svc.pool, {
         actor: `user:${me(res).user.id}`,
         action: 'site.maintenance_changed',
@@ -104,7 +155,10 @@ export function settingsRouter(svc: AdminServices): Router {
         metadata: { on },
         ip: requestInfo(req).ip,
       });
-      res.redirect(303, `${base(res)}/settings?done=${on ? 'maintenance-on' : 'maintenance-off'}`);
+      res.redirect(
+        303,
+        `${base(res)}/settings?done=${mode === 'on' ? 'maintenance-on' : mode === 'off' ? 'maintenance-off' : 'maintenance-saved'}`,
+      );
     }),
   );
 

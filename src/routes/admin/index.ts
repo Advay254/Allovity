@@ -12,7 +12,9 @@ import {
 import type { AdminServices } from '../../admin/services.js';
 import { isConfigured } from '../../media/types.js';
 import { avatarTone, initialsOf } from '../../admin/avatar-ui.js';
+import type { Analytics } from '../../analytics/service.js';
 import { accountRouter } from './account.js';
+import { analyticsRouter } from './analytics.js';
 import { auditRouter } from './audit.js';
 import { authRouter } from './auth.js';
 import { contentRouter } from './content.js';
@@ -36,6 +38,7 @@ import { usersRouter } from './users.js';
 export function adminRouter(
   services: AdminServices | null,
   config: Pick<AppConfig, 'adminPathSlug'>,
+  analytics: Analytics,
 ): Router {
   const router = Router();
   router.use((_req, res, next) => {
@@ -81,6 +84,7 @@ export function adminRouter(
   router.use(inboxRouter(services));
   router.use(mediaRouter(services));
   router.use(settingsRouter(services));
+  router.use(analyticsRouter(services, analytics));
   router.use(auditRouter(services));
   return router;
 }
