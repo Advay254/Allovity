@@ -27,7 +27,9 @@ export function requestContext(logger: Logger, adminSlug: string): RequestHandle
     res.on('finish', () => {
       const durationMs = Number(process.hrtime.bigint() - started) / 1e6;
       const path = maskAdminPath(req.originalUrl.split('?')[0] ?? '/', adminSlug).slice(0, 200);
-      const level = res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : 'info';
+      const quiet = path === '/health' || path === '/healthz';
+      const level =
+        res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : quiet ? 'debug' : 'info';
       (res.locals.log as Logger)[level]('request', {
         method: req.method,
         path,

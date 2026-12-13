@@ -46,6 +46,8 @@ export function templateLocals(config: AppConfig, asset: AssetResolver): Request
       jsonLdText: (data: object[]): string =>
         JSON.stringify(data.length === 1 ? data[0] : data).replace(/</g, '\\u003c'),
       year: new Date().getFullYear(),
+      /** The visit counter tag. Set per page by the public router, null everywhere else. */
+      analytics: null,
     });
     next();
   };

@@ -22,14 +22,16 @@ export function securityHeaders(
   config: Pick<AppConfig, 'isProduction'>,
   /** The origin of the media public address, when one is set. The only addition to img-src. */
   imageOrigin: () => string | null = () => null,
+  /** The address of the visit counter when its script is not served by this site. */
+  scriptOrigin: () => string | null = () => null,
 ): RequestHandler[] {
   const csp: Record<string, Array<string | ((req: unknown, res: unknown) => string)>> = {
     'default-src': ["'self'"],
-    'script-src': ["'self'"],
+    'script-src': ["'self'", () => scriptOrigin() ?? "'self'"],
     'style-src': ["'self'"],
     'img-src': ["'self'", () => imageOrigin() ?? "'self'"],
     'font-src': ["'self'"],
-    'connect-src': ["'self'"],
+    'connect-src': ["'self'", () => scriptOrigin() ?? "'self'"],
     'manifest-src': ["'self'"],
     'frame-src': ["'none'"],
     'frame-ancestors': ["'none'"],
