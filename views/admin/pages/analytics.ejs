@@ -1,0 +1,30 @@
+<%- include('../partials/page-header', { title: 'Analytics', subtitle: 'Visits to the public site, counted without cookies.' }) %>
+<div data-analytics data-url="<%= dataUrl %>" data-today="<%= today %>" data-settings="<%= canConfigure ? settingsHref : '' %>">
+  <div class="an-toolbar">
+    <div class="seg" role="group" aria-label="Period">
+      <button type="button" class="seg__btn" data-range="today" aria-pressed="false">Today</button>
+      <button type="button" class="seg__btn" data-range="7d" aria-pressed="true">7 days</button>
+      <button type="button" class="seg__btn" data-range="30d" aria-pressed="false">30 days</button>
+      <button type="button" class="seg__btn" data-range="custom" aria-pressed="false">Custom</button>
+    </div>
+    <div class="an-toolbar__end">
+      <span class="an-live" data-live hidden><span class="an-live__dot" aria-hidden="true"></span><span data-live-text></span></span>
+      <% if (openUrl) { %><a class="btn btn-secondary btn-sm" href="<%= openUrl %>" target="_blank" rel="noopener noreferrer"><%- icon('external-link') %><span>Open in Umami</span></a><% } %>
+    </div>
+  </div>
+  <form class="an-custom" data-custom hidden>
+    <label class="an-custom__field"><span>From</span><input class="field__input" type="date" name="from" max="<%= today %>" required></label>
+    <label class="an-custom__field"><span>To</span><input class="field__input" type="date" name="to" max="<%= today %>" required></label>
+    <button type="submit" class="btn btn-primary btn-sm"><span>Show</span></button>
+  </form>
+  <p class="an-note" data-note hidden></p>
+  <noscript><div class="card"><p class="text-a-body">Analytics needs JavaScript to load its figures.</p></div></noscript>
+  <div data-state hidden></div>
+  <div data-body aria-live="polite" aria-busy="true">
+    <div class="an-skel" aria-hidden="true">
+      <div class="an-grid3"><span class="skeleton an-skel__tile"></span><span class="skeleton an-skel__tile"></span><span class="skeleton an-skel__tile"></span></div>
+      <span class="skeleton an-skel__chart"></span>
+      <div class="an-grid2"><span class="skeleton an-skel__list"></span><span class="skeleton an-skel__list"></span></div>
+    </div>
+  </div>
+</div>

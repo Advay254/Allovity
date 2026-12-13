@@ -1,0 +1,43 @@
+<%- include('../partials/page-header', { title: 'Analytics settings', subtitle: 'Count visits to the public site without cookies, and connect the read-only login that fills the Analytics page. Nothing here is built into the code.', crumbs: [{ label: 'Settings', href: base + '/settings' }] }) %>
+<% if (flash) { %><div class="mb-4"><%- include('../partials/alert', { kind: 'success', message: flash }) %></div><% } %>
+<% if (test) { %><div class="mb-4"><%- include('../partials/alert', { kind: test.ok ? 'success' : 'danger', title: test.ok ? 'Connection works' : 'Connection failed', message: test.message }) %></div><% } %>
+<% if (!keyUsable) { %><div class="mb-4"><%- include('../partials/alert', { kind: 'warning', message: 'The admin secret key is not usable, so a login cannot be saved.' }) %></div><% } %>
+<form class="form" method="post" action="<%= base %>/settings/analytics" data-submit-once novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <section class="card" aria-labelledby="count-title">
+    <h2 id="count-title" class="section-title">Count visits</h2>
+    <p class="mt-1 text-a-body text-muted">A visit is counted after the first real interaction on a page: a scroll, tap, mouse move, click or key press. No cookies are used and Do Not Track is not acted on, because nothing personal is collected.</p>
+    <div class="mt-4 stack--tight">
+      <%- include('../partials/field-switch', { id: 'enabled', name: 'enabled', label: 'Count visits', hint: 'When off, no counting script is added to any page.', value: values.enabled, error: form.errors.enabled }) %>
+      <%- include('../partials/field-input', { id: 'scriptUrl', name: 'scriptUrl', label: 'Script address', hint: 'The address of the tracking script, exactly as your Umami shows it. It must start with https://.', value: values.scriptUrl, error: form.errors.scriptUrl, required: true, maxlength: 500, spellcheck: 'false', inputmode: 'url' }) %>
+      <%- include('../partials/field-input', { id: 'websiteId', name: 'websiteId', label: 'Website ID', hint: 'The long ID with dashes that Umami shows for this website.', value: values.websiteId, error: form.errors.websiteId, required: true, maxlength: 60, spellcheck: 'false' }) %>
+      <%- include('../partials/field-input', { id: 'domains', name: 'domains', label: 'Allowed domains', hint: 'Plain domain names, separated by commas. Visits on any other domain are ignored. Leave empty to use this site\'s own domain.', value: values.domains, error: form.errors.domains, required: false, maxlength: 600, spellcheck: 'false' }) %>
+      <%- include('../partials/field-switch', { id: 'proxy', name: 'proxy', label: 'Serve through this site', hint: 'On by default. The script and the data travel through this site, so visitors never contact the statistics server and content blockers see a normal address.', value: values.proxy, error: form.errors.proxy }) %>
+    </div>
+  </section>
+  <section class="card mt-4" aria-labelledby="paths-title">
+    <h2 id="paths-title" class="section-title">Addresses on this site</h2>
+    <p class="mt-1 text-a-body text-muted">Used when the switch above is on. Keep them plain: words such as analytics, track, umami or stats are refused.</p>
+    <div class="mt-4 stack--tight">
+      <%- include('../partials/field-input', { id: 'loaderPath', name: 'loaderPath', label: 'Loader file', value: values.loaderPath, error: form.errors.loaderPath, required: true, maxlength: 80, spellcheck: 'false' }) %>
+      <%- include('../partials/field-input', { id: 'scriptPath', name: 'scriptPath', label: 'Script file', value: values.scriptPath, error: form.errors.scriptPath, required: true, maxlength: 80, spellcheck: 'false' }) %>
+      <%- include('../partials/field-input', { id: 'collectPath', name: 'collectPath', label: 'Data path', hint: 'A folder-style path. Data is sent to this path followed by /api/send.', value: values.collectPath, error: form.errors.collectPath, required: true, maxlength: 80, spellcheck: 'false' }) %>
+    </div>
+  </section>
+  <section class="card mt-4" aria-labelledby="login-title">
+    <h2 id="login-title" class="section-title">Read-only login</h2>
+    <p class="mt-1 text-a-body text-muted">Create a user in Umami that can only view this website, and enter it here. The Analytics page uses it from the server. The password is stored encrypted and never shown again.</p>
+    <div class="mt-4 stack--tight">
+      <%- include('../partials/field-input', { id: 'apiUser', name: 'apiUser', label: 'Username', value: values.apiUser, error: form.errors.apiUser, required: false, maxlength: 200, spellcheck: 'false', autocomplete: 'off' }) %>
+      <%- include('../partials/field-input', { id: 'apiPassword', name: 'apiPassword', label: 'Password', hint: hasPassword ? 'Saved. Leave blank to keep it.' : 'Not saved yet.', value: '', type: 'password', autocomplete: 'new-password', error: form.errors.apiPassword, required: false, maxlength: 400, spellcheck: 'false' }) %>
+    </div>
+  </section>
+  <div class="card mt-4">
+    <%- include('../partials/reauth', { needsPassword: needsPassword, form: form }) %>
+    <div class="actionbar flex-wrap">
+      <button type="submit" class="btn btn-primary"><span>Save settings</span></button>
+      <button type="submit" class="btn btn-secondary" formaction="<%= base %>/settings/analytics/test" formnovalidate><span>Test saved login</span></button>
+      <a class="btn btn-quiet" href="<%= base %>/settings"><span>Cancel</span></a>
+    </div>
+  </div>
+</form>

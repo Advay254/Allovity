@@ -6,7 +6,7 @@
   <%- include('../partials/dash-chart', { chartHeading: 'Team activity, last 14 days' }) %>
 </div>
 <section class="mt-4" aria-labelledby="editors-title">
-  <div class="mb-2 flex items-center justify-between gap-3"><h2 id="editors-title" class="section-title">Your editors</h2><% if (dash.editors.length) { %><a class="btn btn-secondary btn-sm" href="<%= adminBase %>/users"><span>Open team</span></a><% } %></div>
+  <div class="dsec__head"><h2 id="editors-title" class="dsec__label">Your editors</h2><% if (dash.editors.length) { %><a class="btn btn-secondary btn-sm" href="<%= adminBase %>/users"><span>Open team</span></a><% } %></div>
   <% if (!dash.editors.length) { %><div class="list"><%- include('../partials/empty-state', { emptyIcon: 'users', emptyText: 'You do not manage any editors yet.', emptyAction: { href: adminBase + '/users/new', label: 'Add editor', icon: 'plus' } }) %></div><% } else { %>
   <ul class="list list--c3 enter" aria-label="Your editors">
     <li class="list__head" aria-hidden="true"><span></span><span>Name</span><span>Sections</span><span>Last sign-in</span><span>Status</span><span></span></li>

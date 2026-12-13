@@ -10,12 +10,26 @@
   <% }) %>
 </ul>
 <section class="card mt-4" aria-labelledby="maintenance-title">
-  <h2 id="maintenance-title" class="text-a-h3 font-semibold">Maintenance mode</h2>
-  <p class="mt-1 text-a-body text-muted">When on, visitors see a short notice instead of the public site. You can still sign in here and see the site is unaffected underneath.</p>
-  <form class="mt-3" method="post" action="<%= adminBase %>/settings/maintenance" data-submit-once>
+  <h2 id="maintenance-title" class="section-title">Maintenance mode</h2>
+  <p class="mt-1 text-a-body text-muted">When on, visitors see a short notice instead of the public site. You can still sign in here.</p>
+  <form class="form mt-3" method="post" action="<%= adminBase %>/settings/maintenance" data-submit-once>
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-    <input type="hidden" name="mode" value="<%= maintenance ? 'off' : 'on' %>">
-    <button type="submit" class="btn <%= maintenance ? 'btn-primary' : 'btn-secondary' %> btn-sm"><%- icon('toggle-right') %><span><%= maintenance ? 'Turn maintenance mode off' : 'Turn maintenance mode on' %></span></button>
-    <% if (maintenance) { %><p class="mt-2 text-a-caption text-muted">The public site is currently showing the maintenance notice.</p><% } %>
+    <%- include('../partials/field-textarea', { id: 'message', name: 'message', label: 'Message for visitors', hint: 'Optional. Plain text. Leave empty for the standard line.', value: maintenance.message, error: '', required: false, maxlength: messageMax, rows: 3 }) %>
+    <%- include('../partials/field-input', { id: 'returnAt', name: 'returnAt', label: 'Expected back (UTC)', hint: 'Optional. Shown to visitors and used to tell search engines when to return.', value: maintenance.returnAt ? maintenance.returnAt.slice(0, 16) : '', type: 'datetime-local', error: '', required: false }) %>
+    <div class="actionbar flex-wrap">
+      <button type="submit" name="mode" value="<%= maintenance.on ? 'off' : 'on' %>" class="btn <%= maintenance.on ? 'btn-primary' : 'btn-secondary' %> btn-sm"><%- icon('toggle-right') %><span><%= maintenance.on ? 'Turn maintenance mode off' : 'Turn maintenance mode on' %></span></button>
+      <button type="submit" name="mode" value="keep" class="btn btn-quiet btn-sm"><span>Save the notice</span></button>
+    </div>
+    <% if (maintenance.on) { %><p class="text-a-caption text-muted">The public site is currently showing the maintenance notice.</p><% } %>
   </form>
+</section>
+<section class="card mt-4" aria-labelledby="hosting-title">
+  <h2 id="hosting-title" class="section-title">Hosting</h2>
+  <p class="mt-1 text-a-body text-muted">The site requests its own health address on a timer, so a host that pauses idle apps keeps seeing traffic. Set by environment variables.</p>
+  <dl class="kv mt-3">
+    <div><dt>Keep-alive ping</dt><dd><%= hosting.state %></dd></div>
+    <div><dt>Interval</dt><dd><%= hosting.interval %> seconds, plus a short random delay</dd></div>
+    <% if (hosting.target) { %><div><dt>Address</dt><dd class="break-all"><%= hosting.target %></dd></div><% } %>
+    <div><dt>Last ping</dt><dd><% if (hosting.lastAt) { %><%- include('../partials/time', { value: hosting.lastAt, withTime: true }) %>. <% } %><%= hosting.lastResult %></dd></div>
+  </dl>
 </section>

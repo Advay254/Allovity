@@ -5,7 +5,7 @@
   <%- include('../partials/dash-attention') %>
 </div>
 <section class="mt-4" aria-labelledby="sections-title">
-  <h2 id="sections-title" class="section-title mb-2">Your sections</h2>
+  <h2 id="sections-title" class="dsec__label dsec__label--solo">Your sections</h2>
   <% if (!dash.sections.length) { %><div class="list"><%- include('../partials/empty-state', { emptyIcon: 'folder-open', emptyText: 'You have no sections yet. Ask your manager to give you access.' }) %></div><% } else { %>
   <ul class="secs enter">
     <% dash.sections.forEach(function (section) { %>
@@ -19,7 +19,7 @@
   <% } %>
 </section>
 <section class="mt-4" aria-labelledby="drafts-title">
-  <h2 id="drafts-title" class="section-title mb-2">Your drafts</h2>
+  <h2 id="drafts-title" class="dsec__label dsec__label--solo">Your drafts</h2>
   <% if (!dash.drafts.length) { %><div class="list"><%- include('../partials/empty-state', { emptyIcon: 'pencil', emptyText: 'No drafts right now.' }) %></div><% } else { %>
   <ul class="list list--c2 enter" aria-label="Your drafts">
     <li class="list__head" aria-hidden="true"><span></span><span>Title</span><span>Section</span><span>Updated</span><span></span></li>
@@ -37,7 +37,7 @@
   <% } %>
 </section>
 <section class="mt-4" aria-labelledby="subs-title">
-  <div class="mb-2 flex items-center justify-between gap-3"><h2 id="subs-title" class="section-title">Your submissions</h2><% if (dash.submissions.length) { %><a class="btn btn-secondary btn-sm" href="<%= adminBase %>/submissions"><span>Open all</span></a><% } %></div>
+  <div class="dsec__head"><h2 id="subs-title" class="dsec__label">Your submissions</h2><% if (dash.submissions.length) { %><a class="btn btn-secondary btn-sm" href="<%= adminBase %>/submissions"><span>Open all</span></a><% } %></div>
   <% if (!dash.submissions.length) { %><div class="list"><%- include('../partials/empty-state', { emptyIcon: 'inbox', emptyText: 'Nothing submitted yet.' }) %></div><% } else { %>
   <ul class="list list--c2 enter" aria-label="Your submissions">
     <li class="list__head" aria-hidden="true"><span></span><span>Item</span><span>Status</span><span>Updated</span><span></span></li>
