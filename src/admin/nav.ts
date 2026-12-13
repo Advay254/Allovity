@@ -86,6 +86,15 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
     badge: 'inbox',
   },
   {
+    id: 'analytics',
+    group: 'overview',
+    order: 3,
+    label: 'Analytics',
+    path: '/analytics',
+    icon: 'chart-no-axes-column',
+    permission: 'settings.manage',
+  },
+  {
     id: 'review',
     group: 'team',
     order: 2,

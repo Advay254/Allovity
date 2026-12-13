@@ -316,6 +316,16 @@ export const AUDIT_MAP: Record<AuditAction, Entry> = {
     icon: 'settings',
     sentence: (i) => `${i.actor} changed maintenance mode`,
   },
+  'analytics.settings_updated': {
+    category: 'settings',
+    icon: 'chart-no-axes-column',
+    sentence: (i) => `${i.actor} changed the visit counting settings`,
+  },
+  'analytics.connection_tested': {
+    category: 'settings',
+    icon: 'refresh-cw',
+    sentence: (i) => `${i.actor} tested the connection to the visit statistics`,
+  },
   'system.emergency_recovery': {
     category: 'security',
     icon: 'shield-check',
