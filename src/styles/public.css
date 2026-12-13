@@ -564,3 +564,312 @@
     @apply mt-4 flex list-decimal flex-col gap-3 pl-5 text-small text-muted;
   }
 }
+
+/* Touches (v2.1.0): interaction only. Every rule here is off under reduced motion. ---------- */
+@layer components {
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid rgb(var(--c-primary));
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+
+  .btn {
+    position: relative;
+    overflow: hidden;
+    translate: var(--fx-x, 0) var(--fx-y, 0);
+  }
+
+  .nav-link,
+  .link-arrow svg {
+    transition:
+      color 150ms ease-out,
+      transform 150ms ease-out;
+  }
+
+  .link-arrow:hover svg {
+    transform: translateX(3px);
+  }
+
+  .site-footer a:not(.btn),
+  .link-plain {
+    transition: color 150ms ease-out;
+  }
+
+  .card-tile--link {
+    transition:
+      border-color 150ms ease-out,
+      box-shadow 150ms ease-out,
+      transform 150ms ease-out;
+  }
+
+  .card-tile--link:hover {
+    transform: translateY(-2px);
+  }
+
+  .fx-ripple {
+    position: absolute;
+    border-radius: 9999px;
+    background: currentColor;
+    opacity: 0;
+    pointer-events: none;
+    animation: fx-ripple 520ms ease-out;
+  }
+
+  @keyframes fx-ripple {
+    from {
+      transform: scale(0.2);
+      opacity: 0.22;
+    }
+    to {
+      transform: scale(1);
+      opacity: 0;
+    }
+  }
+
+  .fx .fx-pull {
+    transition:
+      translate 90ms ease-out,
+      background-color 150ms ease-out,
+      border-color 150ms ease-out;
+  }
+
+  .fx .btn:not(.fx-pull) {
+    transition:
+      translate 320ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 150ms ease-out,
+      border-color 150ms ease-out,
+      color 150ms ease-out,
+      transform 150ms ease-out;
+  }
+
+  .fx .fx-hide {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  .fx .fx-hide.fx-in {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 460ms ease-out var(--fx-delay, 0ms),
+      transform 460ms ease-out var(--fx-delay, 0ms);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fx-ripple {
+      display: none;
+    }
+    .link-arrow:hover svg,
+    .card-tile--link:hover {
+      transform: none;
+    }
+  }
+}
+
+/* Status pages: 404 and maintenance ---------------------------------------------------------- */
+@layer components {
+  .status {
+    @apply flex min-h-[calc(100svh-4rem)] items-center py-12 md:py-16;
+  }
+
+  .status__inner {
+    @apply flex flex-col items-center gap-5 text-center;
+  }
+
+  .status__inner .lead {
+    @apply mx-auto;
+  }
+
+  .status-art {
+    @apply relative mb-1 w-full max-w-[17rem];
+    aspect-ratio: 240 / 160;
+  }
+
+  .status-svg,
+  .status-lottie {
+    @apply block h-full w-full;
+  }
+
+  .status-lottie {
+    @apply absolute inset-0;
+  }
+
+  .status-art.is-lottie .status-svg {
+    @apply invisible;
+  }
+
+  .status-actions {
+    @apply mt-1 flex flex-wrap justify-center gap-3;
+  }
+
+  .status-meta {
+    @apply text-small text-muted;
+  }
+
+  .status-links ul {
+    @apply mt-4 flex flex-wrap justify-center gap-2;
+  }
+
+  .status-links a {
+    @apply inline-flex min-h-[44px] items-center gap-2 rounded-full border border-line bg-surface px-4 text-small font-medium text-fg;
+    @apply transition-[border-color,color,transform] duration-fast ease-out;
+  }
+
+  .status-links a:hover {
+    @apply border-primary text-link;
+  }
+
+  .status-links a:active {
+    transform: scale(0.97);
+  }
+
+  .status-links svg {
+    @apply text-link;
+  }
+
+  .status-shadow {
+    fill: rgb(var(--c-line));
+    opacity: 0.55;
+  }
+
+  .blk {
+    fill: rgb(var(--c-primary));
+  }
+
+  .blk--b,
+  .blk--c {
+    opacity: 0.88;
+  }
+
+  .piece {
+    fill: none;
+    stroke: rgb(var(--c-line-strong));
+    stroke-width: 2.5;
+    stroke-dasharray: 7 6;
+  }
+
+  .piece-dot {
+    fill: rgb(var(--c-line-strong));
+  }
+
+  .status-glass {
+    stroke: rgb(var(--c-fg));
+    stroke-width: 3;
+  }
+
+  .status-svg--lost .status-piece,
+  .status-svg--lost .status-glass {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .status-svg--lost .status-piece {
+    animation: lost-piece 7s ease-in-out infinite;
+  }
+
+  .status-svg--lost .status-glass {
+    animation: lost-glass 7s ease-in-out infinite;
+  }
+
+  .status-svg--lost .blk {
+    animation: lost-bob 5s ease-in-out infinite;
+  }
+
+  .status-svg--lost .blk--b {
+    animation-delay: -1.2s;
+  }
+
+  .status-svg--lost .blk--c {
+    animation-delay: -2.4s;
+  }
+
+  .status-svg--build .blk {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: build-pulse 3.2s ease-in-out infinite;
+  }
+
+  .status-svg--build .blk--b {
+    animation-delay: 0.25s;
+  }
+
+  .status-svg--build .blk--c {
+    animation-delay: 0.5s;
+  }
+
+  .status-svg--build .blk--d {
+    animation-delay: 0.75s;
+  }
+
+  @keyframes lost-piece {
+    0%,
+    100% {
+      transform: translate(0, 0) rotate(0deg);
+    }
+    35% {
+      transform: translate(46px, -10px) rotate(8deg);
+    }
+    60% {
+      transform: translate(18px, 6px) rotate(-5deg);
+    }
+    80% {
+      transform: translate(-3px, 0) rotate(0deg);
+    }
+  }
+
+  @keyframes lost-glass {
+    0%,
+    100% {
+      transform: translate(0, 0);
+    }
+    35% {
+      transform: translate(-56px, 24px);
+    }
+    60% {
+      transform: translate(-30px, 40px);
+    }
+    80% {
+      transform: translate(-6px, 6px);
+    }
+  }
+
+  @keyframes lost-bob {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-3px);
+    }
+  }
+
+  @keyframes build-pulse {
+    0%,
+    100% {
+      transform: scale(1);
+      opacity: 0.9;
+    }
+    40% {
+      transform: scale(0.88);
+      opacity: 0.5;
+    }
+    70% {
+      transform: scale(1.02);
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .status-svg .blk,
+    .status-svg .status-piece,
+    .status-svg .status-glass {
+      animation: none;
+    }
+    .status-svg--lost .status-piece {
+      transform: translate(30px, -6px) rotate(6deg);
+    }
+    .status-svg--lost .status-glass {
+      transform: translate(-30px, 20px);
+    }
+  }
+}
