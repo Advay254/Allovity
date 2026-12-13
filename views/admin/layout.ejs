@@ -25,10 +25,11 @@
     <% } %>
     <header class="topbar" data-drawer-background>
       <div class="topbar__start">
-        <span class="brand"><%- include('../partials/symbol') %><span>Allovity</span><span class="brand__tag">Admin</span></span>
+        <span class="brand"><%- include('../partials/symbol') %><span class="brand__word"><span>Allovity</span><span class="brand__tag">Admin</span></span></span>
+        <span class="topbar__title" data-bar-title aria-hidden="true"></span>
       </div>
       <div class="topbar__end">
-        <button type="button" class="icon-btn" data-quickfind-open aria-haspopup="dialog" aria-controls="quickfind" aria-keyshortcuts="/ Control+K Meta+K" aria-label="Quick find"><%- icon('search') %></button>
+        <button type="button" class="icon-btn" data-quickfind-open aria-haspopup="dialog" aria-controls="quickfind" aria-keyshortcuts="/ Control+K Meta+K" aria-label="Quick find"><%- icon('search') %><span class="qf__text" aria-hidden="true">Quick find</span><kbd class="qf__kbd" aria-hidden="true">/</kbd></button>
         <a class="icon-btn" href="<%= adminBase %>/notifications" aria-label="Notifications<%= unreadCount > 0 ? ', ' + (unreadCount > 99 ? 'more than 99' : unreadCount) + ' unread' : '' %>">
           <%- icon('bell') %>
           <% if (unreadCount > 0) { %><span class="bell__badge" aria-hidden="true"><%= unreadCount > 99 ? '99+' : unreadCount %></span><% } %>
@@ -73,18 +74,20 @@
   </div>
   <% if (!focus) { %>
   <nav class="tabbar" aria-label="Main" data-drawer-background>
+    <% var TAB_LABELS = { dashboard: 'Home', content: 'Content', inbox: 'Inbox', review: 'Review', submissions: 'Mine', media: 'Media' }; %>
     <% tabs.forEach(function (tab) { %>
     <a class="tab" href="<%= adminBase %><%= tab.path === '/' ? '/' : tab.path %>"<% if (tab.id === navId || (tab.id === 'content' && navId.indexOf('content') === 0) || (tab.id === 'review' && navId === 'review')) { %> aria-current="page"<% } %>>
-      <%- icon(tab.icon) %><span><%= tab.id === 'content' ? 'Content' : (tab.id === 'submissions' ? 'Mine' : tab.label.replace(' queue', '')) %></span>
-      <% if (tab.count > 0) { %><span class="tab__count"><span class="sr-only"><%= tab.count %> waiting</span><span aria-hidden="true"><%= tab.count > 99 ? '99+' : tab.count %></span></span><% } %>
+      <span class="tab__icon"><%- icon(tab.icon) %><% if (tab.count > 0) { %><span class="tab__count"><span class="sr-only"><%= tab.count %> waiting</span><span aria-hidden="true"><%= tab.count > 99 ? '99+' : tab.count %></span></span><% } %></span>
+      <span class="tab__label"><%= TAB_LABELS[tab.id] || tab.label.split(' ')[0] %></span>
     </a>
     <% }) %>
-    <button type="button" class="tab" data-drawer-open aria-expanded="false" aria-controls="admin-drawer"><%- icon('menu') %><span>More</span></button>
+    <button type="button" class="tab" data-drawer-open aria-expanded="false" aria-controls="admin-drawer"><span class="tab__icon"><%- icon('menu') %></span><span class="tab__label">More</span></button>
   </nav>
   <% } %>
   <div class="drawer" id="admin-drawer" data-open="false" inert>
     <div class="drawer__scrim" data-drawer-close></div>
     <div class="drawer__panel" role="dialog" aria-modal="true" aria-label="Menu">
+      <div class="sheet__grab" data-sheet-grab><span class="sheet__handle" aria-hidden="true"></span></div>
       <div class="drawer__head">
         <span class="brand"><%- include('../partials/symbol') %><span>Menu</span></span>
         <button type="button" class="icon-btn" data-drawer-close aria-label="Close menu"><%- icon('x') %></button>
