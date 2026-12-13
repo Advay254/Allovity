@@ -24,6 +24,17 @@ export interface AppConfig {
   contentMaxVersions: number;
   media: MediaConfig;
   admin: AdminConfig;
+  keepAlive: KeepAliveConfig;
+}
+
+export interface KeepAliveConfig {
+  /** SELF_PING. On by default. */
+  enabled: boolean;
+  intervalSeconds: number;
+  /** The public address to request, from the first of the variables below that is set. Null when none is known. */
+  url: string | null;
+  /** Which variable the address came from, for the status line. */
+  source: 'SELF_PING_URL' | 'PUBLIC_BASE_URL' | 'PUBLIC_SITE_URL' | 'RENDER_EXTERNAL_URL' | null;
 }
 
 export interface MediaConfig {
@@ -311,6 +322,7 @@ export function loadConfig(env: Env = process.env): LoadedConfig {
       contentMaxVersions,
       media,
       admin,
+      keepAlive: loadKeepAlive(env, warnings),
     },
     warnings,
   };
@@ -481,4 +493,60 @@ function loadAdminConfig(env: Env, isProduction: boolean, warnings: string[]): A
     argon2: { memoryCost, timeCost, parallelism },
     emergencyReset,
   };
+}
+
+const httpOriginSchema = z
+  .string()
+  .max(300)
+  .refine((value) => {
+    try {
+      const url = new URL(value);
+      return url.protocol === 'https:' || url.protocol === 'http:';
+    } catch {
+      return false;
+    }
+  }, 'must be a web address starting with https:// or http://');
+
+function loadKeepAlive(env: Env, warnings: string[]): KeepAliveConfig {
+  const mode = readOptional(
+    env,
+    'SELF_PING',
+    z.enum(['on', 'off']),
+    'on' as const,
+    'must be on or off',
+    warnings,
+  );
+  const intervalSeconds = readOptional(
+    env,
+    'SELF_PING_INTERVAL_SECONDS',
+    int(60, 840),
+    300,
+    'must be a whole number from 60 to 840',
+    warnings,
+  );
+  // First one that is set and valid wins: an explicit ping address, a base address, the site
+  // address the app already requires, then the address a host such as Render provides.
+  const candidates: Array<[NonNullable<KeepAliveConfig['source']>, string | undefined]> = [
+    ['SELF_PING_URL', env.SELF_PING_URL],
+    ['PUBLIC_BASE_URL', env.PUBLIC_BASE_URL],
+    ['PUBLIC_SITE_URL', env.PUBLIC_SITE_URL],
+    ['RENDER_EXTERNAL_URL', env.RENDER_EXTERNAL_URL],
+  ];
+  let url: string | null = null;
+  let source: KeepAliveConfig['source'] = null;
+  for (const [name, raw] of candidates) {
+    const value = raw?.trim();
+    if (!value) continue;
+    const parsed = httpOriginSchema.safeParse(value);
+    if (!parsed.success) {
+      warnings.push(
+        `${name}: ${parsed.error.issues[0]?.message ?? 'is invalid'}. Not used for the keep-alive ping.`,
+      );
+      continue;
+    }
+    url = new URL(value).origin;
+    source = name;
+    break;
+  }
+  return { enabled: mode === 'on', intervalSeconds, url, source };
 }
