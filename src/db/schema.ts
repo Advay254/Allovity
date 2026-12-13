@@ -508,6 +508,22 @@ CREATE TABLE IF NOT EXISTS contact_enquiries (
 CREATE INDEX IF NOT EXISTS contact_enquiries_list_idx ON contact_enquiries (created_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS contact_enquiries_status_idx ON contact_enquiries (status, created_at DESC);`,
   },
+  // -------------------------------------------------------------------- crawler counter
+  {
+    name: 'crawler hits',
+    sql: `
+CREATE TABLE IF NOT EXISTS crawler_hits (
+  day         date    NOT NULL,
+  crawler     text    NOT NULL,
+  page_group  text    NOT NULL,
+  hits        integer NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, crawler, page_group),
+  CONSTRAINT crawler_hits_crawler_length CHECK (char_length(crawler) BETWEEN 1 AND 40),
+  CONSTRAINT crawler_hits_group_length CHECK (char_length(page_group) BETWEEN 1 AND 40),
+  CONSTRAINT crawler_hits_not_negative CHECK (hits >= 0)
+);
+CREATE INDEX IF NOT EXISTS crawler_hits_day_idx ON crawler_hits (day DESC);`,
+  },
 ];
 
 export interface SchemaResult {
