@@ -1,9 +1,10 @@
 <% var cl = dash.checklist; var open = cl.items.filter(function (i) { return !i.done; }); var finished = cl.items.filter(function (i) { return i.done; }); %>
-<section class="card" aria-labelledby="check-title" data-checklist>
-  <div class="card__head">
-    <h2 id="check-title" class="section-title">Getting started</h2>
+<section class="dsec" aria-labelledby="check-title" data-checklist>
+  <div class="dsec__head">
+    <h2 id="check-title" class="dsec__label">Getting started</h2>
     <div class="check__progress"><span class="check__count"><%= cl.done %> of <%= cl.total %> done</span><%- include('dash-ring', { percent: cl.percent, label: cl.done + ' of ' + cl.total + ' steps done', tone: 'success', size: 'sm', center: '' }) %></div>
   </div>
+  <div class="card card--tight">
   <% if (cl.allSet) { %>
   <p class="check__allset"><span class="calm__icon"><%- icon('circle-check') %></span>All set</p>
   <% if (cl.items.length) { %>
@@ -19,4 +20,5 @@
   </details>
   <% } %>
   <% } %>
+</div>
 </section>

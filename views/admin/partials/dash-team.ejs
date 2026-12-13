@@ -1,5 +1,6 @@
-<section class="card" aria-labelledby="strip-title">
-  <div class="card__head"><h2 id="strip-title" class="section-title"><%= typeof teamHeading === 'undefined' ? 'Team' : teamHeading %></h2><a class="btn btn-quiet btn-sm" href="<%= dash.team.href %>"><span>Open team</span></a></div>
+<section class="dsec" aria-labelledby="strip-title">
+  <div class="dsec__head"><h2 id="strip-title" class="dsec__label"><%= typeof teamHeading === 'undefined' ? 'Team' : teamHeading %></h2><a class="btn btn-quiet btn-sm" href="<%= dash.team.href %>"><span>Open team</span></a></div>
+  <div class="card card--tight">
   <% if (!dash.team.people.length) { %>
   <p class="text-a-body text-muted">No one here yet.</p>
   <% } else { %>
@@ -14,4 +15,5 @@
     <% if (dash.team.overflow > 0) { %><li><a class="strip__more" href="<%= dash.team.href %>"><span aria-hidden="true">+<%= dash.team.overflow %></span><span class="sr-only"><%= dash.team.overflow %> more people</span></a></li><% } %>
   </ul>
   <% } %>
+</div>
 </section>

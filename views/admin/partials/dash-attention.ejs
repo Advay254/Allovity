@@ -1,5 +1,6 @@
-<section class="card" aria-labelledby="attention-title">
-  <h2 id="attention-title" class="section-title mb-3">Needs attention</h2>
+<section class="dsec" aria-labelledby="attention-title">
+  <div class="dsec__head"><h2 id="attention-title" class="dsec__label">Needs attention</h2></div>
+  <div class="card card--tight">
   <% if (!dash.attention.length) { %>
   <div class="calm"><span class="calm__icon"><%- icon('circle-check') %></span><p class="calm__text">You are all caught up.</p></div>
   <% } else { %>
@@ -8,9 +9,10 @@
     <li class="attn__item attn__item--<%= item.tone %>">
       <span class="attn__icon"><%- icon(item.icon) %></span>
       <p class="attn__text"><%= item.text %></p>
-      <a class="btn btn-secondary btn-sm attn__action" href="<%= item.action.href %>"><span><%= item.action.label %></span></a>
+      <a class="btn btn-quiet btn-sm attn__action" href="<%= item.action.href %>"><span><%= item.action.label %></span></a>
     </li>
     <% }) %>
   </ul>
   <% } %>
+</div>
 </section>

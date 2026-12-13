@@ -1,5 +1,6 @@
-<section class="card" aria-labelledby="bars-title">
-  <h2 id="bars-title" class="section-title mb-3">Content by section</h2>
+<section class="dsec" aria-labelledby="bars-title">
+  <div class="dsec__head"><h2 id="bars-title" class="dsec__label">Content by section</h2></div>
+  <div class="card card--tight">
   <ul class="legend" aria-label="Legend">
     <li><span class="legend__dot legend__dot--live"><%- icon('circle-check') %></span>Live</li>
     <li><span class="legend__dot legend__dot--draft"><%- icon('pencil') %></span>Drafts and changes</li>
@@ -8,7 +9,7 @@
   <ul class="sbars enter">
     <% dash.statusBars.forEach(function (bar) { %>
     <li class="sbars__row">
-      <div class="sbars__head"><a class="sbars__name" href="<%= bar.href %>"><%= bar.label %></a><span class="sbars__nums"><%= bar.live %> live, <%= bar.drafts %> drafts, <%= bar.review %> in review</span></div>
+      <div class="sbars__head"><a class="sbars__name" href="<%= bar.href %>"><span><%= bar.label %></span><%- icon('chevron-right') %></a><span class="sbars__nums"><%= bar.live %> live, <%= bar.drafts %> drafts, <%= bar.review %> in review</span></div>
       <div class="sbar" role="img" aria-label="<%= bar.summary %>">
         <svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true" focusable="false">
           <% if (bar.total === 0) { %><rect class="sbar__none" x="0" y="0" width="100" height="8"></rect><% } else { %>
@@ -21,4 +22,5 @@
     </li>
     <% }) %>
   </ul>
+</div>
 </section>

@@ -1,6 +1,7 @@
 <% var a = dash.activity; var chartTitle = typeof chartHeading === 'undefined' ? 'Activity' : chartHeading; %>
-<section class="card" aria-labelledby="chart-title">
-  <div class="card__head"><h2 id="chart-title" class="section-title"><%= chartTitle %></h2></div>
+<section class="dsec" aria-labelledby="chart-title">
+  <div class="dsec__head"><h2 id="chart-title" class="dsec__label"><%= chartTitle %></h2></div>
+  <div class="card card--tight">
   <p class="chart__caption"><%= a.caption %></p>
   <div class="chart">
     <% if (a.total === 0) { %>
@@ -24,4 +25,5 @@
     </table>
     <% } %>
   </div>
+</div>
 </section>
