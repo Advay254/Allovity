@@ -8,6 +8,12 @@ export function livenessRouter(health: HealthService): Router {
     res.setHeader('Cache-Control', 'no-store');
     res.json(health.liveness());
   });
+  // The address the self-ping and uptime checks request. Minimal on purpose: no secrets, no
+  // database, no detail. It is exempt from the rate limit and from maintenance mode.
+  router.get('/health', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ ok: true });
+  });
   return router;
 }
 

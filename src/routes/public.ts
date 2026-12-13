@@ -1,4 +1,10 @@
-import { Router, type NextFunction, type Request, type RequestHandler, type Response } from 'express';
+import {
+  Router,
+  type NextFunction,
+  type Request,
+  type RequestHandler,
+  type Response,
+} from 'express';
 import type { AppConfig } from '../config/env.js';
 import { footerGroups, headerCta, primaryNav } from '../config/nav.js';
 import { writeAudit } from '../admin/audit.js';
@@ -7,17 +13,13 @@ import type { Logger } from '../lib/logger.js';
 import { formBody } from '../http/parsers.js';
 import { originAllowed } from '../admin/csrf.js';
 import { renderPage, type PageMeta } from '../http/render.js';
-import {
-  BUDGETS,
-  NEEDS,
-  checkEnquiry,
-  createEnquiry,
-  recentCount,
-} from '../inbox/enquiries.js';
+import { BUDGETS, NEEDS, checkEnquiry, createEnquiry, recentCount } from '../inbox/enquiries.js';
 import type { MediaServices } from '../media/services.js';
 import { checkFormToken, issueFormToken } from '../public/contact-form.js';
 import { loadImages, type PublicImages } from '../public/images.js';
-import { isMaintenance } from '../public/maintenance.js';
+import { readMaintenance, retryAfterSeconds } from '../public/maintenance.js';
+import { animationUrl } from '../public/animations.js';
+import type { Analytics } from '../analytics/service.js';
 import {
   loadAbout,
   loadHome,
@@ -43,19 +45,24 @@ export interface PublicDeps {
   media: MediaServices | null;
   store: RateLimitStore;
   formKey: Buffer;
+  analytics: Analytics;
 }
 
 const HTML_CACHE = 'public, max-age=0, must-revalidate';
 
 export function publicRouter(deps: PublicDeps): Router {
-  const { config, pool, logger, media, store, formKey } = deps;
+  const { config, pool, logger, media, store, formKey, analytics } = deps;
   const router = Router();
   const origin = config.publicSiteUrl;
 
   /** Redirects /about/ to /about, shows the maintenance notice when on, and loads site data. */
   const prepare: RequestHandler = (req, res, next) => {
     (async () => {
-      if (req.path.length > 1 && req.path.endsWith('/') && (req.method === 'GET' || req.method === 'HEAD')) {
+      if (
+        req.path.length > 1 &&
+        req.path.endsWith('/') &&
+        (req.method === 'GET' || req.method === 'HEAD')
+      ) {
         const query = req.url.slice(req.path.length);
         res.redirect(301, `${req.path.replace(/\/+$/, '')}${query}`);
         return;
@@ -67,17 +74,31 @@ export function publicRouter(deps: PublicDeps): Router {
         headerCta,
         footerGroups: footerGroups(site.flags),
       });
-      if (await isMaintenance(pool)) {
-        res.status(503).setHeader('Retry-After', '3600');
+      const maintenance = await readMaintenance(pool);
+      if (maintenance.on) {
+        res.status(503).setHeader('Retry-After', String(retryAfterSeconds(maintenance)));
         res.setHeader('Cache-Control', 'no-store');
-        await renderPage(req, res, 'pages/maintenance', {
-          pageId: 'maintenance',
-          title: 'Back soon',
-          description: 'The site is briefly down for maintenance.',
-          noindex: true,
+        analytics.events.fire(req, {
+          name: 'maintenance_hit',
+          url: req.path,
+          data: { path: req.path },
         });
+        await renderPage(
+          req,
+          res,
+          'pages/maintenance',
+          {
+            pageId: 'maintenance',
+            title: 'We will be right back',
+            description: 'The site is briefly down for maintenance.',
+            noindex: true,
+            pageScript: 'pages/status.js',
+          },
+          { maintenance, animation: await animationUrl('maintenance') },
+        );
         return;
       }
+      res.locals.analytics = await analytics.tagFor(req);
       next();
     })().catch(next);
   };
@@ -187,7 +208,10 @@ export function publicRouter(deps: PublicDeps): Router {
     const site = siteOf(res);
     if (!site.flags.products) return next();
     const products = await loadProducts(pool);
-    const images = await imagesFor(products.map((p) => p.imageId), site);
+    const images = await imagesFor(
+      products.map((p) => p.imageId),
+      site,
+    );
     const description = 'Software products built and run by Allovity.';
     await show(
       req,
@@ -300,7 +324,10 @@ export function publicRouter(deps: PublicDeps): Router {
   get('/updates', async (req, res, next) => {
     const updates = await loadUpdates(pool);
     if (updates.length === 0) return next();
-    const images = await imagesFor(updates.map((u) => u.imageId), siteOf(res));
+    const images = await imagesFor(
+      updates.map((u) => u.imageId),
+      siteOf(res),
+    );
     const description = 'News, releases and notes from the studio.';
     await show(
       req,
@@ -397,7 +424,8 @@ export function publicRouter(deps: PublicDeps): Router {
   });
 
   const contactMeta = (res: Response, sent: boolean): PageMeta => {
-    const description = 'Tell us what you want to build. We reply with questions and a clear next step.';
+    const description =
+      'Tell us what you want to build. We reply with questions and a clear next step.';
     return {
       pageId: 'contact',
       title: sent ? 'Message received' : 'Start a project',
@@ -496,6 +524,11 @@ export function publicRouter(deps: PublicDeps): Router {
         return;
       }
       const id = await createEnquiry(pool, checked.value);
+      analytics.events.fire(req, {
+        name: 'contact_form_submitted',
+        url: '/contact',
+        data: { need: checked.value.need },
+      });
       await writeAudit(pool, {
         actor: 'anonymous',
         action: 'enquiry.received',
