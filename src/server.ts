@@ -12,8 +12,11 @@ import { bootstrapAdmin } from './admin/bootstrap.js';
 import { pruneNotifications } from './admin/notifications.js';
 import { pruneChallenges } from './admin/passkeys.js';
 import { pruneSessions } from './admin/sessions.js';
-import { seedContent } from './content/seed.js';
+import { refreshLegalCopy, seedContent } from './content/seed.js';
 import { sweepMedia } from './media/services.js';
+import { Analytics } from './analytics/service.js';
+import { loadAssetResolver } from './lib/assets.js';
+import { startKeepAlive, type KeepAlive } from './services/keepalive.js';
 
 const CONNECT_ATTEMPTS = 5;
 
@@ -68,6 +71,7 @@ async function main(): Promise<void> {
   }
 
   await seedContent(pool, logger);
+  await refreshLegalCopy(pool, logger);
 
   const adminStore = new PostgresRateLimitStore(pool, { maxRows: 50_000 }, (error) =>
     logger.error('Admin rate limit store error', { err: error }),
@@ -108,7 +112,19 @@ async function main(): Promise<void> {
     mediaTimer.unref();
   }
 
+  const analytics = new Analytics(pool, config, loadAssetResolver(), logger);
+  analytics.crawlers.start();
+  const prune = (): void => {
+    analytics.crawlers
+      .prune()
+      .catch((error: unknown) => logger.error('Crawler count pruning failed', { err: error }));
+  };
+  prune();
+  const analyticsTimer = setInterval(prune, 6 * 3_600_000);
+  analyticsTimer.unref();
+
   const app = createApp({
+    analytics,
     config,
     logger,
     pool,
@@ -116,8 +132,10 @@ async function main(): Promise<void> {
     adminRateLimitStore: adminStore,
     adminServices,
   });
+  let keepAlive: KeepAlive | undefined;
   const server: Server = app.listen(config.port, () => {
     logger.info('Server listening', { port: config.port, env: config.nodeEnv });
+    keepAlive = startKeepAlive({ config: config.keepAlive, logger });
   });
   server.keepAliveTimeout = 65_000;
   server.headersTimeout = 66_000;
@@ -134,20 +152,27 @@ async function main(): Promise<void> {
     }, config.shutdownTimeoutMs);
     force.unref();
 
+    keepAlive?.stop();
+    clearInterval(analyticsTimer);
     server.close(() => {
       store.close();
       adminStore.close();
       if (sessionTimer) clearInterval(sessionTimer);
       if (mediaTimer) clearInterval(mediaTimer);
       adminServices?.media.close();
-      pool
-        .end()
-        .catch((error: unknown) => logger.error('Pool close failed', { err: error }))
-        .finally(() => {
-          clearTimeout(force);
-          logger.info('Shutdown complete');
-          process.exit(0);
-        });
+      analytics.crawlers
+        .close()
+        .catch(() => undefined)
+        .then(() =>
+          pool
+            .end()
+            .catch((error: unknown) => logger.error('Pool close failed', { err: error }))
+            .finally(() => {
+              clearTimeout(force);
+              logger.info('Shutdown complete');
+              process.exit(0);
+            }),
+        );
     });
     server.closeIdleConnections();
   };

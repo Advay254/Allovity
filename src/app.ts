@@ -3,7 +3,7 @@ import express from 'express';
 import type { Express, RequestHandler } from 'express';
 import type pg from 'pg';
 import type { AppConfig } from './config/env.js';
-import { errorHandler, notFoundHandler } from './http/errors.js';
+import { createNotFoundHandler, errorHandler } from './http/errors.js';
 import { rateLimiter } from './http/rate-limit.js';
 import { templateLocals } from './http/render.js';
 import { requestContext } from './http/request-context.js';
@@ -22,6 +22,10 @@ import { publicRouter } from './routes/public.js';
 import { seoRouter } from './routes/seo.js';
 import { MemoryRateLimitStore, type RateLimitStore } from './security/rate-limit-store.js';
 import { createHealthService, type HealthService } from './services/health.js';
+import { Analytics } from './analytics/service.js';
+import { ANIMATIONS_DIR, animationUrl, isAnimationName } from './public/animations.js';
+import { loadSite } from './public/model.js';
+import { join } from 'node:path';
 
 export interface AppDependencies {
   config: AppConfig;
@@ -36,6 +40,8 @@ export interface AppDependencies {
   /** Pass the services built at startup so bootstrap and the app share them. Null means admin is not configured. */
   adminServices?: AdminServices | null;
   assets?: AssetResolver;
+  /** Share the visit measurement services with the server's timers. Built here when absent. */
+  analytics?: Analytics;
 }
 
 /**
@@ -62,6 +68,8 @@ export function createApp(deps: AppDependencies): Express {
     ? deriveKey(config.admin.secretKey, 'contact-form')
     : randomBytes(32);
 
+  const analytics = deps.analytics ?? new Analytics(pool, config, asset, logger);
+
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', config.trustedProxyHops);
@@ -72,12 +80,22 @@ export function createApp(deps: AppDependencies): Express {
   app.set('view cache', config.isProduction);
 
   app.use(requestContext(logger, config.adminPathSlug));
-  app.use(securityHeaders(config, () => adminServices?.media.settings.publicOrigin() ?? null));
+  app.use(analytics.refreshHeaders());
+  app.use(
+    securityHeaders(
+      config,
+      () => adminServices?.media.settings.publicOrigin() ?? null,
+      () => analytics.directOriginSync(),
+    ),
+  );
   app.use(compression({ threshold: 1024 }));
   app.use(templateLocals(config, asset));
 
   // Liveness comes before the rate limiter so platform health checks are never throttled.
   app.use(livenessRouter(health));
+  // Measurement routes and the crawler counter sit before the limiter: a limit only drops data.
+  app.use(analytics.proxy.middleware());
+  app.use(analytics.crawlers.middleware());
   app.use(
     rateLimiter({
       store,
@@ -110,6 +128,21 @@ export function createApp(deps: AppDependencies): Express {
     });
   });
 
+  // The owner's Lottie files, only the two known names, only when the file exists.
+  app.get('/animations/:file', (req, res, next) => {
+    const match = /^([a-z-]+)\.json$/.exec(req.params.file ?? '');
+    const name = match?.[1] ?? '';
+    if (!isAnimationName(name)) {
+      next();
+      return;
+    }
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+    res.sendFile(join(ANIMATIONS_DIR, `${name}.json`), { dotfiles: 'deny' }, (error) => {
+      if (error) next();
+    });
+  });
+
   app.use(readinessRouter(health));
   app.use(seoRouter(config, pool));
   app.use(
@@ -120,11 +153,27 @@ export function createApp(deps: AppDependencies): Express {
       media: adminServices?.media ?? null,
       store: sharedStore,
       formKey,
+      analytics,
     }),
   );
-  app.use(`/${config.adminPathSlug}`, adminRouter(adminServices, config));
+  app.use(`/${config.adminPathSlug}`, adminRouter(adminServices, config, analytics));
 
-  app.use(notFoundHandler);
+  app.use(
+    createNotFoundHandler({
+      loadFlags: async () => {
+        const site = await loadSite(pool);
+        return { site, flags: site.flags };
+      },
+      onMissing: (req) => {
+        analytics.events.fire(req, {
+          name: 'not_found',
+          url: req.path,
+          data: { path: req.path, referrer: req.get('referer') ?? '' },
+        });
+      },
+      animation: () => animationUrl('not-found'),
+    }),
+  );
   app.use(errorHandler(logger));
   return app;
 }
