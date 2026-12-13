@@ -94,6 +94,17 @@ const ICONS = [
   'toggle-right',
   'hammer',
   'undo-2',
+  'chart-no-axes-column',
+  'activity',
+  'bug',
+  'mouse-pointer-click',
+  'trending-up',
+  'trending-down',
+  'minus',
+  'wifi-off',
+  'heart-pulse',
+  'compass',
+  'list-filter',
 ];
 
 const require = createRequire(import.meta.url);

@@ -130,6 +130,21 @@ function collectScripts(dir, prefix = '') {
 }
 collectScripts(join(root, 'src', 'client'));
 
+// The light Lottie player (no expressions, so it needs no eval). Only the 404 and maintenance
+// pages load it, and only when the owner has added an animation file.
+emit(
+  'vendor/lottie.js',
+  'lottie.js',
+  readFileSync(
+    join(
+      dirname(require.resolve('lottie-web/package.json')),
+      'build',
+      'player',
+      'lottie_light.min.js',
+    ),
+  ),
+);
+
 // 4. Brand assets (official artwork, see brand/README.md) ---------------------
 const brandDir = join(root, 'brand');
 const markPng = readFileSync(join(brandDir, 'mark.png'));
