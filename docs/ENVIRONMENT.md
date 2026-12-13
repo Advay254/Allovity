@@ -35,6 +35,10 @@ Every variable the app reads. Required values stop startup with a message that n
 | `MEDIA_UPLOADS_PER_HOUR`        | Uploads allowed per person per hour.                                                                                                                                             | `30`          | `30`         |
 | `MEDIA_CACHE_MB`                | Memory used to cache recently served images, 0 to 1024. 0 turns the cache off.                                                                                                   | `32`          | `32`         |
 | `MEDIA_ALLOW_PRIVATE_ENDPOINTS` | Lets the storage endpoint be plain http or on a private network. Leave off unless you run a storage gateway privately. A warning is logged while it is on.                       | `false`       | `false`      |
+| `SELF_PING`                     | `on` (default) or `off`. When on, the app requests its own public `/health` on a timer so a host that pauses idle apps keeps seeing traffic.                       | `on`    | `off`                            |
+| `SELF_PING_URL`                 | Public address to ping. First choice of the four below.                                                                                                             | none    | `https://www.example.com`        |
+| `PUBLIC_BASE_URL`               | Second choice for the ping address.                                                                                                                                 | none    | `https://www.example.com`        |
+| `SELF_PING_INTERVAL_SECONDS`    | Seconds between pings, 60 to 840. A random delay of up to 20 seconds is added to each.                                                                              | `300`   | `240`                            |
 | `SHUTDOWN_TIMEOUT_MS`           | How long in-flight requests get to finish on shutdown.                                                                                                                           | `10000`       | `10000`      |
 
 ## Admin
@@ -57,6 +61,8 @@ The first two rows decide whether the admin area works at all. The rest have saf
 | `ADMIN_EMERGENCY_RESET`        | When `true`, at startup the owner whose email is `ADMIN_INITIAL_EMAIL` gets the password from `ADMIN_INITIAL_PASSWORD`, two-step verification is cleared and all their sessions end. Turn it off again afterwards. See `docs/ADMIN.md`.                                                                                                                                             | `false`              | `false`           |
 
 Boolean values accept `true`, `false`, `1`, `0`, `yes` and `no`.
+
+The ping address is the first of `SELF_PING_URL`, `PUBLIC_BASE_URL`, `PUBLIC_SITE_URL` and `RENDER_EXTERNAL_URL` that is set and valid. If none is known the ping stays off and one line says so in the log. It never follows redirects and times out after 10 seconds. Failures are logged once, then at most once an hour, with one line when it recovers.
 
 Passkeys add no variables. They are tied to the host of `PUBLIC_SITE_URL`, so open the admin on that address.
 

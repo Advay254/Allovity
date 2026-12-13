@@ -1,5 +1,17 @@
 # Version log
 
+## 2.1.0: Layout, analytics and polish
+
+- **Admin shell.** Under 1024px the admin works like a phone app: a quiet top bar whose large page title moves into the bar as you scroll, a bottom tab bar with a pill on the active tab, and a bottom sheet for More that closes by swiping down, tapping outside or the close button. From 1024px it is a sidebar layout with a quick find field in the top bar. The same shell, card style and gutters apply to every admin page.
+- **Overview.** Section labels sit above grouped cards. Key figures are compact two-column tiles (a lone last tile goes sideways), quick actions are one scrolling row of pills, and long lists are tightened with truncation, chevrons on tappable rows and pressed feedback. On wide screens the cards use two columns.
+- **Analytics (Umami).** Visit counting with no cookies, switched on in Settings, Analytics. The script and the data travel through this site on addresses you choose (defaults `/lib/p.js`, `/lib/t.js`, `/lib/c`), nothing is sent before the first real interaction, only `utm_` query parameters leave the page, and only the named events are accepted. A new Analytics page in the admin reads Umami with a read-only login stored encrypted on the server. Details and the event list: `docs/ANALYTICS.md`.
+- **Crawler counter.** A daily total of visits by search and AI crawlers, by name and section, kept 400 days with no addresses, shown on the Analytics page. Crawlers are never counted as people and never produce server-side events.
+- **404 and maintenance pages.** New designed pages with a built-in animation (static under reduced motion). The 404 links to every section that exists right now. Maintenance mode has an editable message and an optional return time that also drives `Retry-After`. Either page plays a Lottie file when you add `public/animations/not-found.json` or `public/animations/maintenance.json`; see `public/animations/README.md`.
+- **Public touches.** Scroll reveal, a small pull on main buttons and a press ripple, all off under reduced motion, nothing changes layout. Calls to action carry labels for the `cta_click` event.
+- **Keep awake.** `GET /health` returns `{"ok":true}`, is exempt from the rate limit and maintenance mode, and is logged at debug level. A self-ping requests it on a timer (default on, every 300 seconds plus a short random delay). Settings shows its status.
+- **Privacy copy.** The Privacy and Cookies pages now say plainly what is measured. Pages you have not edited are updated once at startup; edited pages are left exactly as they are.
+- New environment variables `SELF_PING`, `SELF_PING_URL`, `SELF_PING_INTERVAL_SECONDS` and `PUBLIC_BASE_URL` (all optional). New table `crawler_hits`, created by `src/db/schema.ts`. New dev dependency `lottie-web` (the light player, copied to the static folder at build). New audit actions for analytics settings, and 11 more icons. No new permissions.
+
 ## 2.0.0: Launch
 
 - **One schema file.** The numbered migrations and their runner are gone. `src/db/schema.ts` holds the whole schema, safe to run on an empty database or on one from any earlier version. Existing data is untouched. See `DELETIONS.txt` in the release zip for the removed files.
