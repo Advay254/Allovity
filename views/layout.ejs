@@ -13,12 +13,15 @@
   <title><%= title %></title>
   <meta name="description" content="<%= description %>">
   <% if (canonical) { %><link rel="canonical" href="<%= canonical %>"><% } %>
+  <% if (meta.prevPath) { %><link rel="prev" href="<%= absoluteUrl(meta.prevPath) %>"><% } %>
+  <% if (meta.nextPath) { %><link rel="next" href="<%= absoluteUrl(meta.nextPath) %>"><% } %>
   <% if (meta.noindex) { %><meta name="robots" content="noindex, nofollow"><% } %>
   <meta name="theme-color" content="<%= site.themeColor %>">
   <meta name="color-scheme" content="only light">
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" href="<%= asset('brand.favicon-32.png') %>" type="image/png" sizes="32x32">
   <link rel="icon" href="<%= asset('brand.favicon-16.png') %>" type="image/png" sizes="16x16">
+  <link rel="manifest" href="/site.webmanifest">
   <link rel="apple-touch-icon" href="<%= asset('brand.apple-touch-icon.png') %>">
   <meta property="og:site_name" content="<%= site.name %>">
   <meta property="og:type" content="<%= meta.ogType || 'website' %>">
@@ -51,6 +54,7 @@
   <%- include('partials/drawer') %>
   <script src="<%= asset('site.js') %>" defer></script>
   <script src="<%= asset('fx.js') %>" defer></script>
+  <% if (assistant) { %><script src="<%= asset('assistant.js') %>" defer data-name="<%= assistant.name %>"></script><% } %>
   <% if (analytics) { %><script src="<%= analytics.loader %>" defer data-al data-src="<%= analytics.src %>" data-website-id="<%= analytics.id %>" data-domains="<%= analytics.domains %>" data-host="<%= analytics.host %>"></script><% } %>
   <% if (meta.pageScript) { %><script src="<%= asset(meta.pageScript) %>" defer></script><% } %>
   <% [].concat(meta.extraScript || []).forEach(function (name) { %><script src="<%= asset(name) %>" defer></script><% }) %>
