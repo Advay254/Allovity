@@ -8,8 +8,7 @@ import {
   enableTotp,
   type AdminUserRecord,
 } from '../../src/admin/users.js';
-import { runMigrations } from '../../src/db/migrate.js';
-import { MIGRATIONS_DIR } from '../../src/lib/paths.js';
+import { ensureSchema } from '../../src/db/schema.js';
 import { encryptText } from '../../src/security/crypto.js';
 import { PostgresRateLimitStore } from '../../src/security/pg-rate-limit-store.js';
 import type { Role } from '../../src/security/permissions.js';
@@ -50,7 +49,7 @@ export async function startAdmin(
   const db = await createTestDatabase();
   const pool = new pg.Pool({ connectionString: db.url, max: 8 });
   const { logger, lines } = captureLogger();
-  await runMigrations(pool, { dir: MIGRATIONS_DIR, logger });
+  await ensureSchema(pool, { logger });
   const config = testConfig(env, db.url);
   const clock = { now: Date.now() };
   const store = new PostgresRateLimitStore(pool, { maxRows: 5000, pruneIntervalMs: 0 });
