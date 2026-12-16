@@ -105,6 +105,19 @@ const ICONS = [
   'heart-pulse',
   'compass',
   'list-filter',
+  'message-circle',
+  'share-2',
+  'link',
+  'list',
+  'arrow-left',
+  'chevron-up',
+  'printer',
+  'rss',
+  'book-open',
+  'handshake',
+  'lightbulb',
+  'save',
+  'rotate-ccw',
 ];
 
 const require = createRequire(import.meta.url);
