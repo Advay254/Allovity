@@ -52,7 +52,7 @@ describe('security headers on admin responses', () => {
 describe('request forgery protection', () => {
   it('refuses every state-changing route without a valid token or without a same-site origin', async () => {
     const agent = await signInFully(h, 'owner@example.com');
-    const page = await agent.get(`${BASE}/account`);
+    const page = await agent.get(`${BASE}/account/sessions`);
     const token = csrfIn(page.text);
     const sessionId = /sessions\/([0-9a-f-]{36})\/revoke/.exec(page.text)![1];
     const routes = [
@@ -337,19 +337,17 @@ describe('user management rules', () => {
     expect(after.rows[0]).toEqual({ totp_secret_encrypted: null, totp_enabled_at: null });
   });
 
-  it('protects the last remaining owner, even from a second owner acting at the same time', async () => {
+  it('keeps exactly one owner: a second one cannot be created, and the owner cannot remove themselves', async () => {
     const solo = await startAdmin({ ADMIN_REQUIRE_2FA: 'false' });
     try {
       const a = await solo.user({ email: 'a@example.com', role: 'owner' });
-      const b = await solo.user({ email: 'b@example.com', role: 'owner' });
+      // The database itself refuses a second owner (partial unique index).
+      await expect(solo.user({ email: 'b@example.com', role: 'owner' })).rejects.toThrow(
+        /admin_users_single_owner_key/,
+      );
       const agentA = await signInFully(solo, 'a@example.com');
-      const agentB = await signInFully(solo, 'b@example.com');
-      const results = await Promise.all([
-        postForm(agentA, '/account', `/users/${b.id}/deactivate`, {}),
-        postForm(agentB, '/account', `/users/${a.id}/deactivate`, {}),
-      ]);
-      const codes = results.map((r) => r.status).sort();
-      expect(codes).toEqual([303, 409]);
+      const res = await postForm(agentA, '/account', `/users/${a.id}/deactivate`, {});
+      expect([303, 400, 403, 409]).toContain(res.status);
       const active = await solo.pool.query(
         `SELECT count(*)::int AS n FROM admin_users WHERE role = 'owner' AND active`,
       );

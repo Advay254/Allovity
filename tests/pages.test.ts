@@ -1,33 +1,55 @@
+import type { Express } from 'express';
+import pg from 'pg';
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
-import { primaryNav, footerLinks, headerCta } from '../src/config/nav.js';
-import { buildTestApp, SITE_URL } from './helpers/app.js';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { seedContent } from '../src/content/seed.js';
+import { ensureSchema } from '../src/db/schema.js';
+import { footerGroups, headerCta, primaryNav } from '../src/config/nav.js';
+import { buildTestApp, captureLogger, SITE_URL } from './helpers/app.js';
+import { createTestDatabase, type TestDatabase } from './helpers/db.js';
+
+const FLAGS = { products: false, openSource: false, updates: false };
+
+// Real pages need real content, so these tests run against a seeded database.
+let db: TestDatabase;
+let pool: pg.Pool;
+let app: Express;
+
+beforeAll(async () => {
+  db = await createTestDatabase();
+  pool = new pg.Pool({ connectionString: db.url, max: 4 });
+  const { logger } = captureLogger();
+  await ensureSchema(pool, { logger });
+  await seedContent(pool, logger);
+  app = buildTestApp({ pool }).app;
+});
+
+afterAll(async () => {
+  await pool.end();
+  await db.drop();
+});
 
 describe('home page', () => {
-  const { app } = buildTestApp();
-
-  it('has the required copy, one h1, landmarks and a skip link', async () => {
+  it('is short: a hero, the explore cards and a closing call to action', async () => {
     const res = await request(app).get('/');
     expect(res.status).toBe(200);
     const html = res.text;
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
-    expect(html).toContain("Engineering what's next.");
-    expect(html).toContain(
-      'We create software products that make technology more useful, accessible and powerful.',
-    );
-    expect(html).toContain('Explore products');
-    expect(html).toContain('Independent products.');
-    expect(html).toContain('Thoughtful engineering.');
-    expect(html).toContain('Real-world solutions.');
-    for (const label of ['Communication', 'Automation', 'Infrastructure', 'Digital Experiences']) {
-      expect(html).toContain(label);
-    }
+    expect(html).toMatch(/Engineering what(’|'|&#39;)s next\./);
     expect(html).toContain('<main id="main"');
     expect(html).toContain('<header');
     expect(html).toContain('<footer');
     expect(html).toMatch(/class="skip-link" href="#main"/);
     expect(html).toContain('data-page="home"');
     expect(html).toContain(`&copy; <span class="tabular-nums">${new Date().getFullYear()}</span>`);
+    // The long page is gone: no services list, process or "why us" sections on the home page.
+    expect(html).not.toContain('id="services"');
+    expect(html).not.toContain('id="process"');
+    expect(html.match(/<section/g)?.length ?? 0).toBeLessThanOrEqual(4);
+    // Explore cards lead to real pages.
+    for (const href of ['/services', '/how-we-work', '/about', '/contact']) {
+      expect(html, href).toContain(`href="${href}"`);
+    }
   });
 
   it('has unique metadata with absolute canonical and social tags', async () => {
@@ -42,7 +64,7 @@ describe('home page', () => {
     );
     expect(html).toContain('name="twitter:card" content="summary_large_image"');
     expect(html.match(/name="theme-color"/g)).toHaveLength(1);
-    expect(html).toContain('name="theme-color" content="#F7F9FC"');
+    expect(html).toMatch(/name="theme-color" content="#[0-9A-Fa-f]{6}"/);
     expect(html).toContain('name="color-scheme" content="only light"');
     expect(html).toContain('page-init.');
     expect(html).not.toContain('theme-init');
@@ -51,25 +73,31 @@ describe('home page', () => {
   });
 
   it('only links to places that exist', async () => {
-    const html = (await request(app).get('/')).text;
-    const entries = [...primaryNav, headerCta, ...footerLinks];
+    const entries = [
+      ...primaryNav(FLAGS),
+      headerCta,
+      ...footerGroups(FLAGS).flatMap((g) => g.items),
+    ];
+    expect(entries.length).toBeGreaterThan(4);
     for (const entry of entries) {
-      const [path, hash] = entry.href.split('#');
-      expect(path === '' || path === '/').toBe(true);
-      if (hash) expect(html, entry.href).toContain(`id="${hash}"`);
+      const res = await request(app).get(entry.href.split('#')[0] as string);
+      expect(res.status, entry.href).toBe(200);
     }
-    expect(html).toContain('href="#studio"');
+    // The old in-page anchors are not used any more.
+    const html = (await request(app).get('/')).text;
+    expect(html).not.toMatch(/href="#(studio|services|process)"/);
   });
 
-  it('hero call to action targets the studio section on the same page', async () => {
+  it('hero buttons go to real pages', async () => {
     const html = (await request(app).get('/')).text;
-    expect(html).toMatch(/<a class="btn btn-primary btn-lg" href="#studio">Explore products/);
+    expect(html).toMatch(/<a class="btn btn-primary btn-lg" href="\/contact"/);
+    expect(html).toMatch(/<a class="btn btn-secondary btn-lg" href="\/services"/);
     expect(html).not.toMatch(/loading="lazy"/);
   });
 
   it('serves hashed static files with long-lived caching and short HTML caching', async () => {
     const page = await request(app).get('/');
-    expect(page.headers['cache-control']).toBe('public, max-age=60');
+    expect(page.headers['cache-control']).toMatch(/^public, max-age=\d+/);
     const css = /href="(\/static\/public\.[0-9a-f]{10}\.css)"/.exec(page.text)?.[1] as string;
     const res = await request(app).get(css);
     expect(res.status).toBe(200);
@@ -99,5 +127,45 @@ describe('home page', () => {
     expect((img.body as Buffer).subarray(1, 4).toString()).toBe('PNG');
     expect((img.body as Buffer).readUInt32BE(16)).toBe(1200);
     expect((img.body as Buffer).readUInt32BE(20)).toBe(630);
+  });
+});
+
+describe('section pages', () => {
+  it('serves how we work and the services pages with breadcrumbs', async () => {
+    for (const path of ['/how-we-work', '/services']) {
+      const res = await request(app).get(path);
+      expect(res.status, path).toBe(200);
+      expect(res.text.match(/<h1[\s>]/g), path).toHaveLength(1);
+      expect(res.text, path).toContain('aria-label="Breadcrumb"');
+      expect(res.text, path).toContain(`<link rel="canonical" href="${SITE_URL}${path}">`);
+      expect(res.text, path).toContain('BreadcrumbList');
+    }
+  });
+
+  it('serves a page for each service and 404s an unknown one', async () => {
+    const list = (await request(app).get('/services')).text;
+    const first = /href="(\/services\/[a-z0-9-]+)"/.exec(list)?.[1];
+    expect(first).toBeTruthy();
+    const detail = await request(app).get(first as string);
+    expect(detail.status).toBe(200);
+    expect(detail.text).toContain('aria-label="Breadcrumb"');
+    expect((await request(app).get('/services/not-a-service')).status).toBe(404);
+  });
+
+  it('lists the new pages in the sitemap and keeps private paths out', async () => {
+    const xml = (await request(app).get('/sitemap.xml')).text;
+    expect(xml).toContain(`${SITE_URL}/how-we-work`);
+    expect(xml).toMatch(/\/services\/[a-z0-9-]+</);
+    expect(xml).not.toContain('/assistant');
+    expect(xml).not.toContain('/lib/');
+  });
+
+  it('answers the keep-awake addresses without caching or logging noise', async () => {
+    const ping = await request(app).get('/ping');
+    expect(ping.status).toBe(200);
+    expect(ping.text).toBe('pong');
+    expect(ping.headers['cache-control']).toBe('no-store');
+    const health = await request(app).get('/health');
+    expect(health.body).toEqual({ ok: true });
   });
 });

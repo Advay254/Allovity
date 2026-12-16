@@ -190,11 +190,9 @@ describe('sessions and expiry', () => {
   it('applies a session revoked from the account page at once', async () => {
     const a = await signInFully(h, 'owner@example.com');
     const b = await signInFully(h, 'owner@example.com');
-    const page = await a.get(`${BASE}/account`);
-    const id = /sessions\/([0-9a-f-]{36})\/revoke/.exec(
-      page.text.replace(/<form[^>]*sessions\/([0-9a-f-]{36})\/revoke/g, '$&'),
-    )![1];
-    const own = (await b.get(`${BASE}/account`)).text;
+    const page = await a.get(`${BASE}/account/sessions`);
+    const id = /sessions\/([0-9a-f-]{36})\/revoke/.exec(page.text)![1];
+    const own = (await b.get(`${BASE}/account/sessions`)).text;
     expect(own).toContain('This device');
     const res = await postForm(a, '/account', `/account/sessions/${id}/revoke`, {});
     expect(res.status).toBe(303);

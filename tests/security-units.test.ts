@@ -103,22 +103,56 @@ describe('roles and permissions', () => {
       'audit.view',
       'settings.manage',
       'content.edit',
+      'content.publish',
+      'content.delete',
+      'review.decide',
+      'media.upload',
+      'media.delete',
+      'inbox.manage',
     ]);
-    expect(matrix.editor).toEqual(['account.self', 'content.edit']);
+    // Only the owner may change storage, analytics, the assistant or the team policy.
+    for (const only of ['storage.manage', 'team.settings'] as const) {
+      expect(can('admin', only)).toBe(false);
+      expect(can('editor', only)).toBe(false);
+    }
+    expect(matrix.editor).toEqual([
+      'account.self',
+      'content.edit',
+      'content.submit',
+      'media.upload',
+    ]);
     expect(can('nobody' as never, 'account.self')).toBe(false);
   });
   it('never lets anyone grant a higher role or manage themselves', () => {
     expect(assignableRoles('editor')).toEqual([]);
-    expect(assignableRoles('admin')).toEqual(['admin', 'editor']);
-    expect(assignableRoles('owner')).toEqual(['owner', 'admin', 'editor']);
-    const owner = { id: 'o', role: 'owner' as const };
-    const admin = { id: 'a', role: 'admin' as const };
+    expect(assignableRoles('admin')).toEqual(['editor']);
+    expect(assignableRoles('owner')).toEqual(['admin', 'editor']);
+    const owner = { id: 'o', role: 'owner' as const, managerId: null };
+    const admin = { id: 'a', role: 'admin' as const, managerId: null };
     expect(canManageUser(owner, owner, 'deactivate')).toBe(false);
     expect(canManageUser(admin, owner, 'deactivate')).toBe(false);
-    expect(canManageUser(admin, { id: 'b', role: 'admin' }, 'change-role')).toBe(false);
-    expect(canManageUser(admin, { id: 'e', role: 'editor' }, 'deactivate')).toBe(true);
+    expect(canManageUser(admin, { id: 'b', role: 'admin', managerId: null }, 'change-role')).toBe(
+      false,
+    );
+    // An admin acts only on editors they manage, never on another admin's editors.
+    expect(canManageUser(admin, { id: 'e', role: 'editor', managerId: 'a' }, 'deactivate')).toBe(
+      true,
+    );
     expect(
-      canManageUser({ id: 'e', role: 'editor' }, { id: 'x', role: 'editor' }, 'deactivate'),
+      canManageUser(admin, { id: 'e2', role: 'editor', managerId: 'someone-else' }, 'deactivate'),
+    ).toBe(false);
+    expect(canManageUser(admin, { id: 'e3', role: 'editor', managerId: null }, 'deactivate')).toBe(
+      false,
+    );
+    expect(canManageUser(owner, { id: 'x', role: 'editor', managerId: null }, 'change-role')).toBe(
+      true,
+    );
+    expect(
+      canManageUser(
+        { id: 'e', role: 'editor' },
+        { id: 'x', role: 'editor', managerId: null },
+        'deactivate',
+      ),
     ).toBe(false);
   });
 });

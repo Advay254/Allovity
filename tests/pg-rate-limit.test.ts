@@ -1,7 +1,6 @@
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { runMigrations } from '../src/db/migrate.js';
-import { MIGRATIONS_DIR } from '../src/lib/paths.js';
+import { ensureSchema } from '../src/db/schema.js';
 import { PostgresRateLimitStore } from '../src/security/pg-rate-limit-store.js';
 import { MemoryRateLimitStore } from '../src/security/rate-limit-store.js';
 import { captureLogger } from './helpers/app.js';
@@ -12,7 +11,7 @@ let pool: pg.Pool;
 beforeAll(async () => {
   db = await createTestDatabase();
   pool = new pg.Pool({ connectionString: db.url, max: 12 });
-  await runMigrations(pool, { dir: MIGRATIONS_DIR, logger: captureLogger().logger });
+  await ensureSchema(pool, { logger: captureLogger().logger });
 });
 afterAll(async () => {
   await pool.end();

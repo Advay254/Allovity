@@ -5,8 +5,7 @@ import { bootstrapAdmin } from '../src/admin/bootstrap.js';
 import { createAdminServices } from '../src/admin/services.js';
 import { findUserByEmail } from '../src/admin/users.js';
 import { createApp } from '../src/app.js';
-import { runMigrations } from '../src/db/migrate.js';
-import { MIGRATIONS_DIR } from '../src/lib/paths.js';
+import { ensureSchema } from '../src/db/schema.js';
 import { MemoryRateLimitStore } from '../src/security/rate-limit-store.js';
 import { PostgresRateLimitStore } from '../src/security/pg-rate-limit-store.js';
 import { BASE, GOOD_PASSWORD, signIn, startAdmin, type AdminHarness } from './helpers/admin.js';
@@ -22,7 +21,7 @@ async function boot(env: Record<string, string>) {
   const db: TestDatabase = await createTestDatabase();
   const pool = new pg.Pool({ connectionString: db.url, max: 5 });
   const { logger, lines } = captureLogger();
-  await runMigrations(pool, { dir: MIGRATIONS_DIR, logger });
+  await ensureSchema(pool, { logger });
   const config = testConfig({ ADMIN_REQUIRE_2FA: 'false', ...env }, db.url);
   const store = new PostgresRateLimitStore(pool, { maxRows: 100, pruneIntervalMs: 0 });
   const svc = createAdminServices({ config, logger, pool, store });

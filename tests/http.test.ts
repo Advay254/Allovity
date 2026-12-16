@@ -1,8 +1,7 @@
 import request from 'supertest';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { runMigrations } from '../src/db/migrate.js';
-import { MIGRATIONS_DIR } from '../src/lib/paths.js';
+import { ensureSchema } from '../src/db/schema.js';
 import { MemoryRateLimitStore } from '../src/security/rate-limit-store.js';
 import { buildTestApp, captureLogger, SITE_URL, SLUG } from './helpers/app.js';
 import { createTestDatabase, type TestDatabase } from './helpers/db.js';
@@ -13,7 +12,7 @@ let realPool: pg.Pool;
 beforeAll(async () => {
   db = await createTestDatabase();
   realPool = new pg.Pool({ connectionString: db.url, max: 3 });
-  await runMigrations(realPool, { dir: MIGRATIONS_DIR, logger: captureLogger().logger });
+  await ensureSchema(realPool, { logger: captureLogger().logger });
 });
 
 afterAll(async () => {
@@ -154,7 +153,10 @@ describe('security headers', () => {
     const { app } = buildTestApp();
     for (const path of ['/', '/nope', `/${SLUG}`]) {
       const html = (await request(app).get(path)).text;
-      expect(html, path).not.toMatch(/<script(?![^>]*\bsrc=)/i);
+      // Structured data (JSON-LD) is not executable, so it is the one inline script type allowed.
+      expect(html, path).not.toMatch(
+        /<script(?![^>]*\bsrc=)(?![^>]*type="application\/ld\+json")/i,
+      );
       expect(html, path).not.toMatch(/\sstyle=/i);
       expect(html, path).not.toMatch(/\son[a-z]+\s*=/i);
     }
@@ -221,7 +223,8 @@ describe('admin entrance', () => {
     expect(href).toBeTruthy();
     const css = await request(app).get(href as string);
     expect(css.status).toBe(200);
-    expect(css.text).toContain('.admin-panel');
+    expect(css.text).toContain('.topbar');
+    expect(css.text).toContain('.tabbar');
   });
 
   it('never writes the secret path to the logs', async () => {
