@@ -1,16 +1,49 @@
 <article>
   <section class="page-hero" aria-labelledby="page-title">
     <div class="container-site narrow-col">
-      <nav class="crumbs-public" aria-label="Breadcrumb"><a href="/updates">Updates</a></nav>
+      <%- include('../partials/breadcrumb', { trail: [{ label: 'Updates', href: '/updates' }, { label: update.title }] }) %>
       <p class="meta-line mt-4"><span><%= update.kindLabel %></span><time datetime="<%= update.date.toISOString().slice(0, 10) %>"><%= update.date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) %></time></p>
       <h1 id="page-title" class="mt-3 text-h1 font-bold"><%= update.title %></h1>
       <p class="lead mt-4"><%= update.summary %></p>
+      <p class="mt-3 text-small text-muted"><span class="tabular-nums"><%= readMinutes %></span> min read</p>
     </div>
   </section>
   <section class="band band--flush">
     <div class="container-site narrow-col">
       <% if (update.imageId && images.html(update.imageId, { sizes: '(min-width: 768px) 720px, 92vw', priority: true, className: 'product-image' })) { %><div class="tile-media tile-media--large mb-8"><%- images.html(update.imageId, { sizes: '(min-width: 768px) 720px, 92vw', priority: true, className: 'product-image' }) %></div><% } %>
-      <div class="prose"><%- update.bodyHtml %></div>
+      <div data-toc hidden></div>
+      <div class="prose" data-article><%- update.bodyHtml %></div>
+      <div class="share-row" data-share>
+        <p class="share-row__label">Share this update</p>
+        <div class="share-row__actions">
+          <button type="button" class="btn btn-secondary btn-sm" data-copy-link><%- icon('link', 'h-4 w-4') %><span>Copy link</span></button>
+          <button type="button" class="btn btn-secondary btn-sm" data-share-system hidden><%- icon('share-2', 'h-4 w-4') %><span>Share</span></button>
+          <a class="btn btn-secondary btn-sm" href="mailto:?subject=<%= encodeURIComponent(update.title) %>&body=<%= encodeURIComponent(absoluteUrl('/updates/' + update.slug)) %>"><%- icon('mail', 'h-4 w-4') %><span>Email</span></a>
+          <button type="button" class="btn btn-secondary btn-sm" data-print><%- icon('printer', 'h-4 w-4') %><span>Print</span></button>
+        </div>
+      </div>
+      <% if (prev || next) { %>
+      <nav class="pager" aria-label="More updates">
+        <% if (prev) { %><a class="pager__link" href="/updates/<%= prev.slug %>" rel="prev"><span class="pager__dir">Older</span><span class="pager__title"><%= prev.title %></span></a><% } else { %><span></span><% } %>
+        <% if (next) { %><a class="pager__link pager__link--next" href="/updates/<%= next.slug %>" rel="next"><span class="pager__dir">Newer</span><span class="pager__title"><%= next.title %></span></a><% } %>
+      </nav>
+      <% } %>
     </div>
   </section>
 </article>
+<% if (related.length) { %>
+<section class="band band--tint" aria-labelledby="related-title">
+  <div class="container-site">
+    <div class="section-heading"><h2 id="related-title" class="text-h2 font-bold">More from the studio</h2></div>
+    <ul class="card-grid">
+      <% related.forEach(function (u) { %>
+      <li class="card-tile card-tile--link">
+        <p class="meta-line"><span><%= u.kindLabel %></span><time datetime="<%= u.date.toISOString().slice(0, 10) %>"><%= u.date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) %></time></p>
+        <h3 class="text-h3 font-semibold"><a class="stretched" href="/updates/<%= u.slug %>"><%= u.title %></a></h3>
+        <p class="text-small text-muted"><%= u.summary %></p>
+      </li>
+      <% }) %>
+    </ul>
+  </div>
+</section>
+<% } %>

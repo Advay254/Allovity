@@ -1,7 +1,9 @@
 <section class="page-hero" aria-labelledby="page-title">
   <div class="container-site">
+    <%- include('../partials/breadcrumb', { trail: [{ label: 'Open source' }] }) %>
     <p class="eyebrow">Open source</p>
-    <h1 id="page-title" class="mt-4 text-h1 font-bold">Code we share.</h1>
+    <h1 id="page-title" class="mt-4 text-h1 font-bold"><%= heading %></h1>
+    <% if (lead) { %><p class="lead mt-5 max-w-2xl"><%= lead %></p><% } %>
   </div>
 </section>
 <section class="band band--flush" aria-label="Open source projects">

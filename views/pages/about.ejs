@@ -1,5 +1,6 @@
 <section class="page-hero" aria-labelledby="page-title">
   <div class="container-site">
+    <%- include('../partials/breadcrumb', { trail: [{ label: 'About' }] }) %>
     <p class="eyebrow">About</p>
     <h1 id="page-title" class="mt-4 max-w-3xl text-h1 font-bold"><%= about.heading %></h1>
   </div>

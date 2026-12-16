@@ -1,7 +1,9 @@
 <section class="page-hero" aria-labelledby="page-title">
   <div class="container-site">
+    <%- include('../partials/breadcrumb', { trail: [{ label: 'Updates' }] }) %>
     <p class="eyebrow">Updates</p>
-    <h1 id="page-title" class="mt-4 text-h1 font-bold">News and release notes.</h1>
+    <h1 id="page-title" class="mt-4 text-h1 font-bold"><%= heading %></h1>
+    <% if (lead) { %><p class="lead mt-5 max-w-2xl"><%= lead %></p><% } %>
   </div>
 </section>
 <section class="band band--flush" aria-label="Updates">
@@ -15,5 +17,12 @@
       </li>
       <% }) %>
     </ul>
+    <% if (pages > 1) { %>
+    <nav class="pager pager--pages" aria-label="Pages of updates">
+      <% if (page > 1) { %><a class="btn btn-secondary btn-sm" href="<%= page - 1 === 1 ? '/updates' : '/updates?page=' + (page - 1) %>" rel="prev">Newer</a><% } else { %><span></span><% } %>
+      <p class="text-small text-muted">Page <span class="tabular-nums"><%= page %></span> of <span class="tabular-nums"><%= pages %></span></p>
+      <% if (page < pages) { %><a class="btn btn-secondary btn-sm" href="/updates?page=<%= page + 1 %>" rel="next">Older</a><% } else { %><span></span><% } %>
+    </nav>
+    <% } %>
   </div>
 </section>

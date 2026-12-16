@@ -1,0 +1,35 @@
+<section class="page-hero" aria-labelledby="page-title">
+  <div class="container-site">
+    <%- include('../partials/breadcrumb', { trail: [{ label: 'Services', href: '/services' }, { label: service.title }] }) %>
+    <span class="tile-icon mt-2"><%- icon(service.icon, 'h-6 w-6') %></span>
+    <h1 id="page-title" class="mt-4 text-h1 font-bold"><%= service.title %></h1>
+    <p class="lead mt-5 max-w-2xl"><%= service.outcome %></p>
+  </div>
+</section>
+<section class="band band--flush" aria-label="What is included">
+  <div class="container-site narrow-col">
+    <% if (service.included.length) { %>
+    <h2 class="eyebrow">Included</h2>
+    <ul class="check-list">
+      <% service.included.forEach(function (item) { %><li><%- icon('check', 'h-5 w-5') %><span><%= item %></span></li><% }) %>
+    </ul>
+    <% } %>
+    <a class="btn btn-primary btn-lg mt-8" href="/contact?need=<%= encodeURIComponent(needs.indexOf(service.title) !== -1 ? service.title : '') %>" data-track="Service enquiry">Enquire about <%= service.title %> <%- icon('arrow-right', 'h-5 w-5') %></a>
+  </div>
+</section>
+<% if (others.length) { %>
+<section class="band band--tint" aria-labelledby="more-title">
+  <div class="container-site">
+    <div class="section-heading"><h2 id="more-title" class="text-h2 font-bold">Other services</h2></div>
+    <ul class="card-grid">
+      <% others.forEach(function (o) { %>
+      <li class="card-tile card-tile--link">
+        <span class="tile-icon"><%- icon(o.icon, 'h-6 w-6') %></span>
+        <h3 class="text-h3 font-semibold"><a class="stretched" href="/services/<%= o.slug %>"><%= o.title %></a></h3>
+        <p class="text-small text-muted"><%= o.outcome %></p>
+      </li>
+      <% }) %>
+    </ul>
+  </div>
+</section>
+<% } %>

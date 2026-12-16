@@ -1,5 +1,6 @@
 <section class="page-hero" aria-labelledby="page-title">
   <div class="container-site">
+    <%- include('../partials/breadcrumb', { trail: [{ label: 'Contact' }] }) %>
     <p class="eyebrow">Contact</p>
     <h1 id="page-title" class="mt-4 text-h1 font-bold"><%= sent ? 'Thank you. We have your message.' : 'Start a project.' %></h1>
     <p class="lead mt-5 max-w-2xl"><%= sent ? 'We read every message ourselves and reply by email, usually within two working days.' : 'Tell us what you want to build. We reply with honest questions and a clear next step.' %></p>

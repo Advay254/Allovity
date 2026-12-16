@@ -1,7 +1,7 @@
 <article>
   <section class="page-hero" aria-labelledby="page-title">
     <div class="container-site">
-      <nav class="crumbs-public" aria-label="Breadcrumb"><a href="/products">Products</a></nav>
+      <%- include('../partials/breadcrumb', { trail: [{ label: 'Products', href: '/products' }, { label: product.name }] }) %>
       <span class="badge badge--<%= product.status %> mt-4"><%= product.statusLabel %></span>
       <h1 id="page-title" class="mt-3 text-h1 font-bold"><%= product.name %></h1>
       <p class="lead mt-4 max-w-2xl"><%= product.pitch %></p>

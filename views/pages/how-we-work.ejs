@@ -1,0 +1,54 @@
+<section class="page-hero" aria-labelledby="page-title">
+  <div class="container-site">
+    <%- include('../partials/breadcrumb', { trail: [{ label: 'How we work' }] }) %>
+    <p class="eyebrow">How we work</p>
+    <h1 id="page-title" class="mt-4 text-h1 font-bold"><%= content.heroTitle %></h1>
+    <% if (content.heroLead) { %><p class="lead mt-5 max-w-2xl"><%= content.heroLead %></p><% } %>
+  </div>
+</section>
+<% if (content.steps.length) { %>
+<section class="band band--flush" aria-labelledby="process-title">
+  <div class="container-site">
+    <div class="section-heading">
+      <h2 id="process-title" class="text-h1 font-bold"><%= content.processHeading %></h2>
+    </div>
+    <ol class="steps">
+      <% content.steps.forEach(function (step, i) { %>
+      <li class="step">
+        <span class="step__num tabular-nums" aria-hidden="true"><%= i + 1 %></span>
+        <div>
+          <h3 class="text-h3 font-semibold"><%= step.title %></h3>
+          <p class="mt-2 text-muted"><%= step.text %></p>
+        </div>
+      </li>
+      <% }) %>
+    </ol>
+  </div>
+</section>
+<% } %>
+<% if (content.proof.length) { %>
+<section class="band band--tint" aria-labelledby="why-title">
+  <div class="container-site">
+    <div class="section-heading">
+      <h2 id="why-title" class="text-h1 font-bold"><%= content.whyHeading %></h2>
+    </div>
+    <ul class="card-grid">
+      <% content.proof.forEach(function (point) { %>
+      <li class="card-tile">
+        <h3 class="text-h3 font-semibold"><%= point.title %></h3>
+        <p class="text-small text-muted"><%= point.text %></p>
+      </li>
+      <% }) %>
+    </ul>
+  </div>
+</section>
+<% } %>
+<section class="band" aria-labelledby="hw-cta-title">
+  <div class="container-site">
+    <div class="cta-panel">
+      <h2 id="hw-cta-title" class="text-h1 font-bold"><%= cta.heading %></h2>
+      <% if (cta.text) { %><p class="lead max-w-xl"><%= cta.text %></p><% } %>
+      <a class="btn btn-primary btn-lg" href="/contact" data-track="How we work closing"><%= cta.label %> <%- icon('arrow-right', 'h-5 w-5') %></a>
+    </div>
+  </div>
+</section>

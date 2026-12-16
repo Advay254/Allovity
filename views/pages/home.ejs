@@ -7,137 +7,29 @@
       <% if (content.heroLead) { %><p class="lead reveal mt-6 max-w-2xl"><%= content.heroLead %></p><% } %>
       <div class="reveal-late mt-10 flex flex-col items-center gap-3 sm:flex-row">
         <a class="btn btn-primary btn-lg" href="/contact" data-track="Hero primary"><%= content.primaryCtaLabel %> <%- icon('arrow-right', 'h-5 w-5') %></a>
-        <a class="btn btn-secondary btn-lg" href="#services" data-track="Hero secondary"><%= content.secondaryCtaLabel %></a>
+        <a class="btn btn-secondary btn-lg" href="/services" data-track="Hero secondary"><%= content.secondaryCtaLabel %></a>
       </div>
     </div>
   </div>
 </section>
 
-<section id="services" class="band" aria-labelledby="services-title">
+<section class="band" aria-labelledby="explore-title">
   <div class="container-site">
     <div class="section-heading section-heading--center">
-      <p class="eyebrow">Services</p>
-      <h2 id="services-title" class="text-h1 font-bold"><%= content.servicesHeading %></h2>
-      <% if (content.servicesLead) { %><p class="lead max-w-2xl"><%= content.servicesLead %></p><% } %>
+      <h2 id="explore-title" class="text-h1 font-bold"><%= content.exploreHeading %></h2>
     </div>
-    <ul class="card-grid">
-      <% services.forEach(function (service) { %>
-      <li class="card-tile">
-        <span class="tile-icon"><%- icon(service.icon, 'h-6 w-6') %></span>
-        <h3 class="text-h3 font-semibold"><%= service.title %></h3>
-        <p class="text-small text-muted"><%= service.outcome %></p>
-      </li>
-      <% }) %>
-    </ul>
-    <p class="mt-8 text-center"><a class="link-arrow" href="/services" data-track="Home all services">All services and what is included <%- icon('arrow-right', 'h-4 w-4') %></a></p>
-  </div>
-</section>
-
-<% if (featured.length) { %>
-<section class="band band--tint" aria-labelledby="products-title">
-  <div class="container-site">
-    <div class="section-heading section-heading--center">
-      <p class="eyebrow">Products</p>
-      <h2 id="products-title" class="text-h1 font-bold">Software we build and run</h2>
-    </div>
-    <ul class="card-grid card-grid--three">
-      <% featured.forEach(function (p) { %>
+    <ul class="explore-grid">
+      <% explore.forEach(function (card) { %>
       <li class="card-tile card-tile--link">
-        <% if (p.imageId && images.html(p.imageId, { sizes: '(min-width: 1024px) 360px, 90vw', className: 'tile-image' })) { %><div class="tile-media"><%- images.html(p.imageId, { sizes: '(min-width: 1024px) 360px, 90vw', className: 'tile-image' }) %></div><% } %>
-        <span class="badge badge--<%= p.status %>"><%= p.statusLabel %></span>
-        <h3 class="text-h3 font-semibold"><a class="stretched" href="/products/<%= p.slug %>"><%= p.name %></a></h3>
-        <p class="text-small text-muted"><%= p.pitch %></p>
-      </li>
-      <% }) %>
-    </ul>
-    <p class="mt-8 text-center"><a class="link-arrow" href="/products" data-track="Home all products">All products <%- icon('arrow-right', 'h-4 w-4') %></a></p>
-  </div>
-</section>
-<% } %>
-
-<% if (openSource.length) { %>
-<section class="band" aria-labelledby="oss-title">
-  <div class="container-site">
-    <div class="section-heading section-heading--center">
-      <p class="eyebrow">Open source</p>
-      <h2 id="oss-title" class="text-h1 font-bold">Code we share</h2>
-    </div>
-    <ul class="card-grid card-grid--three">
-      <% openSource.forEach(function (p) { %>
-      <li class="card-tile">
-        <span class="tile-icon"><%- icon('git-branch', 'h-6 w-6') %></span>
-        <h3 class="text-h3 font-semibold"><a class="link" href="<%= p.repoUrl %>" rel="noopener noreferrer"><%= p.name %></a></h3>
-        <p class="text-small text-muted"><%= p.description %></p>
-        <% if (p.language) { %><p class="mono-tag"><%= p.language %></p><% } %>
-      </li>
-      <% }) %>
-    </ul>
-    <p class="mt-8 text-center"><a class="link-arrow" href="/open-source" data-track="Home all projects">All projects <%- icon('arrow-right', 'h-4 w-4') %></a></p>
-  </div>
-</section>
-<% } %>
-
-<% if (content.steps.length) { %>
-<section class="band band--tint" aria-labelledby="process-title">
-  <div class="container-site">
-    <div class="section-heading section-heading--center">
-      <p class="eyebrow">Process</p>
-      <h2 id="process-title" class="text-h1 font-bold"><%= content.processHeading %></h2>
-    </div>
-    <ol class="steps">
-      <% content.steps.forEach(function (step, index) { %>
-      <li class="step">
-        <span class="step__num"><%= String(index + 1).padStart(2, '0') %></span>
-        <h3 class="text-h3 font-semibold"><%= step.title %></h3>
-        <% if (step.text) { %><p class="text-small text-muted"><%= step.text %></p><% } %>
-      </li>
-      <% }) %>
-    </ol>
-  </div>
-</section>
-<% } %>
-
-<% if (content.proof.length) { %>
-<section class="band" aria-labelledby="why-title">
-  <div class="container-site why">
-    <div class="section-heading">
-      <p class="eyebrow">Why us</p>
-      <h2 id="why-title" class="text-h1 font-bold"><%= content.whyHeading %></h2>
-    </div>
-    <ul class="proof-list">
-      <% content.proof.forEach(function (point, index) { %>
-      <li class="proof">
-        <span class="tile-icon"><%- icon(['shield-check', 'gauge', 'key-round'][index % 3], 'h-6 w-6') %></span>
-        <div>
-          <h3 class="text-h3 font-semibold"><%= point.title %></h3>
-          <% if (point.text) { %><p class="mt-1 text-small text-muted"><%= point.text %></p><% } %>
-        </div>
+        <span class="tile-icon"><%- icon(card.icon, 'h-6 w-6') %></span>
+        <h3 class="text-h3 font-semibold"><a class="stretched" href="<%= card.href %>" data-track="Explore <%= card.label %>"><%= card.label %></a></h3>
+        <p class="text-small text-muted"><%= card.text %></p>
+        <span class="explore-arrow" aria-hidden="true"><%- icon('arrow-right', 'h-5 w-5') %></span>
       </li>
       <% }) %>
     </ul>
   </div>
 </section>
-<% } %>
-
-<% if (updates.length) { %>
-<section class="band band--tint" aria-labelledby="updates-title">
-  <div class="container-site">
-    <div class="section-heading section-heading--center">
-      <p class="eyebrow">Updates</p>
-      <h2 id="updates-title" class="text-h1 font-bold">Latest from the studio</h2>
-    </div>
-    <ul class="card-grid card-grid--three">
-      <% updates.forEach(function (u) { %>
-      <li class="card-tile card-tile--link">
-        <p class="meta-line"><span><%= u.kindLabel %></span><time datetime="<%= u.date.toISOString().slice(0, 10) %>"><%= u.date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) %></time></p>
-        <h3 class="text-h3 font-semibold"><a class="stretched" href="/updates/<%= u.slug %>"><%= u.title %></a></h3>
-        <p class="text-small text-muted"><%= u.summary %></p>
-      </li>
-      <% }) %>
-    </ul>
-  </div>
-</section>
-<% } %>
 
 <section class="band" aria-labelledby="cta-title">
   <div class="container-site">
