@@ -13,15 +13,18 @@
 %>
 <%- include('../partials/page-header', {
   title: item ? (item.title || def.singular) : 'New ' + def.singular.toLowerCase(),
-  subtitle: item ? 'Version ' + item.currentVersion + (item.publishedVersion && (statusKey === 'published' || statusKey === 'changed') ? ', published version ' + item.publishedVersion : '') + '. Saving creates a draft version and never changes the public site.' : undefined,
+  subtitle: item ? 'Saving creates a draft version. It never changes the published page.' : 'Fill in the fields and save a draft. Nothing is public until you publish.',
   crumbs: def.singleton ? [] : [{ label: def.plural, href: listHref }]
 }) %>
 <% if (item) { %>
-<div class="mb-4 flex flex-wrap items-center gap-2">
+<div class="status-row">
   <%- include('../partials/status-chip', { statusKey: shownKey, statusLabel: statusLabel }) %>
-  <% if (showSubmit) { %><a class="btn btn-primary btn-sm max-md:hidden" href="<%= itemBase %>/submit"><%- icon('send') %><span>Submit for review</span></a><% } %>
-  <% if (showPublish) { %><a class="btn btn-primary btn-sm max-md:hidden" href="<%= itemBase %>/publish"><%- icon('send') %><span>Publish</span></a><% } %>
-  <%- include('../partials/actions-menu', { menuId: 'item', menuItems: menu, menuLabel: 'More actions' }) %>
+  <span class="status-row__meta">Version <span class="tabular-nums"><%= item.currentVersion %></span><% if (item.publishedVersion && (statusKey === 'published' || statusKey === 'changed')) { %>, live version <span class="tabular-nums"><%= item.publishedVersion %></span><% } %></span>
+  <span class="status-row__actions">
+    <% if (showSubmit) { %><a class="btn btn-primary btn-sm max-md:hidden" href="<%= itemBase %>/submit"><%- icon('send') %><span>Submit for review</span></a><% } %>
+    <% if (showPublish) { %><a class="btn btn-primary btn-sm max-md:hidden" href="<%= itemBase %>/publish"><%- icon('send') %><span>Publish</span></a><% } %>
+    <%- include('../partials/actions-menu', { menuId: 'item', menuItems: menu, menuLabel: 'More actions' }) %>
+  </span>
 </div>
 <% } %>
 <div class="stack--tight">
@@ -33,16 +36,21 @@
 <% if (archived) { %><%- include('../partials/alert', { kind: 'info', message: 'This item is archived and cannot be edited. Restore it from the archive to make changes.' }) %><% } %>
 <% if (statusKey === 'changed') { %><%- include('../partials/alert', { kind: 'info', message: 'The current version differs from the published version. Publish to make the latest changes public.' }) %><% } %>
 </div>
-<section class="card mt-4" aria-labelledby="form-title">
+<div class="app-form-wrap">
   <h2 id="form-title" class="sr-only"><%= item ? 'Edit content' : 'Content' %></h2>
-  <form class="form" id="content-form" method="post" action="<%= item ? itemBase : listHref %>" data-submit-once data-content-form data-preview-url="<%= previewUrl %>">
+  <form class="form form--app" id="content-form" method="post" action="<%= item ? itemBase : listHref %>" data-submit-once data-content-form data-app-form data-preview-url="<%= previewUrl %>">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <% if (item) { %><input type="hidden" name="baseVersion" value="<%= baseVersion %>"><% } %>
     <fieldset class="form min-w-0"<%= archived ? ' disabled' : '' %>>
-      <% fields.filter(function (f) { return f.group !== 'seo'; }).forEach(function (f) { %><%- include('../partials/content-field', { f: f, form: form, def: def, iconNames: iconNames, imageInfo: imageInfo }) %><% }) %>
+      <section class="dsec" aria-label="Content">
+        <div class="dsec__head"><h3 class="dsec__label">Content</h3></div>
+        <div class="card card--group">
+          <% fields.filter(function (f) { return f.group !== 'seo'; }).forEach(function (f) { %><%- include('../partials/content-field', { f: f, form: form, def: def, iconNames: iconNames, imageInfo: imageInfo }) %><% }) %>
+        </div>
+      </section>
       <% var seoFields = fields.filter(function (f) { return f.group === 'seo'; }); %>
       <% if (seoFields.length) { %>
-      <details class="acc seo-block" data-seo-block data-title-field="<%= def.titleField %>">
+      <details class="acc acc--group seo-block" data-seo-block data-title-field="<%= def.titleField %>">
         <summary class="acc__summary"><span class="acc__icon"><%- icon('search') %></span><span class="acc__text">Search and sharing</span><span class="acc__chev"><%- icon('chevron-down') %></span></summary>
         <div class="acc__body">
           <div class="form">
@@ -57,6 +65,9 @@
       </details>
       <% } %>
       <% if (showSlug) { %>
+      <section class="dsec" aria-label="Address">
+        <div class="dsec__head"><h3 class="dsec__label">Address</h3></div>
+        <div class="card card--group">
         <% if (item && slugLocked) { %>
         <div class="field">
           <span class="field__label">Address segment</span>
@@ -66,8 +77,15 @@
         <% } else { %>
         <%- include('../partials/field-input', { id: 'slug', name: 'slug', label: 'Address segment', hint: 'Lowercase letters, digits and single hyphens. Leave empty to build it from the title. Locked after the first publish.', value: (typeof form.values.slug !== 'undefined' ? form.values.slug : (item ? item.slug : '')), error: form.errors.slug, required: false, maxlength: 80, spellcheck: 'false', extra: 'data-slug-field' }) %>
         <% } %>
+        </div>
+      </section>
       <% } %>
-      <%- include('../partials/field-input', { id: 'note', name: 'note', label: 'Change note', hint: 'A short reminder of what changed. It appears in the history.', value: form.values.note || '', error: form.errors.note, required: false, maxlength: 200 }) %>
+      <details class="acc acc--group note-block"<%= form.errors.note ? ' open' : '' %>>
+        <summary class="acc__summary"><span class="acc__icon"><%- icon('pencil') %></span><span class="acc__text">Change note</span><span class="acc__chev"><%- icon('chevron-down') %></span></summary>
+        <div class="acc__body">
+  <%- include('../partials/field-input', { id: 'note', name: 'note', label: 'Change note', hint: 'A short reminder of what changed. It appears in the history.', value: form.values.note || '', error: form.errors.note, required: false, maxlength: 200 }) %>
+        </div>
+      </details>
     </fieldset>
     <div class="actionbar actionbar--sticky md:justify-start">
       <% if (!archived) { %><button type="submit" class="btn btn-primary"><span><%= item ? 'Save draft' : 'Create draft' %></span></button><% } %>
@@ -75,5 +93,5 @@
       <a class="btn btn-quiet" href="<%= cancelHref %>"><span>Cancel</span></a>
     </div>
   </form>
-</section>
+</div>
 <% if (hasImageField) { %><%- include('../partials/image-picker', { pickerUrl: pickerUrl, uploadUrl: uploadUrl, libraryUrl: libraryUrl, maxFileMb: maxFileMb }) %><% } %>

@@ -2,11 +2,11 @@
 <%- include('../partials/page-header', { title: 'Sections for ' + target.displayName, subtitle: 'The change applies on their very next request. They are told when it changes.', crumbs: [{ label: 'Team', href: adminBase + '/users' }] }) %>
 <section class="card" aria-labelledby="page-title">
   <% if (form.errors.form) { %><div class="mb-4"><%- include('../partials/alert', { kind: 'danger', message: form.errors.form }) %></div><% } %>
-  <form class="form" method="post" action="<%= action %>" data-submit-once>
+  <form class="form" method="post" action="<%= action %>" data-submit-once data-app-form>
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <%- include('../partials/sections-picker', { sections: sections, mode: form.values.sectionMode, selected: selected }) %>
     <%- include('../partials/reauth') %>
-    <div class="actionbar flex-wrap">
+    <div class="actionbar actionbar--sticky flex-wrap">
       <button type="submit" class="btn btn-primary"><span>Save sections</span></button>
       <a class="btn btn-quiet" href="<%= cancel %>"><span>Cancel</span></a>
     </div>

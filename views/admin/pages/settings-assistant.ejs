@@ -1,0 +1,53 @@
+<%- include('../partials/page-header', { title: 'AI assistant', subtitle: 'A chat on the public site that answers from your published pages. You choose the provider and the model. The key is stored encrypted and never shown again.', crumbs: [{ label: 'Settings', href: base + '/settings' }] }) %>
+<% if (flash) { %><div class="mb-4"><%- include('../partials/alert', { kind: 'success', message: flash }) %></div><% } %>
+<% if (!keyUsable) { %><div class="mb-4"><%- include('../partials/alert', { kind: 'warning', message: 'The admin secret key is not usable, so a key cannot be saved.' }) %></div><% } %>
+<form class="form" method="post" action="<%= base %>/settings/assistant" data-submit-once data-app-form data-assistant-form data-models-url="<%= base %>/settings/assistant/models" data-test-url="<%= base %>/settings/assistant/test" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <section class="card" aria-labelledby="as-main">
+    <h2 id="as-main" class="section-title">Chat on the site</h2>
+    <p class="mt-1 text-a-body text-muted">When on, visitors see a small chat button on the public pages. The assistant can only read published pages. It cannot see drafts, enquiries or anything private, and it cannot change anything.</p>
+    <div class="mt-4 stack--tight">
+      <%- include('../partials/field-switch', { id: 'enabled', name: 'enabled', label: 'Show the assistant', hint: 'Also needs the address, key and model below.', value: values.enabled, error: form.errors.enabled }) %>
+      <%- include('../partials/field-input', { id: 'name', name: 'name', label: 'Name shown to visitors', hint: 'For example "Assistant". Leave empty to use that.', value: values.name, error: form.errors.name, required: false, maxlength: 40 }) %>
+      <%- include('../partials/field-textarea', { id: 'systemPrompt', name: 'systemPrompt', label: 'Your instructions', hint: 'Tone, what to emphasise, what to point people to. Safety rules are always applied first and cannot be removed. Up to ' + limits.systemPrompt + ' characters.', value: values.systemPrompt, error: form.errors.systemPrompt, required: false, maxlength: limits.systemPrompt, rows: 8 }) %>
+    </div>
+  </section>
+  <section class="card mt-4" aria-labelledby="as-provider">
+    <h2 id="as-provider" class="section-title">Provider</h2>
+    <p class="mt-1 text-a-body text-muted">Any service that follows the common chat format: OpenAI, OpenRouter, Groq, Together, a hosted open model and many others. Use the address up to and including its version, for example the part ending in /v1.</p>
+    <div class="mt-4 stack--tight">
+      <%- include('../partials/field-input', { id: 'baseUrl', name: 'baseUrl', label: 'Provider address', hint: 'Must start with https://', value: values.baseUrl, error: form.errors.baseUrl, required: false, maxlength: 300, spellcheck: 'false', inputmode: 'url' }) %>
+      <%- include('../partials/field-input', { id: 'apiKey', name: 'apiKey', label: 'API key', hint: hasKey ? 'A key is saved. Leave blank to keep it.' : 'No key saved yet.', value: '', type: 'password', autocomplete: 'new-password', error: form.errors.apiKey, required: false, maxlength: 600, spellcheck: 'false' }) %>
+      <div class="field">
+        <label class="field__label" for="model">Model</label>
+        <div class="flex gap-2">
+          <input class="field__input min-w-0 flex-1" id="model" name="model" type="text" list="model-list" value="<%= values.model %>" maxlength="120" spellcheck="false" autocomplete="off"<% if (form.errors.model) { %> aria-invalid="true" aria-describedby="model-error"<% } %>>
+          <button type="button" class="btn btn-secondary shrink-0" data-load-models><span>Load models</span></button>
+        </div>
+        <datalist id="model-list" data-model-list></datalist>
+        <p class="field__hint">Start typing to search the list, or type the model name yourself.</p>
+        <% if (form.errors.model) { %><p class="field__error" id="model-error"><%= form.errors.model %></p><% } %>
+        <p class="an-note mt-2" data-assistant-status hidden role="status"></p>
+      </div>
+    </div>
+  </section>
+  <section class="card mt-4" aria-labelledby="as-limits">
+    <h2 id="as-limits" class="section-title">Limits</h2>
+    <p class="mt-1 text-a-body text-muted">These keep cost and abuse down. Leave a box empty to use the value shown.</p>
+    <div class="mt-4 stack--tight">
+      <%- include('../partials/field-input', { id: 'maxTokens', name: 'maxTokens', label: 'Reply length', hint: 'Most tokens one reply may use. Default ' + limits.maxTokens.def + '.', value: values.maxTokens, error: form.errors.maxTokens, required: false, inputmode: 'numeric', maxlength: 5 }) %>
+      <%- include('../partials/field-input', { id: 'temperature', name: 'temperature', label: 'Temperature', hint: '0 is steady, 2 is loose. Default ' + limits.temperature.def + '.', value: values.temperature, error: form.errors.temperature, required: false, inputmode: 'decimal', maxlength: 5 }) %>
+      <%- include('../partials/field-input', { id: 'maxMessageChars', name: 'maxMessageChars', label: 'Longest visitor message', hint: 'Characters. Default ' + limits.maxMessageChars.def + '.', value: values.maxMessageChars, error: form.errors.maxMessageChars, required: false, inputmode: 'numeric', maxlength: 5 }) %>
+      <%- include('../partials/field-input', { id: 'perHour', name: 'perHour', label: 'Messages per visitor per hour', hint: 'Default ' + limits.perHour.def + '.', value: values.perHour, error: form.errors.perHour, required: false, inputmode: 'numeric', maxlength: 4 }) %>
+      <%- include('../partials/field-input', { id: 'dailyCap', name: 'dailyCap', label: 'Messages per day, all visitors', hint: 'When reached, the assistant stops until tomorrow. Default ' + limits.dailyCap.def + '.', value: values.dailyCap, error: form.errors.dailyCap, required: false, inputmode: 'numeric', maxlength: 6 }) %>
+    </div>
+  </section>
+  <div class="card mt-4">
+    <%- include('../partials/reauth', { needsPassword: needsPassword, form: form }) %>
+    <div class="actionbar actionbar--sticky flex-wrap">
+      <button type="submit" class="btn btn-primary"><span>Save settings</span></button>
+      <button type="button" class="btn btn-secondary" data-test-assistant><span>Test connection</span></button>
+      <a class="btn btn-quiet" href="<%= base %>/settings"><span>Cancel</span></a>
+    </div>
+  </div>
+</form>

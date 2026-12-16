@@ -2,7 +2,7 @@
 <% if (flash) { %><div class="mb-4"><%- include('../partials/alert', { kind: 'success', message: flash }) %></div><% } %>
 <% if (test) { %><div class="mb-4"><%- include('../partials/alert', { kind: test.ok ? 'success' : 'danger', title: test.ok ? 'Connection works' : 'Connection failed', message: test.message }) %></div><% } %>
 <% if (!keyUsable) { %><div class="mb-4"><%- include('../partials/alert', { kind: 'warning', message: 'The admin secret key is not usable, so a login cannot be saved.' }) %></div><% } %>
-<form class="form" method="post" action="<%= base %>/settings/analytics" data-submit-once novalidate>
+<form class="form" method="post" action="<%= base %>/settings/analytics" data-submit-once data-app-form novalidate>
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <section class="card" aria-labelledby="count-title">
     <h2 id="count-title" class="section-title">Count visits</h2>
@@ -34,7 +34,7 @@
   </section>
   <div class="card mt-4">
     <%- include('../partials/reauth', { needsPassword: needsPassword, form: form }) %>
-    <div class="actionbar flex-wrap">
+    <div class="actionbar actionbar--sticky flex-wrap">
       <button type="submit" class="btn btn-primary"><span>Save settings</span></button>
       <button type="submit" class="btn btn-secondary" formaction="<%= base %>/settings/analytics/test" formnovalidate><span>Test saved login</span></button>
       <a class="btn btn-quiet" href="<%= base %>/settings"><span>Cancel</span></a>

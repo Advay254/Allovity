@@ -31,7 +31,7 @@
     <%- include('../partials/field-input', { id: 'maxFileMb', name: 'maxFileMb', label: 'Largest upload (MB)', hint: 'Up to ' + hardMaxMb + ' MB.', value: values.maxFileMb, error: form.errors.maxFileMb, type: 'number', inputmode: 'numeric', min: 1, max: hardMaxMb, step: '1' }) %>
     <%- include('../partials/field-input', { id: 'totalMb', name: 'totalMb', label: 'Total space limit (MB)', hint: 'New uploads are refused once the library reaches this.', value: values.totalMb, error: form.errors.totalMb, type: 'number', inputmode: 'numeric', min: 10, max: 100000, step: '1' }) %>
     <%- include('../partials/reauth', { needsPassword: needsPassword, form: form }) %>
-    <div class="actionbar flex-wrap">
+    <div class="actionbar actionbar--sticky flex-wrap">
       <button type="submit" class="btn btn-primary"><span>Save settings</span></button>
       <button type="submit" class="btn btn-secondary" formaction="<%= base %>/settings/media-storage/test" formnovalidate><span>Test saved settings</span></button>
       <a class="btn btn-quiet" href="<%= base %>/settings"><span>Cancel</span></a>

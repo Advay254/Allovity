@@ -17,7 +17,7 @@
     <%- include('../partials/field-input', { id: 'title', name: 'title', label: 'Title', hint: 'A short name to find this image in the library.', value: values.title, error: form.errors.title, required: false, maxlength: 200 }) %>
     <%- include('../partials/field-input', { id: 'alt', name: 'alt', label: 'Alt text', hint: 'Describe the image for people who cannot see it. Leave empty only if the image is decorative.', value: values.alt, error: form.errors.alt, required: false, maxlength: 200 }) %>
     <%- include('../partials/field-checkbox', { id: 'decorative', name: 'decorative', label: 'This image is decorative', hint: 'Screen readers will skip it.', value: values.decorative, error: form.errors.decorative }) %>
-    <div class="actionbar flex-wrap">
+    <div class="actionbar actionbar--sticky flex-wrap">
       <button type="submit" class="btn btn-primary"><span>Save details</span></button>
       <% if (canDelete) { %><a class="btn btn-danger" href="<%= base %>/media/<%= image.id %>/delete"><span>Delete image</span></a><% } %>
     </div>

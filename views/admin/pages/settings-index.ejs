@@ -24,12 +24,23 @@
   </form>
 </section>
 <section class="card mt-4" aria-labelledby="hosting-title">
-  <h2 id="hosting-title" class="section-title">Hosting</h2>
-  <p class="mt-1 text-a-body text-muted">The site requests its own health address on a timer, so a host that pauses idle apps keeps seeing traffic. Set by environment variables.</p>
+  <h2 id="hosting-title" class="section-title">Keeping the site awake</h2>
+  <p class="mt-1 text-a-body text-muted">The site asks for its own page every few minutes so a host that pauses idle sites keeps seeing visitors. This is set by environment variables.</p>
   <dl class="kv mt-3">
-    <div><dt>Keep-alive ping</dt><dd><%= hosting.state %></dd></div>
-    <div><dt>Interval</dt><dd><%= hosting.interval %> seconds, plus a short random delay</dd></div>
-    <% if (hosting.target) { %><div><dt>Address</dt><dd class="break-all"><%= hosting.target %></dd></div><% } %>
-    <div><dt>Last ping</dt><dd><% if (hosting.lastAt) { %><%- include('../partials/time', { value: hosting.lastAt, withTime: true }) %>. <% } %><%= hosting.lastResult %></dd></div>
+    <div><dt>Self check</dt><dd><%= hosting.state %></dd></div>
+    <div><dt>Every</dt><dd><%= hosting.interval %> seconds</dd></div>
+    <% if (hosting.target) { %><div><dt>Address used</dt><dd class="break-all"><%= hosting.target %></dd></div><% } %>
+    <div><dt>Last check</dt><dd><% if (hosting.lastAt) { %><%- include('../partials/time', { value: hosting.lastAt, withTime: true }) %>. <% } %><%= hosting.lastResult %></dd></div>
+    <div><dt>Checks since start</dt><dd><span class="tabular-nums"><%= hosting.total %></span><% if (hosting.failed) { %>, <span class="tabular-nums"><%= hosting.failed %></span> failed<% } %></dd></div>
   </dl>
+  <% if (hosting.monitorUrl) { %>
+  <div class="mt-4 rounded-md bg-sunken p-3">
+    <p class="text-a-body font-semibold text-fg">Add an outside monitor as a backup</p>
+    <p class="mt-1 text-a-body text-muted">A sleeping site cannot wake itself, so this check can only help while the site is still running. A free monitor such as UptimeRobot or cron-job.org that opens the address below every 5 minutes is the dependable way to keep it awake.</p>
+    <div class="mt-3 flex items-center gap-2">
+      <input class="field__input min-w-0 flex-1" type="text" readonly value="<%= hosting.monitorUrl %>" aria-label="Address for an outside monitor" data-copy-source>
+      <button type="button" class="btn btn-secondary btn-sm shrink-0" data-copy-button><%- icon('copy') %><span>Copy</span></button>
+    </div>
+  </div>
+  <% } %>
 </section>

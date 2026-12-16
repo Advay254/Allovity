@@ -4,7 +4,7 @@
   <% if (!ready) { %><%- include('../partials/alert', { kind: 'warning', message: 'Turn on two-step verification on your own account first. Handing over ownership needs a fresh authenticator code or passkey.' }) %>
   <% } else if (!candidates.length) { %><%- include('../partials/alert', { kind: 'info', message: 'No admin can receive ownership yet. They must be active and have two-step verification on.' }) %>
   <% } else { %>
-  <form class="form" method="post" action="<%= adminBase %>/ownership/transfer" data-submit-once>
+  <form class="form" method="post" action="<%= adminBase %>/ownership/transfer" data-submit-once data-app-form>
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <input type="hidden" name="passkey" value="" data-passkey-field>
     <div class="field">
@@ -15,7 +15,7 @@
     </div>
     <%- include('../partials/field', { id: 'currentPassword', name: 'currentPassword', label: 'Your password', hint: 'Always asked for this action.', type: 'password', autocomplete: 'current-password', maxlength: 1024, error: form.errors.currentPassword }) %>
     <% if (hasTotp) { %><%- include('../partials/field-input', { id: 'code', name: 'code', label: 'Authenticator code', hint: hasPasskey ? 'Enter a fresh code, or use a passkey below.' : 'Enter a fresh code from your authenticator app.', value: '', autocomplete: 'one-time-code', inputmode: 'numeric', maxlength: 20, required: !hasPasskey, error: form.errors.code }) %><% } else if (form.errors.code) { %><%- include('../partials/alert', { kind: 'danger', message: form.errors.code }) %><% } %>
-    <div class="actionbar flex-wrap">
+    <div class="actionbar actionbar--sticky flex-wrap">
       <button type="submit" class="btn btn-danger"><span>Hand over ownership</span></button>
       <% if (hasPasskey) { %><button type="button" class="btn btn-secondary" data-passkey="get" data-options-url="<%= adminBase %>/ownership/passkey-options" data-csrf="<%= csrfToken %>"><%- icon('fingerprint') %><span>Confirm with a passkey</span></button><% } %>
       <a class="btn btn-quiet" href="<%= adminBase %>/users"><span>Cancel</span></a>

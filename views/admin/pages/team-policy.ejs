@@ -2,7 +2,7 @@
 <%- include('../partials/page-header', { title: 'Team policy', subtitle: 'Today there are ' + counts.admins + ' admins and ' + counts.editors + ' editors. Lowering a limit never removes anyone. It only stops new accounts.', crumbs: [{ label: 'Settings', href: adminBase + '/settings' }] }) %>
 <section class="card" aria-labelledby="page-title">
   <% if (form.errors.form) { %><div class="mb-4"><%- include('../partials/alert', { kind: 'danger', message: form.errors.form }) %></div><% } %>
-  <form class="form" method="post" action="<%= adminBase %>/settings/team" data-submit-once>
+  <form class="form" method="post" action="<%= adminBase %>/settings/team" data-submit-once data-app-form>
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <%- include('../partials/field', { id: 'maxAdmins', name: 'maxAdmins', label: 'Most admins', hint: 'A whole number from ' + ranges.admins.min + ' to ' + ranges.admins.max + '.', value: form.values.maxAdmins || '', inputmode: 'numeric', maxlength: 3, error: form.errors.maxAdmins }) %>
     <%- include('../partials/field-input', { id: 'maxEditors', name: 'maxEditors', label: 'Most editors', hint: 'Leave empty for no limit, or ' + ranges.editors.min + ' to ' + ranges.editors.max + '.', value: form.values.maxEditors || '', maxlength: 5, required: false, error: form.errors.maxEditors }) %>
@@ -15,7 +15,7 @@
       <% if (form.errors.reviewPolicy) { %><p class="field__error"><%- icon('circle-alert') %><span><%= form.errors.reviewPolicy %></span></p><% } %>
     </fieldset>
     <%- include('../partials/reauth') %>
-    <div class="actionbar flex-wrap">
+    <div class="actionbar actionbar--sticky flex-wrap">
       <button type="submit" class="btn btn-primary"><span>Save policy</span></button>
       <a class="btn btn-quiet" href="<%= adminBase %>/settings"><span>Cancel</span></a>
     </div>

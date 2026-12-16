@@ -2,7 +2,7 @@
 <%- include('../partials/page-header', { title: 'Create user', subtitle: 'They sign in with the temporary password and must choose their own at first sign-in. Share it through a safe channel.', crumbs: [{ label: 'Team', href: adminBase + '/users' }] }) %>
 <section class="card" aria-labelledby="page-title">
   <% if (form.errors.form) { %><div class="mb-4"><%- include('../partials/alert', { kind: 'danger', message: form.errors.form }) %></div><% } %>
-  <form class="form" method="post" action="<%= adminBase %>/users" data-submit-once>
+  <form class="form" method="post" action="<%= adminBase %>/users" data-submit-once data-app-form>
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <%- include('../partials/field', { id: 'displayName', name: 'displayName', label: 'Name', value: form.values.displayName || '', autocomplete: 'off', maxlength: 80, error: form.errors.displayName }) %>
     <%- include('../partials/field', { id: 'email', name: 'email', label: 'Email', type: 'email', value: form.values.email || '', autocomplete: 'off', inputmode: 'email', maxlength: 254, spellcheck: 'false', error: form.errors.email }) %>
@@ -26,7 +26,7 @@
     <p class="field__hint">Sections apply to editors only.</p>
     <%- include('../partials/password-field', { id: 'password', name: 'password', label: 'Temporary password', hint: 'Generated for you. Use the eye to see it before you share it. You can replace it.', value: form.values.password || '', autocomplete: 'off', maxlength: 128, error: form.errors.password }) %>
     <%- include('../partials/reauth') %>
-    <div class="actionbar flex-wrap">
+    <div class="actionbar actionbar--sticky flex-wrap">
       <button type="submit" class="btn btn-primary"><span>Create user</span></button>
       <a class="btn btn-quiet" href="<%= adminBase %>/users"><span>Cancel</span></a>
     </div>
