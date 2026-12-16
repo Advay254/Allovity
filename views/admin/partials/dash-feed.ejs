@@ -7,7 +7,7 @@
   <ul class="feed enter">
     <% dash.feed.forEach(function (item) { %>
     <li class="feed__item<%= item.href ? ' feed__item--tap' : '' %>">
-      <%- include('avatar', { name: item.actorName, id: item.actorId, url: avatarUrl(item.avatarAssetId, 'a64'), size: 'sm' }) %>
+      <%- include('avatar', { system: item.actor === 'system', name: item.actorName, id: item.actorId, url: avatarUrl(item.avatarAssetId, 'a64'), size: 'sm' }) %>
       <div class="feed__text">
         <% if (item.href) { %><a class="feed__link" href="<%= item.href %>"><%= item.sentence %></a><% } else { %><p class="feed__plain"><%= item.sentence %></p><% } %>
         <p class="feed__time"><%- include('time', { value: item.at, withTime: true }) %></p>

@@ -9,8 +9,7 @@
   var isRequired = typeof required === 'undefined' ? true : required;
 %>
 <div class="field">
-  <label class="field__label" for="<%= id %>"><%= label %><% if (!isRequired) { %> <span class="text-muted font-normal">(optional)</span><% } %></label>
-  <% if (typeof hint !== 'undefined' && hint) { %><p class="field__hint" id="<%= hintId %>"><%= hint %></p><% } %>
+  <label class="field__label" for="<%= id %>"><%= label %><% if (!isRequired) { %> <span class="field__tag">optional</span><% } %></label>
   <input class="field__input" id="<%= id %>" name="<%= name %>" type="<%= typeof type === 'undefined' ? 'text' : type %>"
     value="<%= typeof value === 'undefined' ? '' : value %>"
     <% if (typeof autocomplete !== 'undefined') { %>autocomplete="<%= autocomplete %>"<% } else { %>autocomplete="off"<% } %>
@@ -24,7 +23,10 @@
     <% if (isRequired) { %>required<% } %>
     <% if (invalid) { %>aria-invalid="true"<% } %>
     <% if (describedBy.length) { %>aria-describedby="<%= describedBy.join(' ') %>"<% } %>>
-  <% if (typeof maxlength !== 'undefined') { %><p class="field__hint" data-count-for="<%= id %>" data-max="<%= maxlength %>" hidden></p><% } %>
+  <div class="field__meta">
+    <% if (typeof hint !== 'undefined' && hint) { %><p class="field__hint" id="<%= hintId %>"><%= hint %></p><% } %>
+    <% if (typeof maxlength !== 'undefined') { %><p class="field__count" data-count-for="<%= id %>" data-max="<%= maxlength %>" hidden></p><% } %>
+  </div>
   <% if (invalid) { %><p class="field__error" id="<%= errorId %>"><%- icon('circle-alert', 'h-4 w-4') %><span><%= error %></span></p><% } %>
 </div>
 <% } %>
