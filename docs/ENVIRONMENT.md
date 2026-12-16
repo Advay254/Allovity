@@ -38,7 +38,7 @@ Every variable the app reads. Required values stop startup with a message that n
 | `SELF_PING`                     | `on` (default) or `off`. When on, the app requests its own public `/health` on a timer so a host that pauses idle apps keeps seeing traffic.                       | `on`    | `off`                            |
 | `SELF_PING_URL`                 | Public address to ping. First choice of the four below.                                                                                                             | none    | `https://www.example.com`        |
 | `PUBLIC_BASE_URL`               | Second choice for the ping address.                                                                                                                                 | none    | `https://www.example.com`        |
-| `SELF_PING_INTERVAL_SECONDS`    | Seconds between pings, 60 to 840. A random delay of up to 20 seconds is added to each.                                                                              | `300`   | `240`                            |
+| `SELF_PING_INTERVAL_SECONDS`    | Seconds between pings, 60 to 600. The first ping is sent 10 seconds after start.                                                                              | `180`   | `240`                            |
 | `SHUTDOWN_TIMEOUT_MS`           | How long in-flight requests get to finish on shutdown.                                                                                                                           | `10000`       | `10000`      |
 
 ## Admin
@@ -62,7 +62,7 @@ The first two rows decide whether the admin area works at all. The rest have saf
 
 Boolean values accept `true`, `false`, `1`, `0`, `yes` and `no`.
 
-The ping address is the first of `SELF_PING_URL`, `PUBLIC_BASE_URL`, `PUBLIC_SITE_URL` and `RENDER_EXTERNAL_URL` that is set and valid. If none is known the ping stays off and one line says so in the log. It never follows redirects and times out after 10 seconds. Failures are logged once, then at most once an hour, with one line when it recovers.
+The ping address is the first of `SELF_PING_URL`, `RENDER_EXTERNAL_URL`, `PUBLIC_BASE_URL` and `PUBLIC_SITE_URL` that is set and valid. The host's own address comes before a custom domain on purpose: a custom domain can be answered by a proxy or a redirect before the request reaches the app, and that does not keep it awake. If none is known the ping stays off and one line says so in the log. It requests `/ping` like any visitor (redirects are followed) and gives up after 15 seconds. It logs its first five results, a summary once an hour, and each failure and recovery. A sleeping site cannot wake itself, so add an outside monitor on the address shown in Settings as the dependable backup.
 
 Passkeys add no variables. They are tied to the host of `PUBLIC_SITE_URL`, so open the admin on that address.
 

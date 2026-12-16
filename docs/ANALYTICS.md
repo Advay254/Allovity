@@ -26,6 +26,8 @@ Only these are accepted, with only these fields. The loader, the proxy and the s
 | `js_error` | browser | `message` (120 characters, no query strings, three per page view) |
 | `not_found` | server | `path`, `referrer` (without query string) |
 | `maintenance_hit` | server | `path` |
+| `assistant_opened` | browser | none |
+| `assistant_message` | browser | none |
 
 Server events pass the visitor's browser string and address to Umami so it can group visits. Known crawlers are skipped.
 

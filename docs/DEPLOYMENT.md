@@ -58,7 +58,7 @@ In the service logs a healthy start shows, in this order:
 Then request these paths on your address:
 
 - `/healthz` returns `{"status":"ok"}`.
-- `/health` returns `{"ok":true}`. It is the address the keep-awake ping requests. It is not rate limited, ignores maintenance mode and is logged at debug level.
+- `/ping` returns `pong` and `/health` returns `{"ok":true}`. `/ping` is the address the keep-awake check requests, and the one to give an outside monitor. It is not rate limited, ignores maintenance mode and is logged at debug level.
 - `/readyz` returns `{"status":"ready"}`. `{"status":"unavailable"}` means the app cannot reach the database: check `DATABASE_URL` and database availability.
 - `/` shows the home page.
 - `/admin` shows the 404 page, and `/YOUR-SLUG/login` shows the admin sign-in page (or "Admin is not configured" if `ADMIN_SECRET_KEY` is missing or malformed).

@@ -1,5 +1,17 @@
 # Version log
 
+## 2.2.0: Editor redesign, multi-page site, AI assistant, keep-alive fix
+
+- **Editing screens.** Every long form is now app-style: one title (the slim bar shows it only once the large one has scrolled away), a status row, fields in grouped sections with hairlines, 44px inputs at 16px, "optional" as a quiet tag, hints and live character counts under each field (amber near the limit, red over it), text areas that grow with their content, Search and sharing and Change note as collapsible groups, "Next" and "Done" on the keyboard, the first invalid field scrolled into view and shaken, and an action bar fixed to the bottom edge with an "Unsaved changes" marker. On wide screens the form sits in a 720px column with the bar sticky inside it. The same fields and bar apply to the settings, team, media and ownership forms.
+- **More sheet.** Scrolling the list up or down never closes it. It closes by dragging the handle or header, by dragging down when the list is already at the top at the moment the finger lands, by tapping outside, with Escape or the Close button. The same gesture code now serves the action menus.
+- **Keep awake.** The self-ping now requests `/ping` with a plain request (default headers, redirects followed, 15 second limit), first after 10 seconds, then every 3 minutes, and prefers the host's own address. It logs its first five results, one summary an hour, and every failure or recovery. Settings shows the last result, the count, and an address to give an outside monitor.
+- **Public site is now several pages.** The home page is a hero, an Explore grid and a closing call to action. New page How we work, a page per service, paged updates (9 a page), breadcrumbs everywhere, and richer update articles (reading time, table of contents, copy and share, previous and next, related). Sitemap, `llms.txt`, structured data, a web app manifest and print styles follow the new pages. The header tucks away while reading down.
+- **Home content moved.** The six Home fields that no longer belong there were copied, once, into the new How we work and Section headings items (live content stays live, an unpublished draft stays a draft). `docs/ASSISTANT.md` and the migration note below have the details.
+- **AI assistant.** An optional chat on the public pages that answers only from published content, using a provider and model you choose in Settings. Details: `docs/ASSISTANT.md`.
+- **Fixes.** The Activity list names automatic changes "The site" with a gear icon. A deliberate maintenance 503 is no longer logged as an error. A page entrance animation that trapped fixed bars is fixed.
+- **Tests and audit.** The suite is repaired and extended (328 tests, 0 failing), a test now compiles every template, and a new exposure test proves saved secrets never come back.
+- New environment variable defaults: `SELF_PING_INTERVAL_SECONDS` is now 180 (range 60 to 600). New table `assistant_counters`. New content types How we work and Section headings. No new runtime dependency.
+
 ## 2.1.0: Layout, analytics and polish
 
 - **Admin shell.** Under 1024px the admin works like a phone app: a quiet top bar whose large page title moves into the bar as you scroll, a bottom tab bar with a pill on the active tab, and a bottom sheet for More that closes by swiping down, tapping outside or the close button. From 1024px it is a sidebar layout with a quick find field in the top bar. The same shell, card style and gutters apply to every admin page.
