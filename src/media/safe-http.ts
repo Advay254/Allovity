@@ -13,7 +13,7 @@ export interface SafeRequest {
   /** Host name or address, without port. */
   host: string;
   port: number;
-  method: 'GET' | 'PUT' | 'DELETE' | 'HEAD';
+  method: 'GET' | 'PUT' | 'POST' | 'DELETE' | 'HEAD';
   /** Path and query, already encoded. */
   path: string;
   /** Includes Host. */
