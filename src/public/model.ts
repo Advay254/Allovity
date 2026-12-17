@@ -3,6 +3,8 @@ import { site as brand } from '../config/site.js';
 import type { SectionFlags } from '../config/nav.js';
 import { about } from '../content/definitions/about.js';
 import { home } from '../content/definitions/home.js';
+import { howWeWork } from '../content/definitions/how-we-work.js';
+import { pageIntros } from '../content/definitions/page-intros.js';
 import { siteSettings } from '../content/definitions/site-settings.js';
 import { renderMarkdown } from '../content/markdown.js';
 import {
@@ -168,16 +170,31 @@ export interface HomeView extends Seo {
   heroLead: string;
   primaryCtaLabel: string;
   secondaryCtaLabel: string;
-  servicesHeading: string;
-  servicesLead: string;
-  processHeading: string;
-  steps: Pair[];
-  whyHeading: string;
-  proof: Pair[];
+  exploreHeading: string;
+  explore: {
+    services: string;
+    products: string;
+    openSource: string;
+    process: string;
+    about: string;
+    updates: string;
+    contact: string;
+  };
   ctaHeading: string;
   ctaText: string;
   ctaLabel: string;
 }
+
+/** Used when an editor clears a card text. Every one can still be changed in the admin. */
+const EXPLORE_DEFAULTS = {
+  services: 'Five kinds of work, each with a clear outcome.',
+  products: 'Software we build and run ourselves.',
+  openSource: 'Code we maintain in the open.',
+  process: 'Listen, design, build, then look after it.',
+  about: 'Who we are and how we think.',
+  updates: 'News, releases and notes from the studio.',
+  contact: 'Tell us what you need to build.',
+};
 
 export async function loadHome(db: Db): Promise<HomeView> {
   const data = await singleton(db, home);
@@ -187,15 +204,66 @@ export async function loadHome(db: Db): Promise<HomeView> {
     heroLead: str(data.heroLead),
     primaryCtaLabel: str(data.primaryCtaLabel) || 'Start a project',
     secondaryCtaLabel: str(data.secondaryCtaLabel) || 'See what we do',
-    servicesHeading: str(data.servicesHeading) || 'What we build',
-    servicesLead: str(data.servicesLead),
-    processHeading: str(data.processHeading) || 'How we work',
-    steps: parsePairs(data.processSteps),
-    whyHeading: str(data.whyHeading) || 'Why Allovity',
-    proof: parsePairs(data.proofPoints),
+    exploreHeading: str(data.exploreHeading) || 'Explore',
+    explore: {
+      services: str(data.exploreServices) || EXPLORE_DEFAULTS.services,
+      products: str(data.exploreProducts) || EXPLORE_DEFAULTS.products,
+      openSource: str(data.exploreOpenSource) || EXPLORE_DEFAULTS.openSource,
+      process: str(data.exploreProcess) || EXPLORE_DEFAULTS.process,
+      about: str(data.exploreAbout) || EXPLORE_DEFAULTS.about,
+      updates: str(data.exploreUpdates) || EXPLORE_DEFAULTS.updates,
+      contact: str(data.exploreContact) || EXPLORE_DEFAULTS.contact,
+    },
     ctaHeading: str(data.ctaHeading) || 'Have something to build?',
     ctaText: str(data.ctaText),
     ctaLabel: str(data.ctaLabel) || 'Start a project',
+  };
+}
+
+export interface HowWeWorkView extends Seo {
+  heroTitle: string;
+  heroLead: string;
+  processHeading: string;
+  steps: Pair[];
+  whyHeading: string;
+  proof: Pair[];
+}
+
+export async function loadHowWeWork(db: Db): Promise<HowWeWorkView> {
+  const data = await singleton(db, howWeWork);
+  return {
+    ...seoOf(data),
+    heroTitle: str(data.heroTitle) || 'How we work',
+    heroLead: str(data.heroLead),
+    processHeading: str(data.processHeading) || 'From first call to launch',
+    steps: parsePairs(data.processSteps),
+    whyHeading: str(data.whyHeading) || 'Why Allovity',
+    proof: parsePairs(data.proofPoints),
+  };
+}
+
+export interface PageIntros {
+  services: { heading: string; lead: string };
+  products: { heading: string; lead: string };
+  openSource: { heading: string; lead: string };
+  updates: { heading: string; lead: string };
+}
+
+export async function loadPageIntros(db: Db): Promise<PageIntros> {
+  const data = await singleton(db, pageIntros);
+  const pick = (
+    heading: unknown,
+    lead: unknown,
+    fallback: string,
+  ): { heading: string; lead: string } => ({
+    heading: str(heading) || fallback,
+    lead: str(lead),
+  });
+  return {
+    services: pick(data.servicesHeading, data.servicesLead, 'What we build, and what you get.'),
+    products: pick(data.productsHeading, data.productsLead, 'Software we build and run.'),
+    openSource: pick(data.openSourceHeading, data.openSourceLead, 'Code we share.'),
+    updates: pick(data.updatesHeading, data.updatesLead, 'News and release notes.'),
   };
 }
 
