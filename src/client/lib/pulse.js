@@ -20,6 +20,8 @@
     cta_click: ['label'],
     outbound_click: ['host'],
     js_error: ['message'],
+    assistant_opened: [],
+    assistant_message: [],
   };
   var NAMES = ['name', 'email', 'need', 'budget', 'message'];
   var CHECKS = {
@@ -189,6 +191,9 @@
       /* never */
     }
   }
+
+  // The assistant widget reports through this. It is the same checked path as every event.
+  window.alTrack = track;
 
   /* First real interaction ---------------------------------------------------------------- */
   var TRIGGERS = ['scroll', 'touchstart', 'mousemove', 'click', 'keydown'];
