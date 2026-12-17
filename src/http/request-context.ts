@@ -27,9 +27,17 @@ export function requestContext(logger: Logger, adminSlug: string): RequestHandle
     res.on('finish', () => {
       const durationMs = Number(process.hrtime.bigint() - started) / 1e6;
       const path = maskAdminPath(req.originalUrl.split('?')[0] ?? '/', adminSlug).slice(0, 200);
-      const quiet = path === '/health' || path === '/healthz';
+      const quiet = path === '/health' || path === '/healthz' || path === '/ping';
+      // A deliberate 503 (the maintenance notice) is expected, so it is not an error.
+      const expected = res.locals.expectedStatus === true;
       const level =
-        res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : quiet ? 'debug' : 'info';
+        res.statusCode >= 500 && !expected
+          ? 'error'
+          : res.statusCode >= 400 && !expected
+            ? 'warn'
+            : quiet
+              ? 'debug'
+              : 'info';
       (res.locals.log as Logger)[level]('request', {
         method: req.method,
         path,

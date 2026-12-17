@@ -15,6 +15,9 @@ export interface PageMeta {
   /** Path of a social image, for example an asset URL. Defaults to the site image. */
   image?: string;
   noindex?: boolean;
+  /** Neighbouring pages of a paged list, for search engines. */
+  prevPath?: string;
+  nextPath?: string;
   /** Open Graph type. Articles also set published and modified. */
   ogType?: 'website' | 'article';
   published?: Date;
@@ -48,6 +51,8 @@ export function templateLocals(config: AppConfig, asset: AssetResolver): Request
       year: new Date().getFullYear(),
       /** The visit counter tag. Set per page by the public router, null everywhere else. */
       analytics: null,
+      /** The assistant widget tag. Set per page by the public router. */
+      assistant: null,
     });
     next();
   };
