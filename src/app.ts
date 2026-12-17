@@ -23,6 +23,8 @@ import { seoRouter } from './routes/seo.js';
 import { MemoryRateLimitStore, type RateLimitStore } from './security/rate-limit-store.js';
 import { createHealthService, type HealthService } from './services/health.js';
 import { Analytics } from './analytics/service.js';
+import { Assistant } from './assistant/service.js';
+import { assistantRouter } from './routes/assistant.js';
 import { ANIMATIONS_DIR, animationUrl, isAnimationName } from './public/animations.js';
 import { loadSite } from './public/model.js';
 import { join } from 'node:path';
@@ -42,6 +44,7 @@ export interface AppDependencies {
   assets?: AssetResolver;
   /** Share the visit measurement services with the server's timers. Built here when absent. */
   analytics?: Analytics;
+  assistant?: Assistant;
 }
 
 /**
@@ -69,6 +72,7 @@ export function createApp(deps: AppDependencies): Express {
     : randomBytes(32);
 
   const analytics = deps.analytics ?? new Analytics(pool, config, asset, logger);
+  const assistant = deps.assistant ?? new Assistant(pool, config);
 
   const app = express();
   app.disable('x-powered-by');
@@ -144,7 +148,7 @@ export function createApp(deps: AppDependencies): Express {
   });
 
   app.use(readinessRouter(health));
-  app.use(seoRouter(config, pool));
+  app.use(seoRouter(config, pool, asset));
   app.use(
     publicRouter({
       config,
@@ -154,9 +158,11 @@ export function createApp(deps: AppDependencies): Express {
       store: sharedStore,
       formKey,
       analytics,
+      assistant,
     }),
   );
-  app.use(`/${config.adminPathSlug}`, adminRouter(adminServices, config, analytics));
+  app.use(assistantRouter({ config, pool, assistant, store: sharedStore }));
+  app.use(`/${config.adminPathSlug}`, adminRouter(adminServices, config, analytics, assistant));
 
   app.use(
     createNotFoundHandler({

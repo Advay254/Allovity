@@ -12,7 +12,12 @@ import { bootstrapAdmin } from './admin/bootstrap.js';
 import { pruneNotifications } from './admin/notifications.js';
 import { pruneChallenges } from './admin/passkeys.js';
 import { pruneSessions } from './admin/sessions.js';
-import { refreshLegalCopy, seedContent } from './content/seed.js';
+import {
+  refreshAssistantCopy,
+  refreshLegalCopy,
+  seedContent,
+  upgradeHomeSplit,
+} from './content/seed.js';
 import { sweepMedia } from './media/services.js';
 import { Analytics } from './analytics/service.js';
 import { loadAssetResolver } from './lib/assets.js';
@@ -70,8 +75,10 @@ async function main(): Promise<void> {
     logger.info('RUN_MIGRATIONS is off, skipping the database schema update');
   }
 
+  await upgradeHomeSplit(pool, logger);
   await seedContent(pool, logger);
   await refreshLegalCopy(pool, logger);
+  await refreshAssistantCopy(pool, logger);
 
   const adminStore = new PostgresRateLimitStore(pool, { maxRows: 50_000 }, (error) =>
     logger.error('Admin rate limit store error', { err: error }),
