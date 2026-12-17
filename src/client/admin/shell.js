@@ -6,6 +6,74 @@
   var FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
   var narrow = window.matchMedia('(max-width: 767px)');
 
+  /* Shared bottom sheet gesture ----------------------------------------------------------------
+     A sheet closes by dragging down only when the drag starts on the handle or header, or on
+     the list while the list is scrolled to the very top at the moment the finger lands.
+     Scrolling a list up or down never closes it. ------------------------------------------- */
+  function sheetDrag(options) {
+    var panel = options.panel;
+    var scroller = options.scroller || null;
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var state = null;
+    var START = 10;
+
+    panel.addEventListener(
+      'touchstart',
+      function (event) {
+        if (!options.active() || event.touches.length !== 1) {
+          state = null;
+          return;
+        }
+        var inList = !!(scroller && scroller.contains(event.target));
+        state = {
+          y0: event.touches[0].clientY,
+          t0: Date.now(),
+          dy: 0,
+          drag: false,
+          dead: false,
+          inList: inList,
+          // Began at the top: the handle and header always count, a list only when unscrolled.
+          top: !inList || scroller.scrollTop <= 0,
+        };
+      },
+      { passive: true },
+    );
+
+    panel.addEventListener(
+      'touchmove',
+      function (event) {
+        if (!state || state.dead) return;
+        var dy = event.touches[0].clientY - state.y0;
+        if (!state.drag) {
+          if (Math.abs(dy) < START) return;
+          // Up, or started part way down a list, or the list has moved: it is a scroll.
+          if (dy < 0 || !state.top || (state.inList && scroller.scrollTop > 0)) {
+            state.dead = true;
+            return;
+          }
+          state.drag = true;
+          panel.style.transition = 'none';
+        }
+        if (event.cancelable) event.preventDefault();
+        state.dy = Math.max(0, dy - START);
+        panel.style.transform = 'translateY(' + state.dy + 'px)';
+      },
+      { passive: false },
+    );
+
+    var finish = function () {
+      var s = state;
+      state = null;
+      if (!s || !s.drag) return;
+      var fast = s.dy / Math.max(1, Date.now() - s.t0) > 0.6;
+      panel.style.transition = reduce ? 'none' : '';
+      panel.style.transform = '';
+      if (s.dy > 90 || (fast && s.dy > 40)) options.close();
+    };
+    panel.addEventListener('touchend', finish, { passive: true });
+    panel.addEventListener('touchcancel', finish, { passive: true });
+  }
+
   /* Drawer --------------------------------------------------------------------------------- */
   var drawer = document.getElementById('admin-drawer');
   var openers = document.querySelectorAll('[data-drawer-open]');
@@ -84,59 +152,18 @@
     };
     if (desktop.addEventListener) desktop.addEventListener('change', onChange);
 
-    /* Bottom sheet: drag the handle, or the sheet itself when it is scrolled to the top. ---- */
     var panel = drawer.querySelector('.drawer__panel');
     if (panel) {
-      var startY = 0;
-      var startT = 0;
-      var dragging = false;
-      var dy = 0;
-      var fromGrab = false;
-      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      panel.addEventListener(
-        'touchstart',
-        function (event) {
-          if (desktop.matches || event.touches.length !== 1) return;
-          fromGrab = !!(event.target.closest && event.target.closest('[data-sheet-grab]'));
-          if (!fromGrab && panel.scrollTop > 0) return;
-          startY = event.touches[0].clientY;
-          startT = Date.now();
-          dy = 0;
-          dragging = true;
+      sheetDrag({
+        panel: panel,
+        scroller: panel.querySelector('nav'),
+        active: function () {
+          return isOpen() && !desktop.matches;
         },
-        { passive: true },
-      );
-      panel.addEventListener(
-        'touchmove',
-        function (event) {
-          if (!dragging) return;
-          dy = event.touches[0].clientY - startY;
-          if (dy <= 0) {
-            dy = 0;
-            panel.style.transform = '';
-            return;
-          }
-          if (!fromGrab && panel.scrollTop > 0) return;
-          panel.style.transition = 'none';
-          panel.style.transform = 'translateY(' + dy + 'px)';
-        },
-        { passive: true },
-      );
-      var finish = function () {
-        if (!dragging) return;
-        dragging = false;
-        var fast = dy / Math.max(1, Date.now() - startT) > 0.6;
-        panel.style.transition = reduce ? 'none' : '';
-        if (dy > 90 || (fast && dy > 30)) {
-          panel.style.transform = '';
+        close: function () {
           closeDrawer(true);
-        } else {
-          panel.style.transform = '';
-        }
-        dy = 0;
-      };
-      panel.addEventListener('touchend', finish, { passive: true });
-      panel.addEventListener('touchcancel', finish, { passive: true });
+        },
+      });
     }
   }
 
@@ -187,6 +214,19 @@
     button.setAttribute('aria-expanded', 'true');
     current = { button: button, panel: panel, sheet: sheet };
     if (sheet) {
+      if (!panel.hasAttribute('data-sheet-bound')) {
+        panel.setAttribute('data-sheet-bound', '');
+        sheetDrag({
+          panel: panel,
+          scroller: panel,
+          active: function () {
+            return !!(current && current.panel === panel && current.sheet);
+          },
+          close: function () {
+            closeMenu(true);
+          },
+        });
+      }
       var layer = ensureScrim();
       layer.hidden = false;
       void layer.offsetWidth;
@@ -276,5 +316,26 @@
       );
       watch.observe(big);
     }
+  }
+
+  /* Focused screens (editors, details): the large title lives in the page, and the slim bar
+     shows a title only once the large one has scrolled away, so there is never both. -------- */
+  var slim = document.querySelector('.focusbar');
+  var heading = document.querySelector('main .page-title');
+  if (slim && heading && 'IntersectionObserver' in window) {
+    var barHeight = slim.offsetHeight || 56;
+    new IntersectionObserver(
+      function (entries) {
+        var entry = entries[entries.length - 1];
+        var gone = !entry.isIntersecting && entry.boundingClientRect.bottom < barHeight + 4;
+        slim.toggleAttribute('data-collapsed', gone);
+      },
+      { rootMargin: '-' + (barHeight + 4) + 'px 0px 0px 0px', threshold: 0 },
+    ).observe(heading);
+    var slimScroll = function () {
+      slim.toggleAttribute('data-scrolled', (window.pageYOffset || root.scrollTop) > 2);
+    };
+    window.addEventListener('scroll', slimScroll, { passive: true });
+    slimScroll();
   }
 })();

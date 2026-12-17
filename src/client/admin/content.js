@@ -38,7 +38,11 @@
     var max = counter.getAttribute('data-max');
     if (!input) return;
     function update() {
-      counter.textContent = input.value.length + ' of ' + max + ' characters';
+      var n = input.value.length;
+      var limit = Number(max);
+      counter.textContent = n + ' of ' + max;
+      counter.classList.toggle('is-near', n >= limit * 0.9 && n <= limit);
+      counter.classList.toggle('is-over', n > limit);
     }
     counter.hidden = false;
     input.addEventListener('input', update);
@@ -158,8 +162,11 @@
     return text.length > max ? text.slice(0, max - 1).replace(/\s+\S*$/, '') + '...' : text;
   }
   function update() {
-    var title = (seoTitle && seoTitle.value.trim()) || (pageTitle && pageTitle.value.trim()) || 'Page title';
-    var desc = (seoDesc && seoDesc.value.trim()) || 'No search description yet. Search engines will pick text from the page.';
+    var title =
+      (seoTitle && seoTitle.value.trim()) || (pageTitle && pageTitle.value.trim()) || 'Page title';
+    var desc =
+      (seoDesc && seoDesc.value.trim()) ||
+      'No search description yet. Search engines will pick text from the page.';
     titleEl.textContent = trim(title, 60);
     descEl.textContent = trim(desc, 160);
   }

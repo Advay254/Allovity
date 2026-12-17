@@ -231,6 +231,8 @@
     not_found: 'Missing pages',
     maintenance_hit: 'Visits during maintenance',
     js_error: 'Page errors',
+    assistant_opened: 'Assistant opened',
+    assistant_message: 'Assistant messages sent',
   };
 
   function funnel(f) {
@@ -280,6 +282,29 @@
       var g = rows('', cr.groups, 'name', 'hits').querySelector('.an-rows');
       if (g) c.appendChild(g);
     }
+    return c;
+  }
+
+  function assistantCard(a) {
+    var c = card('Assistant', "Chats with the site assistant, from this site's own counts.");
+    if (!a || (!a.conversations && !a.messages && !a.failures)) {
+      c.appendChild(empty('No assistant conversations in this period.'));
+      return c;
+    }
+    var dl = el('dl', 'an-speed');
+    [
+      ['Conversations', a.conversations],
+      ['Messages', a.messages],
+      ['Pages it opened', a.pages_opened],
+      ['Tool lookups', a.tool_calls],
+      ['Failed replies', a.failures],
+    ].forEach(function (r) {
+      var d = el('div');
+      d.appendChild(el('dt', '', r[0]));
+      d.appendChild(el('dd', '', fmt(r[1] || 0)));
+      dl.appendChild(d);
+    });
+    c.appendChild(dl);
     return c;
   }
 
@@ -406,6 +431,7 @@
     );
     g4.appendChild(crawlers(data.crawlers));
     wrap.appendChild(g4);
+    wrap.appendChild(assistantCard(data.assistant));
     wrap.appendChild(speed(data.speed));
     var foot = el('p', 'an-foot');
     foot.textContent =

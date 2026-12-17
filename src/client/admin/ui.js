@@ -3,6 +3,34 @@
 (function () {
   'use strict';
 
+  /* Copy to clipboard: the field next to the button is selected, so it still works by hand. */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-copy-button]'), function (button) {
+    var box = button.parentNode;
+    var source = box && box.querySelector('[data-copy-source]');
+    if (!source) return;
+    var label = button.querySelector('span');
+    var before = label ? label.textContent : '';
+    button.addEventListener('click', function () {
+      source.focus();
+      source.select();
+      var done = function () {
+        if (label) label.textContent = 'Copied';
+        window.setTimeout(function () {
+          if (label) label.textContent = before;
+        }, 1800);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(source.value).then(done, function () {});
+      } else {
+        try {
+          if (document.execCommand('copy')) done();
+        } catch (e) {
+          /* the text stays selected */
+        }
+      }
+    });
+  });
+
   /* Password show and hide ------------------------------------------------------------- */
   function hideAll() {
     Array.prototype.forEach.call(document.querySelectorAll('[data-pw]'), function (wrap) {
