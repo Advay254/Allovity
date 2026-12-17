@@ -13,6 +13,7 @@ import {
 import type { AdminServices } from '../../admin/services.js';
 import { recentlyReauthenticated } from '../../admin/sessions.js';
 import type { Analytics } from '../../analytics/service.js';
+import type { Assistant } from '../../assistant/service.js';
 import type { AnalyticsForm } from '../../analytics/settings.js';
 import { classify, failureText, resolveRange } from '../../analytics/umami-api.js';
 import { formBody } from '../../http/parsers.js';
@@ -27,7 +28,11 @@ const dayText = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
  * shell appears at once with placeholders. Figures come from Umami with a read-only login
  * kept on the server: the browser only ever sees counts.
  */
-export function analyticsRouter(svc: AdminServices, analytics: Analytics): Router {
+export function analyticsRouter(
+  svc: AdminServices,
+  analytics: Analytics,
+  assistant: Assistant,
+): Router {
   const router = Router();
   const base = (res: Response): string => res.locals.adminBase as string;
   const me = (res: Response): Loaded => stateOf(res).loaded as Loaded;
@@ -71,12 +76,22 @@ export function analyticsRouter(svc: AdminServices, analytics: Analytics): Route
       const crawlers = await analytics.crawlers
         .summary(dayText(range.from), dayText(range.to))
         .catch(() => ({ total: 0, rows: [], groups: [] }));
+      const assistantCounts = await assistant.counters.summary(
+        dayText(range.from),
+        dayText(range.to),
+      );
       try {
         const overview = await analytics.reader.overview(range);
-        res.json({ ...overview, openUrl, crawlers });
+        res.json({ ...overview, openUrl, crawlers, assistant: assistantCounts });
       } catch (error) {
         const kind = classify(error, svc.logger);
-        res.json({ state: kind, message: failureText(kind), openUrl, crawlers });
+        res.json({
+          state: kind,
+          message: failureText(kind),
+          openUrl,
+          crawlers,
+          assistant: assistantCounts,
+        });
       }
     }),
   );

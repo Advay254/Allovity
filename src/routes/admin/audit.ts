@@ -103,7 +103,7 @@ export function auditRouter(svc: AdminServices): Router {
 
       const personOf = (id: string): string => {
         if (id.startsWith('user:')) return accountNames.get(id.slice(5)) ?? 'A removed account';
-        if (id === 'system') return 'The system';
+        if (id === 'system') return 'The site (automatic)';
         if (id === 'anonymous') return 'Someone not signed in';
         return 'Someone';
       };

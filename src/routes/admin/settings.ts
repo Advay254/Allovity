@@ -28,12 +28,19 @@ import { FAILURE_TEXT } from '../../media/storage.js';
 import { isConfigured, type MediaSettings } from '../../media/types.js';
 import { emptyForm, field, flashFrom, reauthFailure, type FormState } from './shared.js';
 
-function hostingView(config: AppConfig['keepAlive']): {
+function hostingView(
+  config: AppConfig['keepAlive'],
+  siteUrl: string,
+): {
   state: string;
   interval: number;
   target: string;
+  source: string;
   lastAt: Date | null;
   lastResult: string;
+  total: number;
+  failed: number;
+  monitorUrl: string;
 } {
   const status = keepAliveStatus();
   const state =
@@ -42,10 +49,17 @@ function hostingView(config: AppConfig['keepAlive']): {
       : status.state === 'idle'
         ? 'Off (no public address known)'
         : 'Off';
+  let monitorUrl = '';
+  try {
+    monitorUrl = `${new URL(siteUrl).origin}/ping`;
+  } catch {
+    monitorUrl = '';
+  }
   return {
     state: config.enabled && status.state === 'off' ? 'Off' : state,
     interval: config.intervalSeconds,
     target: status.target ?? '',
+    source: status.source ?? '',
     lastAt: status.lastAt,
     lastResult:
       status.lastOk === null
@@ -53,6 +67,9 @@ function hostingView(config: AppConfig['keepAlive']): {
         : status.lastOk
           ? 'Worked'
           : `Failed: ${status.lastDetail}`,
+    total: status.total,
+    failed: status.failed,
+    monitorUrl,
   };
 }
 
@@ -91,7 +108,7 @@ export function settingsRouter(svc: AdminServices): Router {
           flash: flashFrom(req),
           maintenance: await readMaintenance(svc.pool, 0),
           messageMax: MESSAGE_MAX,
-          hosting: hostingView(svc.config.keepAlive),
+          hosting: hostingView(svc.config.keepAlive, svc.config.publicSiteUrl),
           sections: [
             {
               title: 'Brand and footer',
@@ -110,6 +127,12 @@ export function settingsRouter(svc: AdminServices): Router {
               text: 'How many admins and editors there can be, and who can review submissions.',
               href: `${base(res)}/settings/team`,
               icon: 'users',
+            },
+            {
+              title: 'AI assistant',
+              text: 'A chat on the public site that answers from your published pages. You choose the provider and model.',
+              href: `${base(res)}/settings/assistant`,
+              icon: 'message-circle',
             },
             {
               title: 'Analytics',
