@@ -524,6 +524,19 @@ CREATE TABLE IF NOT EXISTS crawler_hits (
 );
 CREATE INDEX IF NOT EXISTS crawler_hits_day_idx ON crawler_hits (day DESC);`,
   },
+  // -------------------------------------------------------------------- assistant counters
+  {
+    name: 'assistant counters',
+    sql: `
+CREATE TABLE IF NOT EXISTS assistant_counters (
+  day     date    NOT NULL,
+  metric  text    NOT NULL,
+  count   integer NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, metric),
+  CONSTRAINT assistant_counters_metric_length CHECK (char_length(metric) BETWEEN 1 AND 40),
+  CONSTRAINT assistant_counters_not_negative CHECK (count >= 0)
+);`,
+  },
 ];
 
 export interface SchemaResult {
