@@ -38,7 +38,7 @@
             seen.unobserve(entry.target);
           });
         },
-        { rootMargin: '0px', threshold: 0.01 },
+        { rootMargin: '0px 0px 12% 0px', threshold: 0 },
       );
       hidden.forEach(function (el) {
         seen.observe(el);
@@ -98,4 +98,55 @@
     },
     { passive: true },
   );
+
+  /* Header: tucks away while reading down, returns on any scroll up. Never while the menu is open. */
+  var header = document.querySelector('.site-header');
+  if (header) {
+    var lastY = window.pageYOffset;
+    var queued = false;
+    window.addEventListener(
+      'scroll',
+      function () {
+        if (queued) return;
+        queued = true;
+        window.requestAnimationFrame(function () {
+          queued = false;
+          var y = window.pageYOffset;
+          var delta = y - lastY;
+          if (root.classList.contains('is-locked') || y < 80) header.classList.remove('is-tucked');
+          else if (delta > 8) header.classList.add('is-tucked');
+          else if (delta < -6) header.classList.remove('is-tucked');
+          lastY = y;
+        });
+      },
+      { passive: true },
+    );
+    // Focus inside the header always brings it back.
+    header.addEventListener('focusin', function () {
+      header.classList.remove('is-tucked');
+    });
+  }
+
+  /* Quicker navigation: fetch a page's HTML as soon as a link is hovered or touched. */
+  var prefetched = {};
+  var prefetchCount = 0;
+  var conn = navigator.connection;
+  var saving = conn && (conn.saveData || /(^|-)2g$/.test(conn.effectiveType || ''));
+  function prefetch(event) {
+    if (saving || prefetchCount >= 6 || !event.target || !event.target.closest) return;
+    var link = event.target.closest('a[href]');
+    if (!link || link.origin !== location.origin || link.target === '_blank') return;
+    var path = link.pathname + link.search;
+    if (link.hash || prefetched[path] || path === location.pathname + location.search) return;
+    if (/^\/(static|media|animations|lib|assistant)\b/.test(link.pathname)) return;
+    prefetched[path] = true;
+    prefetchCount += 1;
+    var tag = document.createElement('link');
+    tag.rel = 'prefetch';
+    tag.href = path;
+    tag.as = 'document';
+    document.head.appendChild(tag);
+  }
+  document.addEventListener('mouseover', prefetch, { passive: true });
+  document.addEventListener('touchstart', prefetch, { passive: true });
 })();
