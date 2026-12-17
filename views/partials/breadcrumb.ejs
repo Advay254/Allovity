@@ -1,0 +1,8 @@
+<nav class="crumbs" aria-label="Breadcrumb">
+  <ol>
+    <li><a href="/">Home</a></li>
+    <% trail.forEach(function (c, i) { %>
+    <% if (i === trail.length - 1) { %><li aria-current="page"><%= c.label %></li><% } else if (c.href) { %><li><a href="<%= c.href %>"><%= c.label %></a></li><% } else { %><li><span><%= c.label %></span></li><% } %>
+    <% }) %>
+  </ol>
+</nav>
