@@ -29,6 +29,8 @@ export const legal: ContentDefinition = {
           'We count visits to understand which pages are useful. The count uses no cookies and builds no profile of you. It records the pages you view, where you came from (the referring site and any campaign tags in the address), your country, your device type, browser and operating system, how far you scroll, which buttons and links you select, whether you start or send the contact form, and how fast pages load. It does not record your name, your email address, anything you type, or your full IP address, and it does not follow you to other sites.',
           'Your browser may send a Do Not Track signal. This count does not act on it, because it holds no personal data.',
           'We also keep a daily total of visits by search engine and AI crawlers, by crawler name and section of the site. It holds no addresses.',
+          '## Chat assistant',
+          'If a chat assistant is shown on this site, the messages you type are sent to the AI service we use in order to write an answer. We do not store the text of your messages. Please do not include personal or confidential details in a chat.',
           '## What we do not do',
           'We do not run advertising scripts. We do not sell or share your details with advertisers.',
           '## How long we keep it',
