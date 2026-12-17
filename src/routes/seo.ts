@@ -4,6 +4,7 @@ import type { AppConfig } from '../config/env.js';
 import {
   loadAbout,
   loadHome,
+  loadHowWeWork,
   loadLegal,
   loadOpenSource,
   loadProducts,
@@ -17,7 +18,11 @@ const xml = (text: string): string =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /** robots.txt, sitemap.xml, llms.txt, llms-full.txt and security.txt. */
-export function seoRouter(config: Pick<AppConfig, 'publicSiteUrl'>, pool: pg.Pool): Router {
+export function seoRouter(
+  config: Pick<AppConfig, 'publicSiteUrl'>,
+  pool: pg.Pool,
+  asset: (name: string) => string,
+): Router {
   const router = Router();
   const origin = config.publicSiteUrl;
   const abs = (path: string): string => new URL(path, `${origin}/`).toString();
@@ -35,6 +40,7 @@ export function seoRouter(config: Pick<AppConfig, 'publicSiteUrl'>, pool: pg.Poo
         'User-agent: *',
         'Allow: /',
         'Disallow: /media/',
+        'Disallow: /assistant/',
         '',
         '# AI crawlers are welcome to read the public site.',
         'User-agent: GPTBot',
@@ -71,10 +77,33 @@ export function seoRouter(config: Pick<AppConfig, 'publicSiteUrl'>, pool: pg.Poo
       .catch(() => res.status(503).end());
   });
 
+  router.get('/site.webmanifest', (_req, res, next) => {
+    (async () => {
+      const site = await loadSite(pool);
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.type('application/manifest+json').send(
+        JSON.stringify({
+          name: site.name,
+          short_name: site.name.slice(0, 12),
+          description: site.description,
+          start_url: '/',
+          display: 'browser',
+          background_color: '#f7f9fc',
+          theme_color: site.themeColor,
+          icons: [
+            { src: asset('brand.apple-touch-icon.png'), sizes: '180x180', type: 'image/png' },
+            { src: asset('brand.favicon-32.png'), sizes: '32x32', type: 'image/png' },
+          ],
+        }),
+      );
+    })().catch(next);
+  });
+
   router.get('/sitemap.xml', (_req, res, next) => {
     (async () => {
       const site = await loadSite(pool);
-      const [products, projects, updates, legal] = await Promise.all([
+      const [services, products, projects, updates, legal] = await Promise.all([
+        loadServices(pool),
         site.flags.products ? loadProducts(pool) : [],
         site.flags.openSource ? loadOpenSource(pool) : [],
         loadUpdates(pool),
@@ -83,19 +112,26 @@ export function seoRouter(config: Pick<AppConfig, 'publicSiteUrl'>, pool: pg.Poo
       const entries: Array<{ path: string; modified?: Date }> = [
         { path: '/' },
         { path: '/services' },
+        { path: '/how-we-work' },
         { path: '/about' },
         { path: '/contact' },
       ];
+      for (const item of services) entries.push({ path: `/services/${item.slug}` });
       if (site.flags.products) {
         entries.push({ path: '/products' });
-        for (const item of products) entries.push({ path: `/products/${item.slug}`, modified: item.modified });
+        for (const item of products)
+          entries.push({ path: `/products/${item.slug}`, modified: item.modified });
       }
       if (projects.length > 0 || site.flags.openSource) entries.push({ path: '/open-source' });
       if (updates.length > 0) {
         entries.push({ path: '/updates', modified: updates[0]?.modified as Date });
-        for (const item of updates) entries.push({ path: `/updates/${item.slug}`, modified: item.modified });
+        const pageCount = Math.ceil(updates.length / 9);
+        for (let n = 2; n <= pageCount; n++) entries.push({ path: `/updates?page=${n}` });
+        for (const item of updates)
+          entries.push({ path: `/updates/${item.slug}`, modified: item.modified });
       }
-      for (const item of legal) entries.push({ path: `/legal/${item.slug}`, modified: item.modified });
+      for (const item of legal)
+        entries.push({ path: `/legal/${item.slug}`, modified: item.modified });
       const urls = entries
         .map(
           (entry) =>
@@ -126,11 +162,13 @@ export function seoRouter(config: Pick<AppConfig, 'publicSiteUrl'>, pool: pg.Poo
       const lines = [`# ${site.name}`, '', `> ${site.description}`, '', '## Pages', ''];
       lines.push(`- [Home](${abs('/')}): ${site.tagline}`);
       lines.push(`- [Services](${abs('/services')}): ${services.map((s) => s.title).join(', ')}`);
+      lines.push(`- [How we work](${abs('/how-we-work')}): The process and why clients choose us`);
       lines.push(`- [About](${abs('/about')}): The studio and its founder`);
       lines.push(`- [Contact](${abs('/contact')}): Start a project`);
       if (products.length > 0) {
         lines.push('', '## Products', '');
-        for (const p of products) lines.push(`- [${p.name}](${abs(`/products/${p.slug}`)}): ${p.pitch}`);
+        for (const p of products)
+          lines.push(`- [${p.name}](${abs(`/products/${p.slug}`)}): ${p.pitch}`);
       }
       if (projects.length > 0) {
         lines.push('', '## Open source', '');
@@ -138,7 +176,8 @@ export function seoRouter(config: Pick<AppConfig, 'publicSiteUrl'>, pool: pg.Poo
       }
       if (updates.length > 0) {
         lines.push('', '## Updates', '');
-        for (const u of updates.slice(0, 20)) lines.push(`- [${u.title}](${abs(`/updates/${u.slug}`)}): ${u.summary}`);
+        for (const u of updates.slice(0, 20))
+          lines.push(`- [${u.title}](${abs(`/updates/${u.slug}`)}): ${u.summary}`);
       }
       lines.push('', '## Legal', '');
       for (const l of legal) lines.push(`- [${l.title}](${abs(`/legal/${l.slug}`)})`);
@@ -158,7 +197,12 @@ export function seoRouter(config: Pick<AppConfig, 'publicSiteUrl'>, pool: pg.Poo
         site.flags.openSource ? loadOpenSource(pool) : [],
         loadUpdates(pool),
       ]);
+      const hww = await loadHowWeWork(pool);
       const out: string[] = [`# ${site.name}`, '', `> ${site.description}`, '', home.heroLead, ''];
+      out.push('## How we work', '');
+      for (const step of hww.steps) out.push(`- ${step.title}: ${step.text}`);
+      for (const point of hww.proof) out.push(`- ${point.title}: ${point.text}`);
+      out.push('');
       out.push('## Services', '');
       for (const s of services) {
         out.push(`### ${s.title}`, '', s.outcome, '');
@@ -183,7 +227,14 @@ export function seoRouter(config: Pick<AppConfig, 'publicSiteUrl'>, pool: pg.Poo
       if (updates.length > 0) {
         out.push('## Updates', '');
         for (const u of updates.slice(0, 20)) {
-          out.push(`### ${u.title}`, '', u.date.toISOString().slice(0, 10), '', htmlToText(u.bodyHtml) || u.summary, '');
+          out.push(
+            `### ${u.title}`,
+            '',
+            u.date.toISOString().slice(0, 10),
+            '',
+            htmlToText(u.bodyHtml) || u.summary,
+            '',
+          );
         }
       }
       text(res, out.join('\n'));

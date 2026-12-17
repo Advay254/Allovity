@@ -20,9 +20,12 @@ import { loadImages, type PublicImages } from '../public/images.js';
 import { readMaintenance, retryAfterSeconds } from '../public/maintenance.js';
 import { animationUrl } from '../public/animations.js';
 import type { Analytics } from '../analytics/service.js';
+import type { Assistant } from '../assistant/service.js';
 import {
   loadAbout,
   loadHome,
+  loadHowWeWork,
+  loadPageIntros,
   loadLegal,
   loadOpenSource,
   loadProduct,
@@ -46,12 +49,13 @@ export interface PublicDeps {
   store: RateLimitStore;
   formKey: Buffer;
   analytics: Analytics;
+  assistant: Assistant;
 }
 
 const HTML_CACHE = 'public, max-age=0, must-revalidate';
 
 export function publicRouter(deps: PublicDeps): Router {
-  const { config, pool, logger, media, store, formKey, analytics } = deps;
+  const { config, pool, logger, media, store, formKey, analytics, assistant } = deps;
   const router = Router();
   const origin = config.publicSiteUrl;
 
@@ -76,6 +80,7 @@ export function publicRouter(deps: PublicDeps): Router {
       });
       const maintenance = await readMaintenance(pool);
       if (maintenance.on) {
+        res.locals.expectedStatus = true;
         res.status(503).setHeader('Retry-After', String(retryAfterSeconds(maintenance)));
         res.setHeader('Cache-Control', 'no-store');
         analytics.events.fire(req, {
@@ -99,6 +104,7 @@ export function publicRouter(deps: PublicDeps): Router {
         return;
       }
       res.locals.analytics = await analytics.tagFor(req);
+      res.locals.assistant = await assistant.tag();
       next();
     })().catch(next);
   };
@@ -142,16 +148,48 @@ export function publicRouter(deps: PublicDeps): Router {
   // ---------------------------------------------------------------------------- home
   get('/', async (req, res) => {
     const site = siteOf(res);
-    const [content, services, products, openSource, updates] = await Promise.all([
-      loadHome(pool),
-      loadServices(pool),
-      site.flags.products ? loadProducts(pool) : Promise.resolve([]),
-      site.flags.openSource ? loadOpenSource(pool) : Promise.resolve([]),
-      loadUpdates(pool),
-    ]);
-    const featured = products.slice(0, 3);
-    const images = await imagesFor([content.shareImageId, ...featured.map((p) => p.imageId)], site);
+    const content = await loadHome(pool);
+    const images = await imagesFor([content.shareImageId], site);
     const description = content.seoDescription || site.description;
+    const cards = [
+      {
+        label: 'Services',
+        href: '/services',
+        icon: 'layers',
+        text: content.explore.services,
+        on: true,
+      },
+      {
+        label: 'Products',
+        href: '/products',
+        icon: 'package',
+        text: content.explore.products,
+        on: site.flags.products,
+      },
+      {
+        label: 'Open source',
+        href: '/open-source',
+        icon: 'git-branch',
+        text: content.explore.openSource,
+        on: site.flags.openSource,
+      },
+      {
+        label: 'How we work',
+        href: '/how-we-work',
+        icon: 'workflow',
+        text: content.explore.process,
+        on: true,
+      },
+      { label: 'About', href: '/about', icon: 'users', text: content.explore.about, on: true },
+      {
+        label: 'Updates',
+        href: '/updates',
+        icon: 'newspaper',
+        text: content.explore.updates,
+        on: site.flags.updates,
+      },
+      { label: 'Contact', href: '/contact', icon: 'mail', text: content.explore.contact, on: true },
+    ].filter((card) => card.on);
     await show(
       req,
       res,
@@ -161,28 +199,49 @@ export function publicRouter(deps: PublicDeps): Router {
         ...(content.seoTitle ? { title: content.seoTitle } : {}),
         description,
         canonicalPath: '/',
-        pageScript: 'pages/home.js',
-        extraScript: 'media/placeholder.js',
         jsonLd: seo(res).home(),
       },
       images,
       content.shareImageId,
+      { content, explore: cards },
+    );
+  });
+
+  // ---------------------------------------------------------------------- how we work
+  get('/how-we-work', async (req, res) => {
+    const site = siteOf(res);
+    const [content, home] = await Promise.all([loadHowWeWork(pool), loadHome(pool)]);
+    const images = await imagesFor([content.shareImageId], site);
+    const description =
+      content.seoDescription ||
+      content.heroLead ||
+      'How the studio works: listen, design, build, then launch and look after it.';
+    await show(
+      req,
+      res,
+      'pages/how-we-work',
       {
-        content,
-        services,
-        featured,
-        openSource: openSource.slice(0, 3),
-        updates: updates.slice(0, 3),
+        pageId: 'how-we-work',
+        title: content.seoTitle || content.heroTitle,
+        description,
+        canonicalPath: '/how-we-work',
+        jsonLd: seo(res).page('WebPage', '/how-we-work', content.heroTitle, description, [
+          { name: 'How we work', path: '/how-we-work' },
+        ]),
       },
+      images,
+      content.shareImageId,
+      { content, cta: { heading: home.ctaHeading, text: home.ctaText, label: home.ctaLabel } },
     );
   });
 
   // ------------------------------------------------------------------------ services
   get('/services', async (req, res) => {
     const site = siteOf(res);
-    const [services, home] = await Promise.all([loadServices(pool), loadHome(pool)]);
+    const [services, intros] = await Promise.all([loadServices(pool), loadPageIntros(pool)]);
     const images = await imagesFor([], site);
     const description =
+      intros.services.lead ||
       'Web applications, automation and integrations, APIs and gateways, AI and chat systems, and maintenance from an independent engineering studio.';
     await show(
       req,
@@ -199,7 +258,39 @@ export function publicRouter(deps: PublicDeps): Router {
       },
       images,
       '',
-      { services, lead: home.servicesLead, needs: NEEDS },
+      { services, heading: intros.services.heading, lead: intros.services.lead },
+    );
+  });
+
+  get('/services/:slug', async (req, res, next) => {
+    const site = siteOf(res);
+    const services = await loadServices(pool);
+    const service = services.find((entry) => entry.slug === req.params.slug);
+    if (!service) return next();
+    const images = await imagesFor([], site);
+    const path = `/services/${service.slug}`;
+    const description = service.outcome;
+    await show(
+      req,
+      res,
+      'pages/service',
+      {
+        pageId: 'service',
+        title: service.title,
+        description,
+        canonicalPath: path,
+        jsonLd: seo(res).page('WebPage', path, service.title, description, [
+          { name: 'Services', path: '/services' },
+          { name: service.title, path },
+        ]),
+      },
+      images,
+      '',
+      {
+        service,
+        others: services.filter((entry) => entry.slug !== service.slug).slice(0, 3),
+        needs: NEEDS,
+      },
     );
   });
 
@@ -207,12 +298,12 @@ export function publicRouter(deps: PublicDeps): Router {
   get('/products', async (req, res, next) => {
     const site = siteOf(res);
     if (!site.flags.products) return next();
-    const products = await loadProducts(pool);
+    const [products, intros] = await Promise.all([loadProducts(pool), loadPageIntros(pool)]);
     const images = await imagesFor(
       products.map((p) => p.imageId),
       site,
     );
-    const description = 'Software products built and run by Allovity.';
+    const description = intros.products.lead || 'Software products built and run by Allovity.';
     await show(
       req,
       res,
@@ -229,7 +320,7 @@ export function publicRouter(deps: PublicDeps): Router {
       },
       images,
       '',
-      { products },
+      { products, heading: intros.products.heading, lead: intros.products.lead },
     );
   });
 
@@ -270,9 +361,9 @@ export function publicRouter(deps: PublicDeps): Router {
   get('/open-source', async (req, res, next) => {
     const site = siteOf(res);
     if (!site.flags.openSource) return next();
-    const projects = await loadOpenSource(pool);
+    const [projects, intros] = await Promise.all([loadOpenSource(pool), loadPageIntros(pool)]);
     const images = await imagesFor([], site);
-    const description = 'Open source projects maintained by Allovity.';
+    const description = intros.openSource.lead || 'Open source projects maintained by Allovity.';
     await show(
       req,
       res,
@@ -288,7 +379,7 @@ export function publicRouter(deps: PublicDeps): Router {
       },
       images,
       '',
-      { projects },
+      { projects, heading: intros.openSource.heading, lead: intros.openSource.lead },
     );
   });
 
@@ -322,22 +413,39 @@ export function publicRouter(deps: PublicDeps): Router {
 
   // ------------------------------------------------------------------------- updates
   get('/updates', async (req, res, next) => {
-    const updates = await loadUpdates(pool);
-    if (updates.length === 0) return next();
+    const [all, intros] = await Promise.all([loadUpdates(pool), loadPageIntros(pool)]);
+    if (all.length === 0) return next();
+    const PAGE_SIZE = 9;
+    const pages = Math.max(1, Math.ceil(all.length / PAGE_SIZE));
+    const raw = typeof req.query.page === 'string' ? req.query.page : '1';
+    const page = /^\d{1,4}$/.test(raw) ? Number(raw) : 1;
+    // An out of range or odd page number goes to the first page, with a permanent address.
+    if (
+      page < 1 ||
+      page > pages ||
+      (req.query.page !== undefined && (page === 1 || raw !== String(page)))
+    ) {
+      res.redirect(301, page > 1 && page <= pages ? `/updates?page=${page}` : '/updates');
+      return;
+    }
+    const updates = all.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
     const images = await imagesFor(
       updates.map((u) => u.imageId),
       siteOf(res),
     );
-    const description = 'News, releases and notes from the studio.';
+    const description = intros.updates.lead || 'News, releases and notes from the studio.';
+    const path = page === 1 ? '/updates' : `/updates?page=${page}`;
     await show(
       req,
       res,
       'pages/updates',
       {
         pageId: 'updates',
-        title: 'Updates',
+        title: page === 1 ? 'Updates' : `Updates, page ${page}`,
         description,
-        canonicalPath: '/updates',
+        canonicalPath: path,
+        ...(page > 1 ? { prevPath: page === 2 ? '/updates' : `/updates?page=${page - 1}` } : {}),
+        ...(page < pages ? { nextPath: `/updates?page=${page + 1}` } : {}),
         extraScript: 'media/placeholder.js',
         jsonLd: seo(res).page('CollectionPage', '/updates', 'Updates', description, [
           { name: 'Updates', path: '/updates' },
@@ -345,13 +453,19 @@ export function publicRouter(deps: PublicDeps): Router {
       },
       images,
       '',
-      { updates },
+      { updates, page, pages, heading: intros.updates.heading, lead: intros.updates.lead },
     );
   });
 
   get('/updates/:slug', async (req, res, next) => {
     const update = await loadUpdate(pool, String(req.params.slug ?? ''));
     if (!update) return next();
+    const everything = await loadUpdates(pool);
+    const at = everything.findIndex((entry) => entry.slug === update.slug);
+    const words = update.bodyHtml
+      .replace(/<[^>]*>/g, ' ')
+      .split(/\s+/)
+      .filter(Boolean).length;
     const images = await imagesFor([update.imageId, update.shareImageId], siteOf(res));
     const path = `/updates/${update.slug}`;
     const description = update.seoDescription || shorten(update.summary, 160);
@@ -368,7 +482,7 @@ export function publicRouter(deps: PublicDeps): Router {
         ogType: 'article',
         published: update.date,
         modified: update.modified,
-        extraScript: 'media/placeholder.js',
+        extraScript: ['media/placeholder.js', 'pages/article.js'],
         jsonLd: seo(res).article({
           path,
           title: update.title,
@@ -380,7 +494,13 @@ export function publicRouter(deps: PublicDeps): Router {
       },
       images,
       update.shareImageId || update.imageId,
-      { update },
+      {
+        update,
+        readMinutes: Math.max(1, Math.round(words / 200)),
+        prev: at >= 0 ? (everything[at + 1] ?? null) : null,
+        next: at > 0 ? (everything[at - 1] ?? null) : null,
+        related: everything.filter((entry) => entry.slug !== update.slug).slice(0, 3),
+      },
     );
   });
 
