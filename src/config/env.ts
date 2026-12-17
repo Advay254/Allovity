@@ -519,18 +519,20 @@ function loadKeepAlive(env: Env, warnings: string[]): KeepAliveConfig {
   const intervalSeconds = readOptional(
     env,
     'SELF_PING_INTERVAL_SECONDS',
-    int(60, 840),
-    300,
-    'must be a whole number from 60 to 840',
+    int(60, 600),
+    180,
+    'must be a whole number from 60 to 600',
     warnings,
   );
   // First one that is set and valid wins: an explicit ping address, a base address, the site
   // address the app already requires, then the address a host such as Render provides.
   const candidates: Array<[NonNullable<KeepAliveConfig['source']>, string | undefined]> = [
     ['SELF_PING_URL', env.SELF_PING_URL],
+    // The host's own address goes straight to the host. A custom domain may be answered by a
+    // proxy or a redirect before the request ever reaches the app, which does not keep it awake.
+    ['RENDER_EXTERNAL_URL', env.RENDER_EXTERNAL_URL],
     ['PUBLIC_BASE_URL', env.PUBLIC_BASE_URL],
     ['PUBLIC_SITE_URL', env.PUBLIC_SITE_URL],
-    ['RENDER_EXTERNAL_URL', env.RENDER_EXTERNAL_URL],
   ];
   let url: string | null = null;
   let source: KeepAliveConfig['source'] = null;

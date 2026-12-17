@@ -15,6 +15,7 @@ export function primaryNav(flags: SectionFlags): NavItem[] {
   const items: NavItem[] = [{ label: 'Services', href: '/services' }];
   if (flags.products) items.push({ label: 'Products', href: '/products' });
   if (flags.openSource) items.push({ label: 'Open source', href: '/open-source' });
+  items.push({ label: 'How we work', href: '/how-we-work' });
   items.push({ label: 'About', href: '/about' });
   if (flags.updates) items.push({ label: 'Updates', href: '/updates' });
   return items;
