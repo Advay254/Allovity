@@ -63,6 +63,8 @@ export const BROWSER_EVENTS: Record<string, string[]> = {
   cta_click: ['label'],
   outbound_click: ['host'],
   js_error: ['message'],
+  assistant_opened: [],
+  assistant_message: [],
 };
 
 export const SERVER_EVENTS: Record<string, string[]> = {
