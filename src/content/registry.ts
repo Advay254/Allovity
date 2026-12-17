@@ -2,6 +2,8 @@ import { FIELD_KINDS, type ContentDefinition } from './types.js';
 import { ICON_NAMES, maxLengthOf } from './validate.js';
 import { about } from './definitions/about.js';
 import { home } from './definitions/home.js';
+import { howWeWork } from './definitions/how-we-work.js';
+import { pageIntros } from './definitions/page-intros.js';
 import { legal } from './definitions/legal.js';
 import { openSource } from './definitions/open-source.js';
 import { products } from './definitions/products.js';
@@ -52,12 +54,14 @@ export function checkDefinition(def: ContentDefinition): void {
 
 const DEFINITIONS: readonly ContentDefinition[] = [
   home,
+  howWeWork,
   services,
   products,
   openSource,
   about,
   updates,
   legal,
+  pageIntros,
   siteSettings,
 ];
 for (const def of DEFINITIONS) checkDefinition(def);
