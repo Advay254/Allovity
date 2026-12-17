@@ -16,6 +16,7 @@ export type KeyPurpose =
   | 'identifier-hash'
   | 'media-storage-secret'
   | 'contact-form'
+  | 'assistant-secret'
   | 'analytics-secret';
 
 const SALT = Buffer.from('allovity-admin-keys-v1', 'utf8');
