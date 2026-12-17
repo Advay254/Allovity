@@ -2399,7 +2399,7 @@
   }
 
   .content__inner {
-    animation: page-in 220ms ease-out both;
+    animation: page-in 220ms ease-out backwards;
   }
 
   .skeleton {
@@ -3190,6 +3190,240 @@
       flex: 1 1 0;
       padding-inline: 0.5rem;
       min-width: 0;
+    }
+  }
+}
+
+@layer components {
+  .avatar--system {
+    @apply bg-primary-soft text-link;
+  }
+
+  .avatar--system svg {
+    @apply h-[55%] w-[55%];
+  }
+}
+
+@layer components {
+  @media (max-width: 767.98px) {
+    .menu__panel[data-open] {
+      max-height: min(70dvh, 28rem);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+  }
+
+  .drawer__panel > nav {
+    overscroll-behavior: contain;
+  }
+}
+
+@layer components {
+  .an-note--ok {
+    @apply bg-success-soft;
+  }
+}
+
+/* v2.2.0: forms that feel like a phone app. Layout and interaction only. -------------------- */
+@layer components {
+  /* One title: the slim bar's title appears only when the large one has scrolled away. */
+  .focusbar {
+    border-bottom-color: transparent;
+    background: rgb(var(--c-bg) / 0.92);
+    backdrop-filter: saturate(1.4) blur(14px);
+    -webkit-backdrop-filter: saturate(1.4) blur(14px);
+    transition:
+      border-color 200ms ease-out,
+      background-color 200ms ease-out;
+  }
+
+  .focusbar[data-scrolled] {
+    @apply border-line bg-surface/95;
+  }
+
+  .focusbar__title {
+    opacity: 0;
+    transform: translateY(6px);
+    transition:
+      opacity 180ms ease-out,
+      transform 180ms ease-out;
+  }
+
+  .focusbar[data-collapsed] .focusbar__title {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Fields: compact, 44px, 16px text so phones do not zoom in. */
+  .field__input {
+    @apply h-11 text-[1rem];
+  }
+
+  .field__input--area {
+    @apply min-h-[5.25rem] resize-none overflow-hidden py-2.5 leading-6;
+  }
+
+  .field {
+    @apply gap-1.5;
+  }
+
+  .field__tag {
+    @apply ml-1 rounded-sm bg-sunken px-1.5 py-px align-middle text-[0.6875rem] font-medium uppercase tracking-wide text-muted;
+  }
+
+  .field__meta {
+    @apply flex items-start justify-between gap-3;
+  }
+
+  .field__meta:empty {
+    display: none;
+  }
+
+  .field__count {
+    @apply ml-auto shrink-0 text-a-caption tabular-nums text-muted;
+  }
+
+  .field__count.is-near {
+    @apply font-semibold text-warning;
+  }
+
+  .field__count.is-over {
+    @apply font-semibold text-danger;
+  }
+
+  @keyframes field-shake {
+    0%,
+    100% {
+      transform: translateX(0);
+    }
+    20% {
+      transform: translateX(-5px);
+    }
+    40% {
+      transform: translateX(5px);
+    }
+    60% {
+      transform: translateX(-3px);
+    }
+    80% {
+      transform: translateX(3px);
+    }
+  }
+
+  .field__input.is-shake {
+    animation: field-shake 360ms ease-in-out;
+  }
+
+  /* Grouped inset sections: a card whose fields are divided by hairlines. */
+  .card--group {
+    @apply p-0;
+  }
+
+  .card--group > .field,
+  .card--group > .field-row {
+    @apply px-4 py-3;
+  }
+
+  .card--group > .field + .field {
+    @apply border-t border-line;
+  }
+
+  .card .field + .field,
+  .card .stack--tight > .field + .field {
+    @apply border-t border-line pt-3;
+    margin-top: 0.75rem;
+  }
+
+  .card--group > .field + .field {
+    margin-top: 0;
+  }
+
+  .card .form,
+  .card .stack--tight {
+    @apply gap-3;
+  }
+
+  .acc--group {
+    @apply mt-4 overflow-hidden rounded-lg border border-line bg-surface;
+    box-shadow: 0 1px 2px rgb(var(--shadow-rgb) / 0.04);
+  }
+
+  .acc--group .acc__summary {
+    @apply min-h-[3rem] px-4;
+  }
+
+  .acc--group .acc__body {
+    @apply border-t border-line px-4 py-3;
+  }
+
+  .status-row {
+    @apply mb-1 flex flex-wrap items-center gap-x-3 gap-y-2;
+  }
+
+  .status-row__meta {
+    @apply text-a-caption text-muted;
+  }
+
+  .status-row__actions {
+    @apply ml-auto flex items-center gap-2;
+  }
+
+  /* The action bar sits on the very bottom edge on phones and tablets, with the form
+     scrolling behind it, and inside the column on wide screens. */
+  .actionbar--sticky {
+    @apply flex-wrap;
+  }
+
+  .actionbar__state {
+    @apply flex basis-full items-center gap-2 text-a-caption font-medium text-fg;
+  }
+
+  .actionbar__dot {
+    @apply h-2 w-2 rounded-full bg-warning;
+  }
+
+  @media (max-width: 1023.98px) {
+    .actionbar--sticky {
+      @apply fixed inset-x-0 bottom-0 z-40 gap-x-2 gap-y-1.5 border-t border-line px-4 pt-3;
+      background: rgb(var(--c-surface) / 0.96);
+      backdrop-filter: saturate(1.4) blur(14px);
+      -webkit-backdrop-filter: saturate(1.4) blur(14px);
+      padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+      box-shadow: 0 -4px 16px -8px rgb(var(--shadow-rgb) / 0.18);
+    }
+
+    .actionbar--sticky .btn-primary {
+      @apply flex-1;
+    }
+
+    body:has(.actionbar--sticky) .tabbar {
+      display: none;
+    }
+
+    body:has(.actionbar--sticky) .content {
+      padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .actionbar--sticky {
+      @apply sticky bottom-0 z-20 mt-5 gap-x-2 gap-y-1.5 border-t border-line px-0 pb-3 pt-3;
+      background: rgb(var(--c-bg));
+    }
+
+    .content__inner:has([data-app-form]) {
+      max-width: 45rem;
+      margin-inline: auto;
+    }
+  }
+
+  .app-form-wrap .dsec:first-child {
+    @apply mt-2;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .field__input.is-shake {
+      animation: none;
     }
   }
 }
