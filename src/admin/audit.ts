@@ -62,7 +62,9 @@ export type AuditAction =
   | 'enquiry.exported'
   | 'site.maintenance_changed'
   | 'analytics.settings_updated'
-  | 'analytics.connection_tested';
+  | 'analytics.connection_tested'
+  | 'assistant.settings_updated'
+  | 'assistant.connection_tested';
 
 export const AUDIT_ACTIONS: readonly AuditAction[] = [
   'auth.sign_in',
@@ -125,6 +127,8 @@ export const AUDIT_ACTIONS: readonly AuditAction[] = [
   'site.maintenance_changed',
   'analytics.settings_updated',
   'analytics.connection_tested',
+  'assistant.settings_updated',
+  'assistant.connection_tested',
 ];
 
 export interface AuditEvent {

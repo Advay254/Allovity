@@ -133,7 +133,7 @@ export async function latestChanges(
       actor,
       actorName:
         (row.display_name as string | null) ??
-        (actor === 'system' ? 'The system' : 'A removed account'),
+        (actor === 'system' ? 'The site' : 'A removed account'),
       avatarAssetId: (row.avatar_asset_id as string | null) ?? null,
       itemId: (row.entity_id as string | null) ?? null,
       type: (row.item_type as string | null) ?? String(meta.type ?? ''),
