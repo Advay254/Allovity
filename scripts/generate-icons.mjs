@@ -32,6 +32,8 @@ const ICONS = [
   'settings',
   'upload',
   'trash-2',
+  'grip-vertical',
+  'power',
   'layers',
   'heart',
   'bell',

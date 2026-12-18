@@ -168,6 +168,24 @@ const appIcon = async (size) =>
 
 emit('brand.mark.png', 'mark.png', await mark(96));
 emit('brand.logo-on-light.png', 'logo-on-light.png', logoPng);
+
+// The full logo (mark and wordmark) at 1x, 2x and 3x for each display width, so it stays sharp
+// on every screen. These are resized copies of the official artwork, never redrawn.
+const logoAt = (width) =>
+  sharp(logoPng).resize({ width, kernel: 'lanczos3' }).png({ compressionLevel: 9 }).toBuffer();
+for (const [name, width] of [
+  ['s', 120],
+  ['m', 160],
+  ['l', 220],
+]) {
+  for (const scale of [1, 2, 3]) {
+    emit(
+      `brand.logo-${name}-${scale}x.png`,
+      `logo-${name}@${scale}x.png`,
+      await logoAt(width * scale),
+    );
+  }
+}
 emit('brand.favicon-16.png', 'favicon-16x16.png', await mark(16));
 emit('brand.favicon-32.png', 'favicon-32x32.png', await mark(32));
 emit('brand.apple-touch-icon.png', 'apple-touch-icon.png', await appIcon(180));
