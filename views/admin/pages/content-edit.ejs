@@ -21,7 +21,7 @@
   <%- include('../partials/status-chip', { statusKey: shownKey, statusLabel: statusLabel }) %>
   <span class="status-row__meta">Version <span class="tabular-nums"><%= item.currentVersion %></span><% if (item.publishedVersion && (statusKey === 'published' || statusKey === 'changed')) { %>, live version <span class="tabular-nums"><%= item.publishedVersion %></span><% } %></span>
   <span class="status-row__actions">
-    <% if (showSubmit) { %><a class="btn btn-primary btn-sm max-md:hidden" href="<%= itemBase %>/submit"><%- icon('send') %><span>Submit for review</span></a><% } %>
+    <% if (showSubmit) { %><a class="btn btn-primary btn-sm max-md:hidden" href="<%= itemBase %>/submit"><%- icon('send') %><span>Send for review</span></a><% } %>
     <% if (showPublish) { %><a class="btn btn-primary btn-sm max-md:hidden" href="<%= itemBase %>/publish"><%- icon('send') %><span>Publish</span></a><% } %>
     <%- include('../partials/actions-menu', { menuId: 'item', menuItems: menu, menuLabel: 'More actions' }) %>
   </span>
@@ -89,7 +89,7 @@
     </fieldset>
     <div class="actionbar actionbar--sticky md:justify-start">
       <% if (!archived) { %><button type="submit" class="btn btn-primary"><span><%= item ? 'Save draft' : 'Create draft' %></span></button><% } %>
-      <% if (showSubmit) { %><a class="btn btn-secondary md:hidden" href="<%= itemBase %>/submit"><span>Submit</span></a><% } else if (showPublish) { %><a class="btn btn-secondary md:hidden" href="<%= itemBase %>/publish"><span>Publish</span></a><% } %>
+      <% if (showSubmit) { %><a class="btn btn-secondary md:hidden" href="<%= itemBase %>/submit"><span>Send for review</span></a><% } else if (showPublish) { %><a class="btn btn-secondary md:hidden" href="<%= itemBase %>/publish"><span>Publish</span></a><% } %>
       <a class="btn btn-quiet" href="<%= cancelHref %>"><span>Cancel</span></a>
     </div>
   </form>

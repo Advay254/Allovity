@@ -1,34 +1,39 @@
 <%
   var listUrl = adminBase + '/inbox';
   var base = listUrl + '/' + enquiry.id;
+  var chipKey = enquiry.status === 'new' ? 'info' : (enquiry.status === 'replied' ? 'approved' : 'archived');
+  var items = [];
+  if (enquiry.status !== 'replied') items.push({ label: 'Mark as replied', post: base + '/status', fields: { status: 'replied' }, icon: 'check' });
+  if (enquiry.status !== 'archived') items.push({ label: 'Archive', post: base + '/status', fields: { status: 'archived' }, icon: 'archive' });
+  else items.push({ label: 'Move back to inbox', post: base + '/status', fields: { status: 'new' }, icon: 'inbox' });
+  items.push({ sep: true });
+  items.push({ label: 'Delete', href: base + '/delete', icon: 'trash-2', danger: true });
 %>
-<%- include('../partials/page-header', {
-  title: enquiry.name,
-  subtitle: enquiry.email,
-  crumbs: [{ label: 'Inbox', href: listUrl }],
-  action: { label: 'Reply by email', href: mailto, icon: 'mail' }
-}) %>
 <% if (flash) { %><div class="mb-4"><%- include('../partials/alert', { kind: 'success', message: flash }) %></div><% } %>
-<section class="card" aria-labelledby="enquiry-title">
-  <h2 id="enquiry-title" class="sr-only">Enquiry details</h2>
-  <dl class="detail-list">
-    <dt>Status</dt><dd><%- include('../partials/status-chip', { statusKey: enquiry.status === 'new' ? 'info' : (enquiry.status === 'replied' ? 'approved' : 'archived'), statusLabel: statusLabels[enquiry.status] }) %></dd>
-    <dt>Received</dt><dd><%- include('../partials/time', { value: enquiry.createdAt }) %></dd>
-    <dt>Email</dt><dd><a class="link" href="<%= mailto %>"><%= enquiry.email %></a></dd>
-    <dt>Needs</dt><dd><%= enquiry.need || 'Not given' %></dd>
-    <dt>Budget</dt><dd><%= enquiry.budget || 'Not given' %></dd>
-  </dl>
-  <h3 class="mt-5 text-a-caption text-muted">Message</h3>
-  <p class="mt-1 whitespace-pre-wrap break-words text-a-body"><%= enquiry.message %></p>
-  <div class="actionbar mt-4">
-    <% if (enquiry.status !== 'replied') { %>
-    <form method="post" action="<%= base %>/status" data-submit-once><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="status" value="replied"><button type="submit" class="btn btn-primary btn-sm"><%- icon('check') %><span>Mark as replied</span></button></form>
-    <% } %>
-    <% if (enquiry.status !== 'archived') { %>
-    <form method="post" action="<%= base %>/status" data-submit-once><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="status" value="archived"><button type="submit" class="btn btn-secondary btn-sm"><%- icon('archive') %><span>Archive</span></button></form>
-    <% } else { %>
-    <form method="post" action="<%= base %>/status" data-submit-once><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="status" value="new"><button type="submit" class="btn btn-secondary btn-sm"><%- icon('inbox') %><span>Move back to inbox</span></button></form>
-    <% } %>
-    <a class="btn btn-quiet btn-sm" href="<%= base %>/delete"><%- icon('trash-2') %><span>Delete</span></a>
-  </div>
-</section>
+<article class="msg" aria-labelledby="page-title">
+  <header class="msg__head">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="<%= listUrl %>">Inbox</a></nav>
+    <div class="msg__top">
+      <div class="msg__who">
+        <h1 class="page-title msg__name" id="page-title"><%= enquiry.name %></h1>
+        <p class="msg__mail"><a class="link" href="<%= mailto %>"><%= enquiry.email %></a></p>
+      </div>
+      <div class="msg__actions">
+        <a class="btn btn-primary" href="<%= mailto %>" data-track="Inbox reply"><%- icon('mail') %><span>Reply by email</span></a>
+        <%- include('../partials/actions-menu', { menuId: 'enquiry', menuLabel: 'More actions for this message', menuItems: items }) %>
+      </div>
+    </div>
+    <p class="msg__meta"><%- include('../partials/status-chip', { statusKey: chipKey, statusLabel: statusLabels[enquiry.status] }) %><span class="msg__time"><%- include('../partials/time', { value: enquiry.createdAt }) %></span></p>
+  </header>
+  <section class="card msg__details" aria-label="Details">
+    <dl class="msg__grid">
+      <div><dt>Needs</dt><dd><%= enquiry.need || 'Not given' %></dd></div>
+      <div><dt>Budget</dt><dd><%= enquiry.budget || 'Not given' %></dd></div>
+      <div><dt>Received</dt><dd><%- include('../partials/time', { value: enquiry.createdAt }) %></dd></div>
+    </dl>
+  </section>
+  <section class="card msg__card" aria-labelledby="msg-label">
+    <h2 id="msg-label" class="msg__label">Message</h2>
+    <p class="msg__text"><%= enquiry.message %></p>
+  </section>
+</article>

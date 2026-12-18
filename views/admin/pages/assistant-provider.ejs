@@ -1,0 +1,43 @@
+<%- include('../partials/page-header', { title: existing ? 'Edit ' + existing.name : 'Add provider', subtitle: 'Any provider that uses the OpenAI chat format: OpenAI, OpenRouter, Groq, Together, a hosted open model and many others.', crumbs: [{ label: 'AI assistant', href: base + '/settings/assistant' }] }) %>
+<% if (!keyUsable) { %><div class="mb-4"><%- include('../partials/alert', { kind: 'warning', message: 'A key cannot be saved right now. Ask whoever set up the site to check the secret key.' }) %></div><% } %>
+<% if (form.errors.form) { %><div class="mb-4"><%- include('../partials/alert', { kind: 'danger', message: form.errors.form }) %></div><% } %>
+<form class="form form--app" method="post" action="<%= existing ? base + '/settings/assistant/providers/' + existing.id : base + '/settings/assistant/providers' %>" data-submit-once data-app-form data-provider-form data-models-url="<%= base %>/settings/assistant/providers/models" data-test-url="<%= base %>/settings/assistant/providers/test" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <% if (existing) { %><input type="hidden" name="id" value="<%= existing.id %>"><% } %>
+  <section class="card" aria-labelledby="conn-title">
+    <h2 id="conn-title" class="section-title">Connection</h2>
+    <div class="mt-3 stack--tight">
+      <%- include('../partials/field-input', { id: 'name', name: 'name', label: 'Name', hint: 'For you only, for example Main or Backup 1. Names must be different.', value: values.name, error: form.errors.name, required: true, maxlength: limits.providerName }) %>
+      <%- include('../partials/field-input', { id: 'baseUrl', name: 'baseUrl', label: 'Provider address', hint: 'Up to and including its version, for example the part ending in /v1. Must start with https://', value: values.baseUrl, error: form.errors.baseUrl, required: true, maxlength: 300, inputmode: 'url', spellcheck: 'false', extra: 'autocapitalize="off"' }) %>
+      <%- include('../partials/field-input', { id: 'apiKey', name: 'apiKey', label: 'API key', hint: hasKey ? 'A key is saved. Leave blank to keep it, or paste a new one to replace it.' : 'Stored encrypted and never shown again.', type: 'password', autocomplete: 'new-password', value: '', error: form.errors.apiKey, required: !hasKey, maxlength: 500, spellcheck: 'false' }) %>
+      <div class="field" data-combo-field>
+        <label class="field__label" for="model">Model</label>
+        <div class="combo" data-combo>
+          <div class="combo__row">
+            <input class="field__input" id="model" name="model" type="text" value="<%= values.model %>" maxlength="200" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="model-list" aria-autocomplete="list"<% if (form.errors.model) { %> aria-invalid="true" aria-describedby="model-error"<% } %>>
+            <button type="button" class="btn btn-secondary" data-load-models><span>Load models</span></button>
+          </div>
+          <ul class="combo__list" id="model-list" role="listbox" aria-label="Models" hidden></ul>
+        </div>
+        <p class="field__hint">Load the list and pick one, or type the model name yourself. Any name the provider uses is fine.</p>
+        <% if (form.errors.model) { %><p class="field__error" id="model-error"><%- icon('circle-alert', 'h-4 w-4') %><span><%= form.errors.model %></span></p><% } %>
+        <p class="an-note mt-2" data-status role="status" hidden></p>
+      </div>
+    </div>
+  </section>
+  <section class="card mt-4" aria-labelledby="use-title">
+    <h2 id="use-title" class="section-title">How it is used</h2>
+    <div class="mt-3 stack--tight">
+      <%- include('../partials/field-switch', { id: 'enabled', name: 'enabled', label: 'On', hint: 'Only providers that are on are tried.', value: values.enabled, error: '' }) %>
+      <%- include('../partials/field-switch', { id: 'fallback', name: 'fallback', label: 'Use as fallback', hint: 'Only used when the other providers fail.', value: values.fallback, error: '' }) %>
+    </div>
+  </section>
+  <div class="card mt-4">
+    <%- include('../partials/reauth', { needsPassword: needsPassword, form: form }) %>
+    <div class="actionbar actionbar--sticky flex-wrap">
+      <button type="submit" class="btn btn-primary"><span>Save provider</span></button>
+      <button type="button" class="btn btn-secondary" data-test-connection><span>Test connection</span></button>
+      <a class="btn btn-quiet" href="<%= base %>/settings/assistant"><span>Cancel</span></a>
+    </div>
+  </div>
+</form>
