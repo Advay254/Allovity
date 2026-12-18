@@ -148,7 +148,11 @@ export function publicRouter(deps: PublicDeps): Router {
   // ---------------------------------------------------------------------------- home
   get('/', async (req, res) => {
     const site = siteOf(res);
-    const content = await loadHome(pool);
+    const [content, services, how] = await Promise.all([
+      loadHome(pool),
+      loadServices(pool),
+      loadHowWeWork(pool),
+    ]);
     const images = await imagesFor([content.shareImageId], site);
     const description = content.seoDescription || site.description;
     const cards = [
@@ -203,7 +207,12 @@ export function publicRouter(deps: PublicDeps): Router {
       },
       images,
       content.shareImageId,
-      { content, explore: cards },
+      {
+        content,
+        explore: cards,
+        services: services.slice(0, 6),
+        process: { heading: how.processHeading, steps: how.steps.slice(0, 4) },
+      },
     );
   });
 

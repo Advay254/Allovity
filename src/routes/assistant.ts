@@ -1,7 +1,8 @@
 import type { Readable } from 'node:stream';
 import express, { Router, type NextFunction, type Request, type Response } from 'express';
 import type pg from 'pg';
-import { cleanHistory, runChat, type ChatEvent, FRIENDLY_ERROR } from '../assistant/chat.js';
+import { cleanRequest, MESSAGES, runChat, type ChatEvent } from '../assistant/chat.js';
+import { getPublishedSingleton } from '../content/read.js';
 import type { Assistant } from '../assistant/service.js';
 import type { AppConfig } from '../config/env.js';
 import { getClientIp, rateLimitKey } from '../lib/client-ip.js';
@@ -61,15 +62,10 @@ export function assistantRouter(deps: AssistantRouterDeps): Router {
       (async () => {
         if (!sameSite(req, deps.config.publicSiteUrl)) return fail(res, 403, 'Not allowed.');
         const cfg = await assistant.settings.config();
-        if (!cfg.active) return fail(res, 404, 'The assistant is off.');
-        const key = await assistant.settings.apiKey();
-        if (!key) return fail(res, 503, FRIENDLY_ERROR);
+        if (!cfg.active) return fail(res, 404, MESSAGES.off);
 
-        const history = cleanHistory(
-          (req.body as { messages?: unknown } | undefined)?.messages,
-          cfg.maxMessageChars,
-        );
-        if (!history) return fail(res, 400, 'That message could not be read.');
+        const request = cleanRequest(req.body, cfg.maxMessageChars);
+        if (!request) return fail(res, 400, MESSAGES.unreadable);
 
         let hit;
         try {
@@ -83,22 +79,14 @@ export function assistantRouter(deps: AssistantRouterDeps): Router {
         }
         if (hit.count > cfg.perHour) {
           res.setHeader('Retry-After', String(Math.max(1, Math.ceil(hit.resetMs / 1000))));
-          return fail(
-            res,
-            429,
-            'You have sent a lot of messages. Please try again a little later.',
-          );
+          return fail(res, 429, MESSAGES.rateLimited);
         }
         if ((await assistant.counters.today('messages')) >= cfg.dailyCap) {
-          return fail(
-            res,
-            429,
-            'The assistant has reached its limit for today. Please use the contact page.',
-          );
+          return fail(res, 429, MESSAGES.dailyCap);
         }
 
         assistant.counters.bump('messages');
-        if (history.length === 1) assistant.counters.bump('conversations');
+        if (request.firstMessage) assistant.counters.bump('conversations');
 
         res.status(200);
         res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
@@ -116,14 +104,27 @@ export function assistantRouter(deps: AssistantRouterDeps): Router {
           res.write(`data: ${JSON.stringify(event)}\n\n`);
           (res as unknown as { flush?: () => void }).flush?.();
         };
-        await runChat(history, {
-          db: pool,
-          counters: assistant.counters,
-          cfg,
-          apiKey: key,
-          emit,
-          holder,
-        });
+        const site = await getPublishedSingleton(pool, 'site-settings').catch(() => null);
+        const contactEmail =
+          typeof site?.data.contactEmail === 'string' ? site.data.contactEmail : '';
+        // Keeps the connection open through slow model calls so proxies do not close it.
+        const beat = setInterval(() => {
+          if (!res.writableEnded && !holder.closed) res.write(': keep-alive\n\n');
+        }, 15_000);
+        try {
+          await runChat(request, {
+            index: assistant.index,
+            providers: assistant.providers,
+            counters: assistant.counters,
+            breaker: assistant.breaker,
+            cfg,
+            blockContext: { contactUrl: '/contact', contactEmail },
+            emit,
+            holder,
+          });
+        } finally {
+          clearInterval(beat);
+        }
         if (!res.writableEnded) res.end();
       })().catch((error: unknown) => {
         if (res.headersSent) {
