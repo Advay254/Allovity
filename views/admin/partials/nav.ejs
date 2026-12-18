@@ -1,10 +1,23 @@
-<% navGroups.forEach(function (group) { %>
-<div class="navgroup">
-  <p class="navgroup__title" id="nav-<%= variant %>-<%= group.id %>"><%= group.label %></p>
-  <ul class="navlist" aria-labelledby="nav-<%= variant %>-<%= group.id %>">
-    <% group.items.forEach(function (item) { %>
-    <li><a class="navlink" href="<%= adminBase %><%= item.path === '/' ? '/' : item.path %>"<% if (item.id === navId || (item.id === 'content' && navId === 'content')) { %> aria-current="page"<% } %><% if (variant === 'drawer') { %> data-drawer-close<% } %>><%- icon(item.icon) %><span class="navlink__label"><%= item.label %></span><% if (item.count > 0) { %><span class="count"><span class="sr-only">, </span><%= item.count > 99 ? '99+' : item.count %><span class="sr-only"> <%= item.badge === 'review' ? 'waiting' : 'unread' %></span></span><% } %><% if (variant === 'drawer') { %><span class="navlink__chev" aria-hidden="true"><%- icon('chevron-right') %></span><% } %></a></li>
-    <% }) %>
-  </ul>
-</div>
-<% }) %>
+<%
+  function isOn(id) { return id === navId || (id === 'content' && navId === 'content'); }
+  function childOn(node) {
+    return node.children.some(function (c) { return isOn(c.id); });
+  }
+%>
+<ul class="navtree">
+<% navTree.forEach(function (node) {
+  var key = variant + '-' + node.id;
+  if (node.children.length === 0) { %>
+  <li><a class="navlink" href="<%= adminBase %><%= node.path === '/' ? '/' : node.path %>"<% if (isOn(node.id) || (node.id === 'settings' && navId.indexOf('settings') === 0)) { %> aria-current="page"<% } %><% if (variant === 'drawer') { %> data-drawer-close<% } %>><%- icon(node.icon) %><span class="navlink__label"><%= node.label %></span><% if (node.count > 0) { %><span class="count"><span class="sr-only">, </span><%= node.count > 99 ? '99+' : node.count %><span class="sr-only"> <%= node.badge === 'review' ? 'waiting' : 'unread' %></span></span><% } %></a></li>
+<% } else {
+  var open = childOn(node) || (node.id === 'content' && navId.indexOf('content') === 0); %>
+  <li class="navparent" data-navparent<%= open ? ' data-open="true"' : '' %>>
+    <button type="button" class="navlink navparent__btn" aria-expanded="<%= open ? 'true' : 'false' %>" aria-controls="sub-<%= key %>"<% if (open) { %> data-has-current<% } %>><%- icon(node.icon) %><span class="navlink__label"><%= node.label %></span><% if (node.count > 0) { %><span class="count"><%= node.count > 99 ? '99+' : node.count %></span><% } %><span class="navparent__chev" aria-hidden="true"><%- icon('chevron-down') %></span></button>
+    <ul class="navsub" id="sub-<%= key %>"<%= open ? '' : ' hidden' %>>
+      <% node.children.forEach(function (item) { %>
+      <li><a class="navlink navlink--sub" href="<%= adminBase %><%= item.path %>"<% if (isOn(item.id) || (item.id.indexOf('content-') === 0 && navId === item.id)) { %> aria-current="page"<% } %><% if (variant === 'drawer') { %> data-drawer-close<% } %>><span class="navlink__label"><%= item.label %></span><% if (item.count > 0) { %><span class="count"><%= item.count > 99 ? '99+' : item.count %></span><% } %></a></li>
+      <% }) %>
+    </ul>
+  </li>
+<% } }) %>
+</ul>
