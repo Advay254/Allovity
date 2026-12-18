@@ -151,21 +151,68 @@
       if (event.matches) closeDrawer(false);
     };
     if (desktop.addEventListener) desktop.addEventListener('change', onChange);
-
-    var panel = drawer.querySelector('.drawer__panel');
-    if (panel) {
-      sheetDrag({
-        panel: panel,
-        scroller: panel.querySelector('nav'),
-        active: function () {
-          return isOpen() && !desktop.matches;
-        },
-        close: function () {
-          closeDrawer(true);
-        },
-      });
-    }
   }
+
+  /* Navigation parents open and close. The page you are on always starts open, and so do the
+     groups you left open last time. */
+  var NAV_KEY = 'admin-nav-open';
+  var savedOpen = {};
+  try {
+    savedOpen = JSON.parse(window.localStorage.getItem(NAV_KEY) || '{}') || {};
+  } catch (e) {
+    savedOpen = {};
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-navparent]'), function (item) {
+    var button = item.querySelector('.navparent__btn');
+    var sub = item.querySelector('.navsub');
+    if (!button || !sub) return;
+    var id = sub.id.replace(/^sub-(side|drawer)-/, '');
+    function set(open) {
+      button.setAttribute('aria-expanded', open ? 'true' : 'false');
+      sub.hidden = !open;
+      if (open) item.setAttribute('data-open', 'true');
+      else item.removeAttribute('data-open');
+    }
+    if (savedOpen[id] === true && sub.hidden) set(true);
+    button.addEventListener('click', function () {
+      var open = button.getAttribute('aria-expanded') !== 'true';
+      set(open);
+      savedOpen[id] = open;
+      try {
+        window.localStorage.setItem(NAV_KEY, JSON.stringify(savedOpen));
+      } catch (e) {
+        /* the menu still works */
+      }
+    });
+  });
+
+  /* Swipe the menu panel to the left to close it. */
+  (function () {
+    var panelEl = document.querySelector('#admin-drawer .drawer__panel');
+    if (!panelEl) return;
+    var x0 = 0;
+    var y0 = 0;
+    panelEl.addEventListener(
+      'touchstart',
+      function (e) {
+        x0 = e.touches[0].clientX;
+        y0 = e.touches[0].clientY;
+      },
+      { passive: true },
+    );
+    panelEl.addEventListener(
+      'touchend',
+      function (e) {
+        var dx = e.changedTouches[0].clientX - x0;
+        var dy = e.changedTouches[0].clientY - y0;
+        if (dx < -70 && Math.abs(dy) < 45) {
+          var closer = panelEl.querySelector('[data-drawer-close]');
+          if (closer) closer.click();
+        }
+      },
+      { passive: true },
+    );
+  })();
 
   /* Menus -------------------------------------------------------------------------------------- */
   var scrim = null;

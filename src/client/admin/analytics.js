@@ -296,12 +296,19 @@
       ['Conversations', a.conversations],
       ['Messages', a.messages],
       ['Pages it opened', a.pages_opened],
-      ['Tool lookups', a.tool_calls],
+      ['Site lookups', a.tool_calls],
+      ['Backup provider used', a.fallbacks],
       ['Failed replies', a.failures],
+      [
+        'Average size of a chat',
+        a.conversations && a.tokens
+          ? '~' + fmt(Math.round(a.tokens / a.conversations)) + ' tokens'
+          : 'Not reported',
+      ],
     ].forEach(function (r) {
       var d = el('div');
       d.appendChild(el('dt', '', r[0]));
-      d.appendChild(el('dd', '', fmt(r[1] || 0)));
+      d.appendChild(el('dd', '', typeof r[1] === 'string' ? r[1] : fmt(r[1] || 0)));
       dl.appendChild(d);
     });
     c.appendChild(dl);
