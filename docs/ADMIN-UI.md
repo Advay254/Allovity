@@ -4,7 +4,7 @@ The admin area is light only and phone first. Everything below is built from the
 
 ## Layout
 
-- Phones: a top bar (brand, bell, profile), a bottom bar (Dashboard, Content, Review or My submissions, Media, More) and a menu drawer opened by More.
+- Navigation has two levels: plain links (Dashboard, Inbox, Media, Analytics) and groups that open to their pages (Content, Team, Settings, which holds the AI assistant, analytics settings, media storage, activity and account). The page you are on is highlighted with its group open, and the groups you leave open are remembered in the browser. Team only shows when there is a team or something waiting for review. Wide screens keep a side column. Phones have a menu button in the top bar that opens a side panel (swipe left, tap outside or press Escape to close). There is no bottom bar.
 - Wide screens: the same top bar and a grouped side navigation (Overview, Content, Workflow, Library, Team, System). Groups with nothing the person may open are hidden.
 - Edit screens are focused on phones: a slim back bar, no tab bar, and the actions pinned at the bottom.
 - Signed-out screens (sign in, two-step, recovery codes, forced password change, help) use a split layout with a quiet brand panel on wide screens.

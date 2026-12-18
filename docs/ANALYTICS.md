@@ -1,33 +1,32 @@
 # Analytics
 
-Visit counting uses your own Umami (Umami Cloud or self-hosted). Nothing is built into the code: the script address, website ID, domains, paths and the read-only login are all saved in the admin under Settings, then Analytics. Only the owner can change them. Owners and admins can open the Analytics page.
+Visit counting uses your own Umami (Umami Cloud or self-hosted). Nothing is built into the code: the Umami address, website ID, domains and the read-only login are all saved in the admin under Settings, then Analytics. Only the owner can change them. Owners and admins can open the Analytics page.
 
 ## What visitors get
 
 - No cookies, no banner. Do Not Track is not acted on, because nothing personal is collected.
 - Nothing is sent until the first real interaction on a page: a trusted scroll, tap, mouse move, click or key press. The automatic page view, page speed data and every event wait until then.
 - Only `utm_` query parameters and no `#` part leave the page. Pages whose address can carry a secret (the admin area) never load the script. The 404, maintenance and error pages do not load it either.
-- With "Serve through this site" on (the default), the script and the data go to this site, never to the Umami host. Three addresses are yours to choose; defaults `/lib/p.js` (the loader), `/lib/t.js` (the script) and `/lib/c` (data goes to `/lib/c/api/send`). Words that content blockers look for (analytics, track, umami, stats, telemetry, metric) are refused.
-- With it off, the page policy allows the Umami address for scripts and connections, and nothing else.
+- The script and the data always go through this site, never to the Umami host, so content blockers see a normal address. The three addresses are made automatically the first time they are needed (random letters and digits, none of the words blockers look for) and are kept. There is nothing to choose or enter.
 
 ## Events
 
 Only these are accepted, with only these fields. The loader, the proxy and the server each check the list.
 
-| Event | Sent by | Fields |
-| --- | --- | --- |
-| `contact_form_seen` | browser | none |
-| `contact_form_started` | browser | none |
-| `contact_form_abandoned` | browser | `field` (which field was last used) |
-| `contact_form_submitted` | server | `need` |
-| `scroll_depth` | browser | `depth` (25, 50, 75, 100) |
-| `cta_click` | browser | `label` (the `data-track` text on the button or link) |
-| `outbound_click` | browser | `host` |
-| `js_error` | browser | `message` (120 characters, no query strings, three per page view) |
-| `not_found` | server | `path`, `referrer` (without query string) |
-| `maintenance_hit` | server | `path` |
-| `assistant_opened` | browser | none |
-| `assistant_message` | browser | none |
+| Event                    | Sent by | Fields                                                            |
+| ------------------------ | ------- | ----------------------------------------------------------------- |
+| `contact_form_seen`      | browser | none                                                              |
+| `contact_form_started`   | browser | none                                                              |
+| `contact_form_abandoned` | browser | `field` (which field was last used)                               |
+| `contact_form_submitted` | server  | `need`                                                            |
+| `scroll_depth`           | browser | `depth` (25, 50, 75, 100)                                         |
+| `cta_click`              | browser | `label` (the `data-track` text on the button or link)             |
+| `outbound_click`         | browser | `host`                                                            |
+| `js_error`               | browser | `message` (120 characters, no query strings, three per page view) |
+| `not_found`              | server  | `path`, `referrer` (without query string)                         |
+| `maintenance_hit`        | server  | `path`                                                            |
+| `assistant_opened`       | browser | none                                                              |
+| `assistant_message`      | browser | none                                                              |
 
 Server events pass the visitor's browser string and address to Umami so it can group visits. Known crawlers are skipped.
 

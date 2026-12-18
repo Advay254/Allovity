@@ -1,5 +1,16 @@
 # Version log
 
+## 2.3.0: Assistant rebuild, admin navigation and fixes, public redesign
+
+- **AI assistant.** Several providers with order, fallback, health and a circuit breaker; keys are never asked for again; a model picker that accepts any model name; a search index of published content with capped tools; a reply length setting that never cuts a sentence; safe rich blocks; a running note instead of dropped history; a full-height chat on phones. Details: `docs/ASSISTANT.md`.
+- **Owner and review.** The owner and admins no longer have a "send for review" action (the phone's action bar showed it in place of Publish, which put the owner's changes on hold). Anything the owner left waiting is released to a draft on first start and listed in the server log. Nothing is published by that step.
+- **Inbox message.** New header, details grid and message card. One Reply button, with Mark as replied, Archive and Delete in a menu (Delete asks to confirm).
+- **Analytics settings.** The technical addresses are gone. They are made automatically and kept.
+- **Logo.** The real logo artwork is used in the admin, the sign-in page and the public header and footer, at 1x, 2x and 3x.
+- **Admin navigation.** Two levels with groups that remember their state, a side panel on phones, and no bottom bar.
+- **Public site.** Redesigned home, services, header, footer and menu. The phone menu now lists Home, every page that exists, the call to action and the legal links.
+- **Schema.** New tables `assistant_providers`, `assistant_pages` and `assistant_chunks`; `pg_trgm` is enabled when the host allows it. No new environment variables or dependencies.
+
 ## 2.2.0: Editor redesign, multi-page site, AI assistant, keep-alive fix
 
 - **Editing screens.** Every long form is now app-style: one title (the slim bar shows it only once the large one has scrolled away), a status row, fields in grouped sections with hairlines, 44px inputs at 16px, "optional" as a quiet tag, hints and live character counts under each field (amber near the limit, red over it), text areas that grow with their content, Search and sharing and Change note as collapsible groups, "Next" and "Done" on the keyboard, the first invalid field scrolled into view and shaken, and an action bar fixed to the bottom edge with an "Unsaved changes" marker. On wide screens the form sits in a 720px column with the bar sticky inside it. The same fields and bar apply to the settings, team, media and ownership forms.
