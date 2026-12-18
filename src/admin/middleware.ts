@@ -11,7 +11,7 @@ import {
   verifyPreSignInToken,
   verifySessionCsrf,
 } from './csrf.js';
-import { groupNav, navFor, tabsFor, type NavState } from './nav.js';
+import { groupNav, navFor, tabsFor, treeNav, type NavState } from './nav.js';
 import { unreadCount } from './notifications.js';
 import { queueCount } from './review.js';
 import { allows, sectionAccessFor, type SectionAccess } from './sections.js';
@@ -155,6 +155,7 @@ export async function renderAdminShell(
       csrfToken: res.locals.csrfToken,
       navItems: entries,
       navGroups: groupNav(entries),
+      navTree: treeNav(entries),
       tabs: tabsFor(entries),
       canSettings: entries.some((entry) => entry.id === 'settings'),
       unreadCount: navStateOf(res).badges.notifications,

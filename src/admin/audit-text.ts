@@ -336,6 +336,11 @@ export const AUDIT_MAP: Record<AuditAction, Entry> = {
     icon: 'refresh-cw',
     sentence: (i) => `${i.actor} tested the connection to the AI assistant`,
   },
+  'assistant.provider_changed': {
+    category: 'settings',
+    icon: 'message-circle',
+    sentence: (i) => `${i.actor} changed an AI assistant provider`,
+  },
   'system.emergency_recovery': {
     category: 'security',
     icon: 'shield-check',

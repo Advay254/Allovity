@@ -29,6 +29,8 @@ export interface AdminNavItem {
   badge?: 'notifications' | 'review' | 'inbox';
   /** Team screens stay out of the way until there is a team or something waiting for review. */
   teamOnly?: boolean;
+  /** When set, the entry sits inside this parent in the navigation tree. */
+  parent?: 'content' | 'team' | 'settings';
 }
 
 export interface NavState {
@@ -48,6 +50,7 @@ const CONTENT_NAV: readonly AdminNavItem[] = allDefinitions().map((def) => ({
   section: def.id,
   group: 'content' as const,
   order: 10,
+  parent: 'content' as const,
 }));
 
 /**
@@ -73,6 +76,7 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
     path: '/content',
     icon: 'layout-grid',
     permission: 'content.edit',
+    parent: 'content',
   },
   ...CONTENT_NAV,
   {
@@ -104,6 +108,7 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
     icon: 'clipboard-check',
     permission: 'review.decide',
     badge: 'review',
+    parent: 'team',
   },
   {
     id: 'submissions',
@@ -114,6 +119,7 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
     path: '/submissions',
     icon: 'inbox',
     permission: 'content.submit',
+    parent: 'team',
   },
   {
     id: 'media',
@@ -133,6 +139,7 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
     path: '/users',
     icon: 'users',
     permission: 'users.manage',
+    parent: 'team',
   },
   {
     id: 'settings',
@@ -142,6 +149,37 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
     path: '/settings',
     icon: 'settings',
     permission: 'storage.manage',
+    parent: 'settings',
+  },
+  {
+    id: 'settings-assistant',
+    group: 'system',
+    order: 2,
+    label: 'AI assistant',
+    path: '/settings/assistant',
+    icon: 'message-circle',
+    permission: 'storage.manage',
+    parent: 'settings',
+  },
+  {
+    id: 'settings-analytics',
+    group: 'system',
+    order: 3,
+    label: 'Analytics settings',
+    path: '/settings/analytics',
+    icon: 'chart-no-axes-column',
+    permission: 'storage.manage',
+    parent: 'settings',
+  },
+  {
+    id: 'settings-media',
+    group: 'system',
+    order: 4,
+    label: 'Media storage',
+    path: '/settings/media-storage',
+    icon: 'image',
+    permission: 'storage.manage',
+    parent: 'settings',
   },
   {
     id: 'audit',
@@ -151,6 +189,7 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
     path: '/audit',
     icon: 'scroll-text',
     permission: 'audit.view',
+    parent: 'settings',
   },
   {
     id: 'account',
@@ -160,6 +199,7 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
     path: '/account',
     icon: 'user-round',
     permission: 'account.self',
+    parent: 'settings',
   },
 ];
 
@@ -180,6 +220,82 @@ export function groupNav(entries: readonly NavEntry[]): NavGroup[] {
     label: group.label,
     items: entries.filter((entry) => entry.group === group.id).sort((a, b) => a.order - b.order),
   })).filter((group) => group.items.length > 0);
+}
+
+export interface NavNode {
+  id: string;
+  label: string;
+  icon: IconName;
+  /** A plain link when there are no children. */
+  path: string | null;
+  badge?: NavEntry['badge'];
+  count: number;
+  children: NavEntry[];
+}
+
+const PARENTS: Record<NonNullable<AdminNavItem['parent']>, { label: string; icon: IconName }> = {
+  content: { label: 'Content', icon: 'layout-grid' },
+  team: { label: 'Team', icon: 'users' },
+  settings: { label: 'Settings', icon: 'settings' },
+};
+
+/** The order top level entries appear in. Parents are placed where their id appears. */
+const TREE_ORDER = ['dashboard', 'inbox', 'content', 'media', 'analytics', 'team', 'settings'];
+
+/**
+ * Two levels: plain links, and parents (Content, Team, Settings) that hold their pages.
+ * A parent with a single child, or none, is not shown as a parent.
+ */
+export function treeNav(entries: readonly NavEntry[]): NavNode[] {
+  const nodes: NavNode[] = [];
+  const put = (order: string, node: NavNode): void => {
+    (node as NavNode & { order?: string }).order = order;
+    nodes.push(node);
+  };
+  for (const entry of entries) {
+    if (entry.parent) continue;
+    put(entry.id, {
+      id: entry.id,
+      label: entry.label,
+      icon: entry.icon,
+      path: entry.path,
+      ...(entry.badge ? { badge: entry.badge } : {}),
+      count: entry.count,
+      children: [],
+    });
+  }
+  for (const [id, meta] of Object.entries(PARENTS)) {
+    const children = entries
+      .filter((e) => e.parent === id)
+      .sort((a, b) => a.order - b.order || a.label.localeCompare(b.label));
+    if (children.length === 0) continue;
+    const count = children.reduce((n, c) => n + c.count, 0);
+    if (children.length === 1) {
+      const only = children[0] as NavEntry;
+      put(id, {
+        id,
+        label: id === 'settings' ? only.label : meta.label,
+        icon: meta.icon,
+        path: only.path,
+        count: only.count,
+        children: [],
+      });
+      continue;
+    }
+    put(id, {
+      id,
+      label: meta.label,
+      icon: meta.icon,
+      path: null,
+      count,
+      children: children.map((c) => (c.id === 'settings' ? { ...c, label: 'Overview' } : c)),
+    });
+  }
+  const rank = (node: NavNode): number => {
+    const at = TREE_ORDER.indexOf((node as NavNode & { order?: string }).order ?? node.id);
+    return at === -1 ? 50 : at;
+  };
+  return nodes.sort((a, b) => rank(a) - rank(b));
 }
 
 /**
