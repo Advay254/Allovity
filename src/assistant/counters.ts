@@ -1,6 +1,13 @@
 import type pg from 'pg';
 
-export type Metric = 'conversations' | 'messages' | 'tool_calls' | 'failures' | 'pages_opened';
+export type Metric =
+  | 'conversations'
+  | 'messages'
+  | 'tool_calls'
+  | 'failures'
+  | 'pages_opened'
+  | 'tokens'
+  | 'fallbacks';
 
 type Db = Pick<pg.Pool, 'query'>;
 
@@ -37,6 +44,8 @@ export class AssistantCounters {
       tool_calls: 0,
       failures: 0,
       pages_opened: 0,
+      tokens: 0,
+      fallbacks: 0,
     };
     try {
       const result = await this.db.query(
@@ -54,6 +63,8 @@ export class AssistantCounters {
   }
 
   async prune(days: number): Promise<void> {
-    await this.db.query('DELETE FROM assistant_counters WHERE day < (CURRENT_DATE - $1::int)', [days]);
+    await this.db.query('DELETE FROM assistant_counters WHERE day < (CURRENT_DATE - $1::int)', [
+      days,
+    ]);
   }
 }
