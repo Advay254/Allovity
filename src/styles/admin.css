@@ -250,7 +250,7 @@
   }
 
   .content {
-    @apply min-w-0 flex-1 px-4 pb-28 pt-2 sm:px-6 md:px-8 lg:pb-10 lg:pt-7;
+    @apply min-w-0 flex-1 px-4 pb-10 pt-2 sm:px-6 md:px-8 lg:pb-10 lg:pt-7;
   }
 
   .content__inner {
@@ -3424,6 +3424,241 @@
   @media (prefers-reduced-motion: reduce) {
     .field__input.is-shake {
       animation: none;
+    }
+  }
+}
+
+/* Inbox message and list (v2.3.0) ------------------------------------------------------ */
+@layer components {
+  .msg {
+    @apply mx-auto w-full max-w-[44rem] min-w-0;
+  }
+  .msg__top {
+    @apply mt-2 flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between;
+  }
+  .msg__who {
+    @apply min-w-0;
+  }
+  .msg__name {
+    @apply break-words;
+  }
+  .msg__mail {
+    @apply mt-1 break-all text-a-body text-muted;
+  }
+  .msg__actions {
+    @apply flex shrink-0 items-center gap-2;
+  }
+  .msg__actions .btn-primary {
+    @apply flex-1 sm:flex-none;
+  }
+  .msg__meta {
+    @apply mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-a-caption text-muted;
+  }
+  .msg__details {
+    @apply mt-5;
+  }
+  .msg__grid {
+    @apply grid grid-cols-1 gap-4 min-[480px]:grid-cols-3;
+  }
+  .msg__grid > div {
+    @apply min-w-0;
+  }
+  .msg__grid dt {
+    @apply text-a-caption text-muted;
+  }
+  .msg__grid dd {
+    @apply mt-1 break-words text-a-body font-medium text-fg;
+  }
+  .msg__card {
+    @apply mt-4;
+  }
+  .msg__label {
+    @apply text-a-caption font-semibold uppercase tracking-wide text-muted;
+  }
+  .msg__text {
+    @apply mt-2 whitespace-pre-wrap break-words text-a-body leading-relaxed text-fg;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Logo (v2.3.0): the real artwork, never restyled ---------------------------------------- */
+@layer components {
+  .logo {
+    @apply block h-auto max-w-full select-none;
+  }
+  .brand__logo {
+    @apply h-8 w-auto;
+  }
+  .auth__logo {
+    @apply relative inline-flex w-fit rounded-2xl bg-surface px-4 py-3;
+  }
+  .auth__logo .logo {
+    @apply h-10 w-auto;
+  }
+}
+
+/* Providers and model picker (v2.3.0) -------------------------------------------------- */
+@layer components {
+  .prov-head {
+    @apply flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between;
+  }
+  .prov-list {
+    @apply mt-4 flex flex-col gap-2;
+  }
+  .prov {
+    @apply grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2 gap-y-3 rounded-2xl border border-line bg-surface p-3 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center;
+  }
+  .prov--drag {
+    @apply border-primary shadow-lg;
+  }
+  .prov__grip {
+    @apply inline-flex h-10 w-8 touch-none cursor-grab items-center justify-center rounded-lg text-muted;
+  }
+  .prov__grip:active {
+    @apply cursor-grabbing;
+  }
+  .prov__main {
+    @apply min-w-0;
+  }
+  .prov__name {
+    @apply flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1;
+  }
+  .prov__title {
+    @apply break-words text-a-body font-semibold text-fg;
+  }
+  .prov__tag {
+    @apply rounded-full bg-sunken px-2 py-0.5 text-a-caption text-muted;
+  }
+  .prov__meta {
+    @apply mt-1 break-all text-a-caption text-muted;
+  }
+  .prov__note {
+    @apply mt-1 text-a-caption text-danger;
+  }
+  .prov__note--ok {
+    @apply text-success;
+  }
+  .prov__actions {
+    @apply col-span-2 flex items-center justify-end gap-2 sm:col-span-1;
+  }
+  .combo {
+    @apply relative min-w-0;
+  }
+  .combo__row {
+    @apply flex min-w-0 flex-col gap-2 min-[480px]:flex-row;
+  }
+  .combo__row .field__input {
+    @apply min-w-0 min-[480px]:flex-1;
+  }
+  .combo__list {
+    @apply absolute left-0 right-0 z-30 mt-1 max-h-60 overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-lg;
+  }
+  .combo__option {
+    @apply cursor-pointer break-all rounded-lg px-3 py-2 text-a-body text-fg;
+  }
+  .combo__option:hover,
+  .combo__option--on {
+    @apply bg-sunken;
+  }
+}
+
+/* Navigation: two levels, and a side drawer on phones (v2.3.0) ------------------------------- */
+@layer components {
+  .navtree {
+    @apply flex flex-col gap-0.5;
+  }
+  .navparent__btn {
+    @apply w-full text-left;
+  }
+  .navparent__btn[data-has-current] {
+    @apply text-fg;
+  }
+  .navparent__chev {
+    @apply ml-auto grid shrink-0 place-items-center text-muted;
+    transition: transform 160ms ease-out;
+  }
+  .navparent__btn .count + .navparent__chev {
+    @apply ml-2;
+  }
+  .navparent__btn[aria-expanded='true'] .navparent__chev {
+    transform: rotate(180deg);
+  }
+  .navparent__chev svg {
+    @apply h-4 w-4;
+  }
+  .navsub {
+    @apply ml-5 mt-0.5 flex flex-col gap-0.5 border-l border-line pl-2;
+  }
+  .navsub[hidden] {
+    display: none;
+  }
+  .navlink--sub {
+    @apply h-9 pl-3 text-a-body;
+  }
+  .navlink--sub[aria-current='page']::before {
+    @apply -left-[9px] top-2 bottom-2;
+  }
+  .topbar__menu {
+    @apply lg:hidden;
+  }
+  html:not(.js) .topbar__menu {
+    @apply hidden;
+  }
+
+  @media (max-width: 1023.98px) {
+    .drawer__panel {
+      left: 0;
+      right: auto;
+      top: 0;
+      bottom: 0;
+      width: min(20rem, 88vw);
+      max-width: none;
+      height: 100%;
+      max-height: none;
+      border-radius: 0 20px 20px 0;
+      transform: translateX(-100%);
+      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+      padding: 0;
+      padding-top: env(safe-area-inset-top, 0px);
+      box-shadow: 8px 0 40px -12px rgb(var(--shadow-rgb) / 0.35);
+      @apply flex flex-col gap-0 overflow-hidden bg-surface;
+    }
+    .drawer[data-open='true'] .drawer__panel {
+      transform: translateX(0);
+    }
+    .drawer__head {
+      @apply flex shrink-0 items-center justify-between gap-2 border-b border-line px-4 py-3;
+    }
+    .drawer__nav {
+      @apply min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3;
+    }
+    .drawer .drawer__nav .navlink {
+      @apply h-11 rounded-lg border-0 px-3;
+    }
+    .drawer .drawer__nav .navlink--sub {
+      @apply h-10 pl-3;
+    }
+    .drawer__nav .navlink--sub {
+      @apply h-10;
+    }
+    .drawer__nav .navlink[aria-current='page']::before {
+      display: none;
+    }
+    .drawer__foot {
+      @apply flex shrink-0 flex-col gap-3 border-t border-line p-3;
+      padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    }
+    .drawer__foot .drawer__profile {
+      @apply bg-sunken;
+    }
+    .topbar__start {
+      @apply min-w-0;
+    }
+    .topbar .brand__tag {
+      @apply hidden min-[420px]:inline-flex;
+    }
+    .profile-btn__text {
+      @apply hidden;
     }
   }
 }
