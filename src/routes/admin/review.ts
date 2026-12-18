@@ -335,7 +335,7 @@ export function reviewRouter(svc: AdminServices): Router {
     form: FormState,
   ): Promise<void> => {
     await renderAdminShell(req, res, 'admin/pages/confirm', {
-      title: 'Submit for review',
+      title: 'Send for review',
       navId: `content-${def.id}`,
       data: {
         form,
@@ -343,7 +343,7 @@ export function reviewRouter(svc: AdminServices): Router {
         spec: {
           title: `Submit "${item.title || def.singular}" for review`,
           message: `Version ${item.currentVersion} goes to a reviewer. It is not public until they approve it. Any earlier submission for this item is replaced.`,
-          button: 'Submit for review',
+          button: 'Send for review',
           action: `${base(res)}/content/${def.id}/${item.id}/submit`,
           cancel: itemHref(def, item.id, res),
           hidden: { version: String(item.currentVersion) },

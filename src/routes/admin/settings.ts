@@ -211,7 +211,7 @@ export function settingsRouter(svc: AdminServices): Router {
     const [totals, rows] = await Promise.all([libraryTotals(svc.pool), countAllAssets(svc.pool)]);
     await renderAdminShell(req, res, 'admin/pages/settings-media', {
       title: 'Media storage',
-      navId: 'settings',
+      navId: 'settings-media',
       data: {
         view: viewOf(settings),
         values: options.values ?? formFrom(settings),

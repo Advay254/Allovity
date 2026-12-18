@@ -116,7 +116,7 @@ export function analyticsRouter(
     const saved = await analytics.settings.form();
     await renderAdminShell(req, res, 'admin/pages/settings-analytics', {
       title: 'Analytics settings',
-      navId: 'settings',
+      navId: 'settings-analytics',
       data: {
         values: options.values ?? formState(saved),
         hasPassword: saved.hasPassword,
@@ -143,10 +143,6 @@ export function analyticsRouter(
     scriptUrl: field(req, 'scriptUrl', 500),
     websiteId: field(req, 'websiteId', 60),
     domains: field(req, 'domains', 600),
-    proxy: field(req, 'proxy', 5) === 'on',
-    loaderPath: field(req, 'loaderPath', 80),
-    scriptPath: field(req, 'scriptPath', 80),
-    collectPath: field(req, 'collectPath', 80),
     apiUser: field(req, 'apiUser', 200),
     apiPassword: field(req, 'apiPassword', 400),
   });
