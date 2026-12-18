@@ -24,8 +24,15 @@ export const PERMISSIONS = [
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
+/**
+ * Sending work for review is only for people who cannot publish. The owner and admins
+ * publish directly, so they never get a "submit" action (it used to show on the owner's
+ * phone instead of Publish, which put the owner's own changes on hold).
+ */
+const OWNER_GRANTS: readonly Permission[] = PERMISSIONS.filter((p) => p !== 'content.submit');
+
 const GRANTS: Record<Role, readonly Permission[]> = {
-  owner: PERMISSIONS,
+  owner: OWNER_GRANTS,
   admin: [
     'account.self',
     'users.manage',
