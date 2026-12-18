@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import type pg from 'pg';
 import { decryptText, encryptText } from '../security/crypto.js';
 
@@ -42,10 +43,6 @@ export interface AnalyticsForm {
   scriptUrl: string;
   websiteId: string;
   domains: string;
-  proxy: boolean;
-  loaderPath: string;
-  scriptPath: string;
-  collectPath: string;
   apiUser: string;
   apiPassword: string;
 }
@@ -220,6 +217,60 @@ export function parsePath(
   return { ok: true, value: text };
 }
 
+/** True when the stored paths are missing or are the old fixed defaults. */
+function needsNewPaths(paths: Stored['paths']): boolean {
+  return (
+    !paths ||
+    !paths.loader ||
+    !paths.script ||
+    !paths.collect ||
+    paths.loader === DEFAULT_PATHS.loader ||
+    paths.script === DEFAULT_PATHS.script ||
+    paths.collect === DEFAULT_PATHS.collect
+  );
+}
+
+/**
+ * Neutral, non-guessable addresses for the counting script. They are made once, stored, and
+ * never shown to the owner. Random letters and digits only, so none of the words that content
+ * blockers look for can appear, and the three never sit inside one another.
+ */
+export function generatePaths(adminSlug: string): {
+  loader: string;
+  script: string;
+  collect: string;
+} {
+  const word = (): string => randomBytes(6).toString('hex');
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const dir = `/${randomBytes(3).toString('hex')}`;
+    const paths = {
+      loader: `${dir}/${word()}.js`,
+      script: `${dir}/${word()}.js`,
+      collect: `${dir}/${word()}`,
+    };
+    const ok =
+      parsePath(paths.loader, 'Loader path', 'file', adminSlug).ok &&
+      parsePath(paths.script, 'Script path', 'file', adminSlug).ok &&
+      parsePath(paths.collect, 'Data path', 'base', adminSlug).ok;
+    if (ok) return paths;
+  }
+  throw new Error('Could not make neutral paths');
+}
+
+function keepOrMakePaths(
+  paths: Stored['paths'],
+  adminSlug: string,
+): { loader: string; script: string; collect: string } {
+  if (!needsNewPaths(paths) && paths) {
+    return {
+      loader: paths.loader as string,
+      script: paths.script as string,
+      collect: paths.collect as string,
+    };
+  }
+  return generatePaths(adminSlug);
+}
+
 export interface SaveOutcome {
   ok: boolean;
   errors: Record<string, string>;
@@ -279,12 +330,41 @@ export class AnalyticsSettings {
     };
   }
 
+  /** Makes and saves the neutral paths the first time they are needed. Safe across instances. */
+  private async persistPaths(stored: Stored): Promise<Stored> {
+    const fresh = generatePaths(this.adminSlug);
+    const result = await this.db.query(
+      `INSERT INTO site_settings (key, value, updated_at)
+       VALUES ($1, jsonb_build_object('paths', $2::jsonb), now())
+       ON CONFLICT (key) DO UPDATE SET
+         value = CASE
+           WHEN site_settings.value->'paths' IS NULL
+             OR site_settings.value->'paths'->>'loader' = $3
+             OR site_settings.value->'paths'->>'script' = $4
+             OR site_settings.value->'paths'->>'collect' = $5
+           THEN jsonb_set(site_settings.value, '{paths}', $2::jsonb)
+           ELSE site_settings.value END,
+         updated_at = now()
+       RETURNING value`,
+      [
+        ANALYTICS_KEY,
+        JSON.stringify(fresh),
+        DEFAULT_PATHS.loader,
+        DEFAULT_PATHS.script,
+        DEFAULT_PATHS.collect,
+      ],
+    );
+    return (result.rows[0]?.value ?? stored) as Stored;
+  }
+
   /** The settings for public requests. Never throws: a database problem reads as "off". */
   async config(now = Date.now()): Promise<AnalyticsConfig> {
     if (this.cache && now - this.cache.at < AnalyticsSettings.TTL_MS) return this.cache.config;
     let config: AnalyticsConfig;
     try {
-      config = AnalyticsSettings.hydrate(await this.stored());
+      let stored = await this.stored();
+      if (needsNewPaths(stored.paths)) stored = await this.persistPaths(stored);
+      config = AnalyticsSettings.hydrate(stored);
     } catch {
       return this.cache?.config ?? AnalyticsSettings.hydrate({});
     }
@@ -299,10 +379,6 @@ export class AnalyticsSettings {
       scriptUrl: stored.scriptUrl ?? '',
       websiteId: stored.websiteId ?? '',
       domains: stored.domains ?? '',
-      proxy: stored.proxy !== false,
-      loaderPath: stored.paths?.loader || DEFAULT_PATHS.loader,
-      scriptPath: stored.paths?.script || DEFAULT_PATHS.script,
-      collectPath: stored.paths?.collect || DEFAULT_PATHS.collect,
       apiUser: stored.apiUser ?? '',
       apiPassword: '',
       hasPassword: Boolean(stored.apiPassEnc),
@@ -341,20 +417,6 @@ export class AnalyticsSettings {
     const domains = parseDomains(input.domains);
     if (!domains.ok) errors.domains = domains.error;
 
-    const loader = parsePath(input.loaderPath, 'Loader path', 'file', this.adminSlug);
-    const script = parsePath(input.scriptPath, 'Script path', 'file', this.adminSlug);
-    const collect = parsePath(input.collectPath, 'Data path', 'base', this.adminSlug);
-    if (!loader.ok) errors.loaderPath = loader.error;
-    if (!script.ok) errors.scriptPath = script.error;
-    if (!collect.ok) errors.collectPath = collect.error;
-    if (loader.ok && script.ok && collect.ok) {
-      const all = [loader.value, script.value, collect.value];
-      if (new Set(all).size !== 3) errors.collectPath = 'The three paths must all be different.';
-      else if (all.some((a, i) => all.some((b, j) => i !== j && b.startsWith(`${a}/`)))) {
-        errors.collectPath = 'One path cannot sit inside another.';
-      }
-    }
-
     const apiUser = input.apiUser.trim().slice(0, 120);
     const newPassword = input.apiPassword;
     if (newPassword && !this.key) {
@@ -368,12 +430,8 @@ export class AnalyticsSettings {
       scriptUrl,
       websiteId,
       domains: domains.ok ? domains.value : '',
-      proxy: input.proxy,
-      paths: {
-        loader: loader.ok ? loader.value : DEFAULT_PATHS.loader,
-        script: script.ok ? script.value : DEFAULT_PATHS.script,
-        collect: collect.ok ? collect.value : DEFAULT_PATHS.collect,
-      },
+      proxy: true,
+      paths: keepOrMakePaths(current.paths, this.adminSlug),
       apiUser,
     };
     if (newPassword && this.key) next.apiPassEnc = encryptText(this.key, newPassword);
@@ -391,8 +449,6 @@ export class AnalyticsSettings {
     if ((current.scriptUrl ?? '') !== scriptUrl) changed.push('script address');
     if ((current.websiteId ?? '') !== websiteId) changed.push('website ID');
     if ((current.domains ?? '') !== next.domains) changed.push('domains');
-    if ((current.proxy !== false) !== next.proxy) changed.push('serve through this site');
-    if (JSON.stringify(current.paths ?? {}) !== JSON.stringify(next.paths)) changed.push('paths');
     if ((current.apiUser ?? '') !== apiUser) changed.push('read-only login name');
     if (newPassword) changed.push('read-only login password');
     return { ok: true, errors: {}, changed };
