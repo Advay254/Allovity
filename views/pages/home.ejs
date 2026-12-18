@@ -1,42 +1,84 @@
-<section class="hero" aria-labelledby="hero-title">
+<section class="hero hero--split" aria-labelledby="hero-title">
   <div class="hero-bg" aria-hidden="true"></div>
-  <div class="container-site hero__inner">
-    <div class="hero__content">
+  <div class="container-site hero__inner hero__inner--split">
+    <div class="hero__content hero__content--left">
       <p class="eyebrow"><%= site.descriptor %></p>
-      <h1 id="hero-title" class="mt-5 font-display text-display font-bold"><%= content.heroTitle %></h1>
-      <% if (content.heroLead) { %><p class="lead reveal mt-6 max-w-2xl"><%= content.heroLead %></p><% } %>
-      <div class="reveal-late mt-10 flex flex-col items-center gap-3 sm:flex-row">
+      <h1 id="hero-title" class="hero__title"><%= content.heroTitle %></h1>
+      <% if (content.heroLead) { %><p class="lead hero__lead"><%= content.heroLead %></p><% } %>
+      <div class="hero__actions">
         <a class="btn btn-primary btn-lg" href="/contact" data-track="Hero primary"><%= content.primaryCtaLabel %> <%- icon('arrow-right', 'h-5 w-5') %></a>
         <a class="btn btn-secondary btn-lg" href="/services" data-track="Hero secondary"><%= content.secondaryCtaLabel %></a>
       </div>
     </div>
+    <div class="hero__art" aria-hidden="true"><%- include('../partials/hero-art') %></div>
   </div>
 </section>
 
+<% if (services.length) { %>
+<section class="band" aria-labelledby="work-title">
+  <div class="container-site">
+    <div class="section-heading">
+      <p class="eyebrow">What we do</p>
+      <h2 id="work-title" class="text-h1 font-bold">Work we take on</h2>
+    </div>
+    <ol class="pillars">
+      <% services.forEach(function (service, i) { %>
+      <li class="pillar">
+        <span class="pillar__num tabular-nums" aria-hidden="true"><%= String(i + 1).padStart(2, '0') %></span>
+        <span class="tile-icon"><%- icon(service.icon, 'h-6 w-6') %></span>
+        <h3 class="pillar__title"><a class="stretched" href="/services/<%= service.slug %>" data-track="Home service <%= service.title %>"><%= service.title %></a></h3>
+        <p class="pillar__text"><%= service.outcome %></p>
+        <span class="pillar__go" aria-hidden="true"><%- icon('arrow-right', 'h-5 w-5') %></span>
+      </li>
+      <% }) %>
+    </ol>
+  </div>
+</section>
+<% } %>
+
+<% if (process.steps.length) { %>
+<section class="band band--dark" aria-labelledby="process-title">
+  <div class="container-site">
+    <p class="eyebrow eyebrow--light">How we work</p>
+    <h2 id="process-title" class="band__title"><%= process.heading || 'A small team and a clear plan' %></h2>
+    <ol class="rules">
+      <% process.steps.forEach(function (step) { %>
+      <li class="rule">
+        <h3 class="rule__title"><%= step.title %></h3>
+        <p class="rule__text"><%= step.text %></p>
+      </li>
+      <% }) %>
+    </ol>
+    <a class="btn btn-light" href="/how-we-work" data-track="Home process"><span>See how we work</span> <%- icon('arrow-right', 'h-5 w-5') %></a>
+  </div>
+</section>
+<% } %>
+
 <section class="band" aria-labelledby="explore-title">
   <div class="container-site">
-    <div class="section-heading section-heading--center">
+    <div class="section-heading">
+      <p class="eyebrow">Look around</p>
       <h2 id="explore-title" class="text-h1 font-bold"><%= content.exploreHeading %></h2>
     </div>
-    <ul class="explore-grid">
+    <ul class="linklist">
       <% explore.forEach(function (card) { %>
-      <li class="card-tile card-tile--link">
+      <li class="linkrow">
         <span class="tile-icon"><%- icon(card.icon, 'h-6 w-6') %></span>
-        <h3 class="text-h3 font-semibold"><a class="stretched" href="<%= card.href %>" data-track="Explore <%= card.label %>"><%= card.label %></a></h3>
-        <p class="text-small text-muted"><%= card.text %></p>
-        <span class="explore-arrow" aria-hidden="true"><%- icon('arrow-right', 'h-5 w-5') %></span>
+        <span class="linkrow__text">
+          <a class="linkrow__title stretched" href="<%= card.href %>" data-track="Explore <%= card.label %>"><%= card.label %></a>
+          <span class="linkrow__sub"><%= card.text %></span>
+        </span>
+        <span class="linkrow__go" aria-hidden="true"><%- icon('chevron-right', 'h-5 w-5') %></span>
       </li>
       <% }) %>
     </ul>
   </div>
 </section>
 
-<section class="band" aria-labelledby="cta-title">
+<section class="band band--dark band--cta" aria-labelledby="cta-title">
   <div class="container-site">
-    <div class="cta-panel">
-      <h2 id="cta-title" class="text-h1 font-bold"><%= content.ctaHeading %></h2>
-      <% if (content.ctaText) { %><p class="lead max-w-xl"><%= content.ctaText %></p><% } %>
-      <a class="btn btn-primary btn-lg" href="/contact" data-track="Home closing"><%= content.ctaLabel %> <%- icon('arrow-right', 'h-5 w-5') %></a>
-    </div>
+    <h2 id="cta-title" class="band__title"><%= content.ctaHeading %></h2>
+    <% if (content.ctaText) { %><p class="band__lead"><%= content.ctaText %></p><% } %>
+    <a class="btn btn-light btn-lg" href="/contact" data-track="Home closing"><span><%= content.ctaLabel %></span> <%- icon('arrow-right', 'h-5 w-5') %></a>
   </div>
 </section>

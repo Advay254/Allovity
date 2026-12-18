@@ -8,15 +8,16 @@
 </section>
 <section class="band band--flush" aria-label="Services">
   <div class="container-site">
-    <ul class="card-grid">
-      <% services.forEach(function (service) { %>
-      <li class="card-tile card-tile--link">
+    <ol class="pillars">
+      <% services.forEach(function (service, i) { %>
+      <li class="pillar">
+        <span class="pillar__num tabular-nums" aria-hidden="true"><%= String(i + 1).padStart(2, '0') %></span>
         <span class="tile-icon"><%- icon(service.icon, 'h-6 w-6') %></span>
-        <h2 class="text-h3 font-semibold"><a class="stretched" href="/services/<%= service.slug %>"><%= service.title %></a></h2>
-        <p class="text-small text-muted"><%= service.outcome %></p>
-        <span class="explore-arrow" aria-hidden="true"><%- icon('arrow-right', 'h-5 w-5') %></span>
+        <h2 class="pillar__title"><a class="stretched" href="/services/<%= service.slug %>" data-track="Service <%= service.title %>"><%= service.title %></a></h2>
+        <p class="pillar__text"><%= service.outcome %></p>
+        <span class="pillar__go" aria-hidden="true"><%- icon('arrow-right', 'h-5 w-5') %></span>
       </li>
       <% }) %>
-    </ul>
+    </ol>
   </div>
 </section>
