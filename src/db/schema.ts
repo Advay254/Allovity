@@ -537,6 +537,131 @@ CREATE TABLE IF NOT EXISTS assistant_counters (
   CONSTRAINT assistant_counters_not_negative CHECK (count >= 0)
 );`,
   },
+  // ------------------------------------------- assistant providers and search index (2.3.0)
+  {
+    name: 'assistant providers',
+    sql: `
+CREATE TABLE IF NOT EXISTS assistant_providers (
+  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name          text NOT NULL,
+  base_url      text NOT NULL DEFAULT '',
+  api_key_enc   text NOT NULL DEFAULT '',
+  model         text NOT NULL DEFAULT '',
+  enabled       boolean NOT NULL DEFAULT true,
+  fallback      boolean NOT NULL DEFAULT false,
+  position      integer NOT NULL DEFAULT 0,
+  last_ok_at    timestamptz,
+  last_error_at timestamptz,
+  last_error    text NOT NULL DEFAULT '',
+  fail_streak   integer NOT NULL DEFAULT 0,
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  updated_at    timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT assistant_providers_name_length CHECK (char_length(name) BETWEEN 1 AND 40),
+  CONSTRAINT assistant_providers_model_length CHECK (char_length(model) <= 200),
+  CONSTRAINT assistant_providers_url_length CHECK (char_length(base_url) <= 300)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS assistant_providers_name_key ON assistant_providers (lower(name));
+CREATE INDEX IF NOT EXISTS assistant_providers_order_idx ON assistant_providers (position, created_at);
+
+-- The single provider saved by 2.2.0 becomes the first entry. The encrypted key is copied as it
+-- is (same secret, same encryption), so nothing needs to be typed again. A marker keeps this
+-- from running twice, so a provider the owner deletes later does not come back.
+INSERT INTO assistant_providers (name, base_url, api_key_enc, model, enabled, position)
+SELECT 'Main', value->>'baseUrl', COALESCE(value->>'apiKeyEnc', ''), COALESCE(value->>'model', ''), true, 0
+FROM site_settings
+WHERE key = 'assistant'
+  AND NOT (value ? 'providersMigrated')
+  AND COALESCE(value->>'baseUrl', '') <> ''
+  AND NOT EXISTS (SELECT 1 FROM assistant_providers);
+UPDATE site_settings
+SET value = value || '{"providersMigrated": true}'::jsonb
+WHERE key = 'assistant' AND NOT (value ? 'providersMigrated');`,
+  },
+  {
+    name: 'assistant search index',
+    sql: `
+-- Typo tolerance needs pg_trgm. Where the extension cannot be created the search still works
+-- through full text and a plain match, so this never stops the server from starting.
+DO $$
+BEGIN
+  CREATE EXTENSION IF NOT EXISTS pg_trgm;
+EXCEPTION WHEN OTHERS THEN
+  RAISE WARNING 'pg_trgm is not available; assistant search will not tolerate typos';
+END
+$$;
+
+-- One row per published item, the version that was indexed, and a one-line summary.
+CREATE TABLE IF NOT EXISTS assistant_pages (
+  item_id     uuid PRIMARY KEY REFERENCES content_items (id) ON DELETE CASCADE,
+  version     integer NOT NULL,
+  page_key    text NOT NULL,
+  type        text NOT NULL,
+  title       text NOT NULL DEFAULT '',
+  url         text NOT NULL,
+  summary     text NOT NULL DEFAULT '',
+  sort_order  integer NOT NULL DEFAULT 0,
+  indexed_at  timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT assistant_pages_key_length CHECK (char_length(page_key) <= 120)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS assistant_pages_key_idx ON assistant_pages (page_key);
+
+-- Small sections of published pages. Only published content is ever written here.
+CREATE TABLE IF NOT EXISTS assistant_chunks (
+  id        bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  item_id   uuid NOT NULL REFERENCES content_items (id) ON DELETE CASCADE,
+  version   integer NOT NULL,
+  ord       integer NOT NULL,
+  heading   text NOT NULL DEFAULT '',
+  body      text NOT NULL,
+  tsv       tsvector GENERATED ALWAYS AS (
+              setweight(to_tsvector('english', heading), 'A') ||
+              setweight(to_tsvector('english', body), 'B')
+            ) STORED,
+  CONSTRAINT assistant_chunks_body_length CHECK (char_length(body) <= 4000)
+);
+CREATE INDEX IF NOT EXISTS assistant_chunks_item_idx ON assistant_chunks (item_id, ord);
+CREATE INDEX IF NOT EXISTS assistant_chunks_tsv_idx ON assistant_chunks USING GIN (tsv);
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_trgm') THEN
+    CREATE INDEX IF NOT EXISTS assistant_chunks_trgm_idx
+      ON assistant_chunks USING GIN ((heading || ' ' || body) gin_trgm_ops);
+  END IF;
+END
+$$;
+INSERT INTO site_settings (key, value) VALUES ('assistant_index_revision', '{"n": -1}'::jsonb)
+ON CONFLICT (key) DO NOTHING;`,
+  },
+  // ------------------------------------------------- owner submissions released (2.3.0)
+  {
+    name: 'release owner submissions',
+    sql: `
+-- Before 2.3.0 the owner could send their own work for review, and the phone's action bar
+-- offered that instead of Publish. Anything the owner or an admin left waiting for review is
+-- released back to a plain draft. Nothing is published by this step. Safe to run again.
+DO $$
+DECLARE
+  released record;
+BEGIN
+  FOR released IN
+    WITH moved AS (
+      UPDATE content_submissions s
+      SET status = 'withdrawn', updated_at = now()
+      WHERE s.status = 'pending'
+        AND s.submitted_by IN (
+          SELECT 'user:' || u.id::text FROM admin_users u WHERE u.role IN ('owner', 'admin')
+        )
+      RETURNING s.item_id
+    )
+    SELECT i.type AS item_type, i.title AS item_title
+    FROM moved JOIN content_items i ON i.id = moved.item_id
+  LOOP
+    -- Warnings are written to the server log, so the released items can be listed.
+    RAISE WARNING 'Released from review back to draft: % "%"', released.item_type, released.item_title;
+  END LOOP;
+END
+$$;`,
+  },
 ];
 
 export interface SchemaResult {
