@@ -1,0 +1,5 @@
+<%
+  var sizes = { s: [120, 32], m: [160, 43], l: [220, 58] };
+  var key = (typeof logoSize !== 'undefined' && sizes[logoSize]) ? logoSize : 'm';
+  var dim = sizes[key];
+%><img class="logo logo--<%= key %><%= (typeof logoClass !== 'undefined' && logoClass) ? ' ' + logoClass : '' %>" src="<%= asset('brand.logo-' + key + '-1x.png') %>" srcset="<%= asset('brand.logo-' + key + '-2x.png') %> 2x, <%= asset('brand.logo-' + key + '-3x.png') %> 3x" width="<%= dim[0] %>" height="<%= dim[1] %>" alt="<%= site.name %>" decoding="async">

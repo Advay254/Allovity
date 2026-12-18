@@ -2,7 +2,7 @@
   <div class="container-site">
     <div class="footer-grid">
       <div class="footer-about">
-        <span class="wordmark"><%- include('symbol') %><span><%= site.name %></span></span>
+        <span class="wordmark"><%- include('logo', { logoSize: 'm', logoClass: 'wordmark__logo' }) %></span>
         <% if (site.introduction) { %><p class="text-small text-muted"><%= site.introduction %></p><% } %>
         <p class="font-display text-h3 font-semibold"><%= site.tagline %></p>
         <% if (site.social.length) { %>

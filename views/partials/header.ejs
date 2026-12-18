@@ -1,6 +1,6 @@
 <header class="site-header" data-drawer-background>
   <div class="container-site site-header__bar">
-    <a href="/" class="wordmark" aria-label="<%= site.name %>, home"><%- include('symbol') %><span><%= site.name %></span></a>
+    <a href="/" class="wordmark" aria-label="<%= site.name %>, home"><%- include('logo', { logoSize: 'm', logoClass: 'wordmark__logo' }) %></a>
     <nav class="nav-desktop" aria-label="Primary">
       <ul class="nav-list">
         <% nav.forEach(function (item) { %>
