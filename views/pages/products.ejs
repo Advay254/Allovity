@@ -1,16 +1,17 @@
-<section class="page-hero" aria-labelledby="page-title">
+<section class="page-hero page-hero--art" aria-labelledby="page-title">
   <div class="container-site">
     <%- include('../partials/breadcrumb', { trail: [{ label: 'Products' }] }) %>
     <p class="eyebrow">Products</p>
     <h1 id="page-title" class="mt-4 text-h1 font-bold"><%= heading %></h1>
     <% if (lead) { %><p class="lead mt-5 max-w-2xl"><%= lead %></p><% } %>
+      <div class="page-hero__art" aria-hidden="true"><%- include('../partials/page-art', { kind: 'products' }) %></div>
   </div>
 </section>
 <section class="band band--flush" aria-label="Products">
   <div class="container-site">
     <% if (!products.length) { %>
     <div class="empty-public">
-      <%- icon('package', 'h-8 w-8') %>
+      <%- pico('package', 'h-8 w-8') %>
       <p class="text-h3 font-semibold">Products are on the way.</p>
       <p class="text-small text-muted">We are building in the open when we can. Tell us what you would like to see.</p>
       <a class="btn btn-primary" href="/contact" data-track="Products get in touch">Get in touch</a>

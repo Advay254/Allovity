@@ -1,3 +1,4 @@
+<% var STEP_ICONS = ['compass', 'pencil-ruler', 'hammer', 'rocket-launch', 'lifebuoy', 'flag-checkered']; var PROOF_ICONS = ['seal-check', 'lock-key', 'speedometer', 'handshake', 'leaf', 'target']; %>
 <section class="page-hero" aria-labelledby="page-title">
   <div class="container-site">
     <%- include('../partials/breadcrumb', { trail: [{ label: 'How we work' }] }) %>
@@ -17,7 +18,7 @@
       <li class="step">
         <span class="step__num tabular-nums" aria-hidden="true"><%= i + 1 %></span>
         <div>
-          <h3 class="text-h3 font-semibold"><%= step.title %></h3>
+          <h3 class="text-h3 font-semibold"><span class="step__icon"><%- pico(STEP_ICONS[i % STEP_ICONS.length], 'h-5 w-5') %></span><%= step.title %></h3>
           <p class="mt-2 text-muted"><%= step.text %></p>
         </div>
       </li>
@@ -33,8 +34,9 @@
       <h2 id="why-title" class="text-h1 font-bold"><%= content.whyHeading %></h2>
     </div>
     <ul class="card-grid">
-      <% content.proof.forEach(function (point) { %>
+      <% content.proof.forEach(function (point, pi) { %>
       <li class="card-tile">
+        <span class="tile-icon"><%- pico(PROOF_ICONS[pi % PROOF_ICONS.length], 'h-6 w-6') %></span>
         <h3 class="text-h3 font-semibold"><%= point.title %></h3>
         <p class="text-small text-muted"><%= point.text %></p>
       </li>
@@ -48,7 +50,7 @@
     <div class="cta-panel">
       <h2 id="hw-cta-title" class="text-h1 font-bold"><%= cta.heading %></h2>
       <% if (cta.text) { %><p class="lead max-w-xl"><%= cta.text %></p><% } %>
-      <a class="btn btn-primary btn-lg" href="/contact" data-track="How we work closing"><%= cta.label %> <%- icon('arrow-right', 'h-5 w-5') %></a>
+      <a class="btn btn-primary btn-lg" href="/contact" data-track="How we work closing"><%= cta.label %> <%- pui('arrow-right', 'h-5 w-5') %></a>
     </div>
   </div>
 </section>

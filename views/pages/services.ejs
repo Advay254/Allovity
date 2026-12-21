@@ -1,9 +1,10 @@
-<section class="page-hero" aria-labelledby="page-title">
+<section class="page-hero page-hero--art" aria-labelledby="page-title">
   <div class="container-site">
     <%- include('../partials/breadcrumb', { trail: [{ label: 'Services' }] }) %>
     <p class="eyebrow">Services</p>
     <h1 id="page-title" class="mt-4 text-h1 font-bold"><%= heading %></h1>
     <% if (lead) { %><p class="lead mt-5 max-w-2xl"><%= lead %></p><% } %>
+      <div class="page-hero__art" aria-hidden="true"><%- include('../partials/page-art', { kind: 'services' }) %></div>
   </div>
 </section>
 <section class="band band--flush" aria-label="Services">
@@ -12,10 +13,10 @@
       <% services.forEach(function (service, i) { %>
       <li class="pillar">
         <span class="pillar__num tabular-nums" aria-hidden="true"><%= String(i + 1).padStart(2, '0') %></span>
-        <span class="tile-icon"><%- icon(service.icon, 'h-6 w-6') %></span>
+        <span class="tile-icon"><%- pico(service.icon, 'h-6 w-6') %></span>
         <h2 class="pillar__title"><a class="stretched" href="/services/<%= service.slug %>" data-track="Service <%= service.title %>"><%= service.title %></a></h2>
         <p class="pillar__text"><%= service.outcome %></p>
-        <span class="pillar__go" aria-hidden="true"><%- icon('arrow-right', 'h-5 w-5') %></span>
+        <span class="pillar__go" aria-hidden="true"><%- pui('arrow-right', 'h-5 w-5') %></span>
       </li>
       <% }) %>
     </ol>

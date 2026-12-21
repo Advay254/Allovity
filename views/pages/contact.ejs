@@ -1,21 +1,22 @@
-<section class="page-hero" aria-labelledby="page-title">
+<section class="page-hero page-hero--art" aria-labelledby="page-title">
   <div class="container-site">
     <%- include('../partials/breadcrumb', { trail: [{ label: 'Contact' }] }) %>
     <p class="eyebrow">Contact</p>
     <h1 id="page-title" class="mt-4 text-h1 font-bold"><%= sent ? 'Thank you. We have your message.' : 'Start a project.' %></h1>
     <p class="lead mt-5 max-w-2xl"><%= sent ? 'We read every message ourselves and reply by email, usually within two working days.' : 'Tell us what you want to build. We reply with honest questions and a clear next step.' %></p>
+      <div class="page-hero__art" aria-hidden="true"><%- include('../partials/page-art', { kind: 'contact' }) %></div>
   </div>
 </section>
 <section class="band band--flush" aria-label="Contact form">
   <div class="container-site contact-grid">
     <% if (sent) { %>
     <div class="side-card">
-      <p class="check-line"><%- icon('circle-check', 'h-6 w-6') %><span>Your message was sent.</span></p>
+      <p class="check-line"><%- pico('circle-check', 'h-6 w-6') %><span>Your message was sent.</span></p>
       <a class="btn btn-secondary mt-6" href="/" data-track="Sent back home">Back to home</a>
     </div>
     <% } else { %>
     <form class="contact-form" method="post" action="/contact" novalidate data-contact-form>
-      <% if (notice) { %><p class="form-notice" role="alert"><%- icon('triangle-alert', 'h-5 w-5') %><span><%= notice %></span></p><% } %>
+      <% if (notice) { %><p class="form-notice" role="alert"><%- pico('triangle-alert', 'h-5 w-5') %><span><%= notice %></span></p><% } %>
       <input type="hidden" name="_token" value="<%= token %>">
       <div class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input type="text" id="website" name="website" tabindex="-1" autocomplete="off"></div>
       <div class="pf">

@@ -1,16 +1,17 @@
-<section class="page-hero" aria-labelledby="page-title">
+<section class="page-hero page-hero--art" aria-labelledby="page-title">
   <div class="container-site">
     <%- include('../partials/breadcrumb', { trail: [{ label: 'Open source' }] }) %>
     <p class="eyebrow">Open source</p>
     <h1 id="page-title" class="mt-4 text-h1 font-bold"><%= heading %></h1>
     <% if (lead) { %><p class="lead mt-5 max-w-2xl"><%= lead %></p><% } %>
+      <div class="page-hero__art" aria-hidden="true"><%- include('../partials/page-art', { kind: 'open-source' }) %></div>
   </div>
 </section>
 <section class="band band--flush" aria-label="Open source projects">
   <div class="container-site">
     <% if (!projects.length) { %>
     <div class="empty-public">
-      <%- icon('git-branch', 'h-8 w-8') %>
+      <%- pico('git-branch', 'h-8 w-8') %>
       <p class="text-h3 font-semibold">Nothing published yet.</p>
       <p class="text-small text-muted">Projects will appear here as we release them.</p>
     </div>
@@ -18,10 +19,10 @@
     <ul class="card-grid card-grid--three">
       <% projects.forEach(function (p) { %>
       <li class="card-tile">
-        <span class="tile-icon"><%- icon('git-branch', 'h-6 w-6') %></span>
+        <span class="tile-icon"><%- pico('git-branch', 'h-6 w-6') %></span>
         <h2 class="text-h3 font-semibold"><%= p.name %></h2>
         <p class="text-small text-muted"><%= p.description %></p>
-        <p class="tile-foot"><% if (p.language) { %><span class="mono-tag"><%= p.language %></span><% } %><a class="link-arrow" href="<%= p.repoUrl %>" data-track="Open source repository" rel="noopener noreferrer">Repository <%- icon('external-link', 'h-4 w-4') %></a></p>
+        <p class="tile-foot"><% if (p.language) { %><span class="mono-tag"><%= p.language %></span><% } %><a class="link-arrow" href="<%= p.repoUrl %>" data-track="Open source repository" rel="noopener noreferrer">Repository <%- pui('external-link', 'h-4 w-4') %></a></p>
       </li>
       <% }) %>
     </ul>

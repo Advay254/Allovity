@@ -16,10 +16,10 @@
       <div class="share-row" data-share>
         <p class="share-row__label">Share this update</p>
         <div class="share-row__actions">
-          <button type="button" class="btn btn-secondary btn-sm" data-copy-link><%- icon('link', 'h-4 w-4') %><span>Copy link</span></button>
-          <button type="button" class="btn btn-secondary btn-sm" data-share-system hidden><%- icon('share-2', 'h-4 w-4') %><span>Share</span></button>
-          <a class="btn btn-secondary btn-sm" href="mailto:?subject=<%= encodeURIComponent(update.title) %>&body=<%= encodeURIComponent(absoluteUrl('/updates/' + update.slug)) %>"><%- icon('mail', 'h-4 w-4') %><span>Email</span></a>
-          <button type="button" class="btn btn-secondary btn-sm" data-print><%- icon('printer', 'h-4 w-4') %><span>Print</span></button>
+          <button type="button" class="btn btn-secondary btn-sm" data-copy-link><%- pico('link', 'h-4 w-4') %><span>Copy link</span></button>
+          <button type="button" class="btn btn-secondary btn-sm" data-share-system hidden><%- pui('share-2', 'h-4 w-4') %><span>Share</span></button>
+          <a class="btn btn-secondary btn-sm" href="mailto:?subject=<%= encodeURIComponent(update.title) %>&body=<%= encodeURIComponent(absoluteUrl('/updates/' + update.slug)) %>"><%- pico('mail', 'h-4 w-4') %><span>Email</span></a>
+          <button type="button" class="btn btn-secondary btn-sm" data-print><%- pui('printer', 'h-4 w-4') %><span>Print</span></button>
         </div>
       </div>
       <% if (prev || next) { %>

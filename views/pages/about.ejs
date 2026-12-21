@@ -1,8 +1,9 @@
-<section class="page-hero" aria-labelledby="page-title">
+<section class="page-hero page-hero--art" aria-labelledby="page-title">
   <div class="container-site">
     <%- include('../partials/breadcrumb', { trail: [{ label: 'About' }] }) %>
     <p class="eyebrow">About</p>
     <h1 id="page-title" class="mt-4 max-w-3xl text-h1 font-bold"><%= about.heading %></h1>
+      <div class="page-hero__art" aria-hidden="true"><%- include('../partials/page-art', { kind: 'about' }) %></div>
   </div>
 </section>
 <section class="band band--flush" aria-label="Our story">
@@ -36,7 +37,7 @@
 <% if (about.location) { %>
 <section class="band band--tint" aria-labelledby="where-title">
   <div class="container-site narrow-col">
-    <p class="eyebrow"><%- icon('map-pin', 'inline h-4 w-4') %> Where we work from</p>
+    <p class="eyebrow"><%- pico('map-pin', 'inline h-4 w-4') %> Where we work from</p>
     <h2 id="where-title" class="sr-only">Where we work from</h2>
     <p class="lead mt-3"><%= about.location %></p>
     <a class="btn btn-primary mt-6" href="/contact" data-track="About start project">Start a project</a>

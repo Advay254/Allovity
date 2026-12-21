@@ -22,13 +22,13 @@
     <h1 id="status-title" class="font-bold text-h1">This page is not on the map.</h1>
     <p class="lead max-w-xl">The address may have changed, or it may never have existed. Head back home, or pick a section below.</p>
     <div class="status-actions">
-      <a class="btn btn-primary btn-lg" href="/"><%- icon('house', 'h-5 w-5') %> Back to home</a>
+      <a class="btn btn-primary btn-lg" href="/"><%- pico('house', 'h-5 w-5') %> Back to home</a>
     </div>
     <% if (links.length) { %>
     <nav class="status-links" aria-label="Sections of the site">
       <ul>
         <% links.forEach(function (item) { %>
-        <li><a href="<%= item.href %>"><%- icon(item.icon, 'h-4 w-4') %><span><%= item.label %></span></a></li>
+        <li><a href="<%= item.href %>"><%- pico(item.icon, 'h-4 w-4') %><span><%= item.label %></span></a></li>
         <% }) %>
       </ul>
     </nav>

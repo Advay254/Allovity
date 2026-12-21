@@ -6,8 +6,8 @@
       <h1 id="page-title" class="mt-3 text-h1 font-bold"><%= product.name %></h1>
       <p class="lead mt-4 max-w-2xl"><%= product.pitch %></p>
       <div class="mt-8 flex flex-col gap-3 sm:flex-row">
-        <% if (product.websiteUrl) { %><a class="btn btn-primary" href="<%= product.websiteUrl %>" data-track="Product website" rel="noopener noreferrer">Visit <%= product.name %> <%- icon('external-link', 'h-4 w-4') %></a><% } %>
-        <% if (product.repoUrl) { %><a class="btn btn-secondary" href="<%= product.repoUrl %>" data-track="Product code" rel="noopener noreferrer">View the code <%- icon('git-branch', 'h-4 w-4') %></a><% } %>
+        <% if (product.websiteUrl) { %><a class="btn btn-primary" href="<%= product.websiteUrl %>" data-track="Product website" rel="noopener noreferrer">Visit <%= product.name %> <%- pui('external-link', 'h-4 w-4') %></a><% } %>
+        <% if (product.repoUrl) { %><a class="btn btn-secondary" href="<%= product.repoUrl %>" data-track="Product code" rel="noopener noreferrer">View the code <%- pico('git-branch', 'h-4 w-4') %></a><% } %>
         <% if (!product.websiteUrl && !product.repoUrl) { %><a class="btn btn-primary" href="/contact" data-track="Product enquiry">Ask about <%= product.name %></a><% } %>
       </div>
     </div>
@@ -22,7 +22,7 @@
       <aside class="side-card" aria-labelledby="features-title">
         <h2 id="features-title" class="eyebrow">Features</h2>
         <ul class="check-list">
-          <% product.features.forEach(function (item) { %><li><%- icon('check', 'h-5 w-5') %><span><%= item %></span></li><% }) %>
+          <% product.features.forEach(function (item) { %><li><%- pui('check', 'h-5 w-5') %><span><%= item %></span></li><% }) %>
         </ul>
       </aside>
       <% } %>
