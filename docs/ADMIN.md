@@ -13,7 +13,7 @@ Access is denied unless a role is explicitly granted the permission. The list li
 | `audit.view`      | yes   | yes   | no     |
 | `settings.manage` | yes   | yes   | no     |
 | `content.edit`    | yes   | yes   | yes    |
-| `content.submit`  | yes   | no    | yes    |
+| `content.submit`  | no    | no    | yes    |
 | `content.publish` | yes   | yes   | no     |
 | `content.delete`  | yes   | yes   | no     |
 | `review.decide`   | yes   | yes   | no     |

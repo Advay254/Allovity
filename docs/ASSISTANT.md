@@ -39,3 +39,11 @@ The last eight messages are sent in full. Older ones are folded into a running n
 ## Limits and privacy
 
 Longest reply, creativity, longest visitor message, messages per visitor per hour (default 60) and messages per day. A visitor who is going too fast is asked to wait; a provider problem is reported separately. The server keeps daily totals only (conversations, messages, site lookups, failed replies, backup provider use and token use when the provider reports it), shown on the Analytics page, and no message text. Provider requests use the same guard as media storage: public addresses only, no redirects, a time limit. The visitor's questions go to the provider you chose; the default privacy page says so when the assistant is on.
+
+## 2.4.0 changes
+
+- **Order of work for one message:** cache (identical first question, same content version) → scope gate (free) → one model call with the question, up to three site snippets and the running note → optional single tool round.
+- **Scope gate** (`src/assistant/scope.ts`): greetings and thanks get a server reply; messages that match an intent (contact, pricing, timeline, start, about, tech, updates, legal), the studio's own vocabulary or the content index pass; short follow-ups pass inside an on-topic chat; text with no common English word passes so other languages reach the model; everything else gets the off-topic reply (Settings, AI assistant, "Off-topic reply"). When unsure it passes.
+- **Strikes:** two off-topic messages from one visitor, then only messages with a clear intent or index match reach the model, for 30 minutes. Keyed on the same server-side visitor identifier as the message limit.
+- **Run checks** (Settings, AI assistant): eight fixed questions; four of them can use tokens, and only when pressed.
+- **Measuring:** `BENCH=1 npx vitest run tests/bench/assistant-bench.test.ts`. It uses a scripted provider, so it shows what the server sends and how many calls a turn takes, not how a real model behaves.
