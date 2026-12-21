@@ -662,6 +662,25 @@ BEGIN
 END
 $$;`,
   },
+  // ------------------------------------------------- leaner assistant defaults (2.4.0)
+  {
+    name: 'assistant lean defaults',
+    sql: `
+-- 2.4.0 lowers the assistant's defaults (reply length 450, creativity 0.2, visitor message 300,
+-- 15 messages per visitor per hour, 300 a day). Only a value still equal to the old default is
+-- moved, so anything the owner chose themselves is kept. The marker makes this run once.
+UPDATE site_settings
+SET value = (
+  value
+  || CASE WHEN (value->>'maxReplyChars') = '900' THEN '{"maxReplyChars": 450}'::jsonb ELSE '{}'::jsonb END
+  || CASE WHEN (value->>'temperature') IN ('0.3') THEN '{"temperature": 0.2}'::jsonb ELSE '{}'::jsonb END
+  || CASE WHEN (value->>'maxMessageChars') = '600' THEN '{"maxMessageChars": 300}'::jsonb ELSE '{}'::jsonb END
+  || CASE WHEN (value->>'perHour') = '60' THEN '{"perHour": 15}'::jsonb ELSE '{}'::jsonb END
+  || CASE WHEN (value->>'dailyCap') = '500' THEN '{"dailyCap": 300}'::jsonb ELSE '{}'::jsonb END
+  || '{"defaultsV24": true}'::jsonb
+)
+WHERE key = 'assistant' AND NOT (value ? 'defaultsV24');`,
+  },
 ];
 
 export interface SchemaResult {
