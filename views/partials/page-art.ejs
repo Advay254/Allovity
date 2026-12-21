@@ -1,0 +1,36 @@
+<%# One original illustration per major page, in the same isometric language as the home hero. kind: services, products, open-source, about, contact, updates. %>
+<svg class="page-art" viewBox="0 0 360 300" focusable="false" aria-hidden="true">
+  <ellipse class="pa-ground" cx="180" cy="262" rx="140" ry="22"/>
+<% if (kind === 'services') { %>
+  <g class="pa-iso pa-iso--soft"><path class="t" d="M110 150 L170 178 L110 206 L50 178 Z"/><path class="l" d="M50 178 L110 206 L110 224 L50 196 Z"/><path class="r" d="M110 206 L170 178 L170 196 L110 224 Z"/></g>
+  <g class="pa-iso"><path class="t" d="M250 138 L310 166 L250 194 L190 166 Z"/><path class="l" d="M190 166 L250 194 L250 212 L190 184 Z"/><path class="r" d="M250 194 L310 166 L310 184 L250 212 Z"/></g>
+  <g class="pa-iso pa-iso--deep pa-float"><path class="t" d="M180 52 L228 74 L180 96 L132 74 Z"/><path class="l" d="M132 74 L180 96 L180 140 L132 118 Z"/><path class="r" d="M180 96 L228 74 L228 118 L180 140 Z"/></g>
+  <path class="pa-line" d="M110 150 Q140 120 160 112 M250 138 Q222 120 204 112"/>
+  <circle class="pa-dot" cx="110" cy="150" r="5"/><circle class="pa-dot" cx="250" cy="138" r="5"/>
+<% } else if (kind === 'products') { %>
+  <g class="pa-iso pa-iso--deep"><path class="t" d="M180 90 L260 128 L180 166 L100 128 Z"/><path class="l" d="M100 128 L180 166 L180 236 L100 198 Z"/><path class="r" d="M180 166 L260 128 L260 198 L180 236 Z"/></g>
+  <path class="pa-tape" d="M140 109 L220 147 L220 168 L140 130 Z"/>
+  <g class="pa-float"><rect class="pa-tag" x="250" y="60" width="72" height="44" rx="12"/><circle class="pa-tag-dot" cx="268" cy="82" r="6"/><path class="pa-line" d="M282 76 H310 M282 88 H302"/></g>
+  <g class="pa-iso pa-iso--soft"><path class="t" d="M64 196 L100 213 L64 230 L28 213 Z"/><path class="l" d="M28 213 L64 230 L64 244 L28 227 Z"/><path class="r" d="M64 230 L100 213 L100 227 L64 244 Z"/></g>
+<% } else if (kind === 'open-source') { %>
+  <path class="pa-line pa-line--thick" d="M90 70 V230 M90 120 Q90 150 140 150 H220 Q270 150 270 190 V230 M90 190 Q90 210 130 210"/>
+  <circle class="pa-node" cx="90" cy="70" r="16"/><circle class="pa-node pa-node--deep" cx="90" cy="230" r="16"/>
+  <circle class="pa-node" cx="270" cy="230" r="16"/><circle class="pa-node pa-node--deep pa-float" cx="180" cy="150" r="20"/>
+  <circle class="pa-node pa-node--soft" cx="130" cy="210" r="11"/>
+  <rect class="pa-card" x="226" y="48" width="104" height="64" rx="14"/><path class="pa-line" d="M244 70 H300 M244 86 H284 M244 100 H270"/>
+<% } else if (kind === 'about') { %>
+  <path class="pa-arc" d="M70 240 Q180 -10 290 240"/>
+  <path class="pa-arc pa-arc--soft" d="M110 240 Q180 80 250 240"/>
+  <g class="pa-float"><circle class="pa-person" cx="130" cy="150" r="22"/><path class="pa-body" d="M96 222 Q130 168 164 222 Z"/></g>
+  <g><circle class="pa-person pa-person--deep" cx="236" cy="130" r="26"/><path class="pa-body pa-body--deep" d="M196 222 Q236 160 276 222 Z"/></g>
+  <circle class="pa-dot" cx="180" cy="58" r="7"/>
+<% } else if (kind === 'contact') { %>
+  <g class="pa-iso pa-iso--soft"><path class="t" d="M120 130 L220 100 L260 160 L160 190 Z"/><path class="pa-env-flap" d="M120 130 L200 160 L220 100"/></g>
+  <rect class="pa-env" x="86" y="118" width="170" height="112" rx="16"/><path class="pa-line pa-line--thick" d="M92 128 L171 188 L250 128"/>
+  <g class="pa-float"><rect class="pa-bubble" x="228" y="46" width="92" height="58" rx="18"/><path class="pa-bubble-tail" d="M250 104 L246 126 L272 104 Z"/><circle class="pa-white" cx="252" cy="75" r="5"/><circle class="pa-white" cx="274" cy="75" r="5"/><circle class="pa-white" cx="296" cy="75" r="5"/></g>
+<% } else { %>
+  <g class="pa-card-stack"><rect class="pa-card pa-card--back" x="96" y="70" width="170" height="170" rx="16" transform="rotate(-8 180 155)"/><rect class="pa-card pa-card--mid" x="92" y="60" width="170" height="170" rx="16" transform="rotate(4 180 145)"/></g>
+  <g class="pa-float"><rect class="pa-card pa-card--front" x="86" y="52" width="176" height="176" rx="18"/><rect class="pa-media" x="104" y="70" width="140" height="58" rx="10"/><path class="pa-line pa-line--thick" d="M104 150 H236 M104 170 H220 M104 190 H196"/></g>
+  <circle class="pa-dot" cx="286" cy="76" r="8"/>
+<% } %>
+</svg>

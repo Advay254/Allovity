@@ -9,8 +9,9 @@
       </ul>
     </nav>
     <div class="header-actions">
+      <button type="button" class="search-button" data-search-open aria-label="Search the site" aria-keyshortcuts="Control+K Meta+K"><%- pui('magnifying-glass', 'h-5 w-5') %></button>
       <a class="btn btn-primary btn-sm header-cta" href="<%= headerCta.href %>" data-track="Header start project"><%= headerCta.label %></a>
-      <button type="button" class="menu-button" data-drawer-open aria-expanded="false" aria-controls="site-drawer" aria-label="Open menu"><%- icon('menu', 'h-5 w-5') %></button>
+      <button type="button" class="menu-button" data-drawer-open aria-expanded="false" aria-controls="site-drawer" aria-label="Open menu"><%- pui('menu', 'h-5 w-5') %></button>
     </div>
   </div>
 </header>
