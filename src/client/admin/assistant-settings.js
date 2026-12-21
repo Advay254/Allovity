@@ -33,6 +33,37 @@
     }
   }
 
+  /* Run checks ---------------------------------------------------------------------- */
+  var runChecks = document.querySelector('[data-run-checks]');
+  if (runChecks) {
+    var out = document.querySelector('[data-checks-list]');
+    runChecks.addEventListener('click', function () {
+      busy(runChecks, true);
+      out.textContent = '';
+      post(runChecks.getAttribute('data-url'), { _csrf: runChecks.getAttribute('data-csrf') }).then(function (data) {
+        busy(runChecks, false);
+        if (!data.ok) {
+          var li = document.createElement('li');
+          li.className = 'checks__row checks__row--fail';
+          li.textContent = data.message || 'The checks could not run.';
+          out.appendChild(li);
+          return;
+        }
+        data.results.forEach(function (r) {
+          var li = document.createElement('li');
+          li.className = 'checks__row ' + (r.pass ? 'checks__row--pass' : 'checks__row--fail');
+          var mark = document.createElement('strong');
+          mark.textContent = r.pass ? 'Pass' : 'Fail';
+          var text = document.createElement('span');
+          text.textContent = ' ' + r.label + '. ' + r.note;
+          li.appendChild(mark);
+          li.appendChild(text);
+          out.appendChild(li);
+        });
+      });
+    });
+  }
+
   /* The providers list ------------------------------------------------------------------ */
   var list = document.querySelector('[data-prov-list]');
   if (list) {
