@@ -1,5 +1,6 @@
 import type { KeepAliveConfig } from '../config/env.js';
 import type { Logger } from '../lib/logger.js';
+import { snapshot } from '../lib/runtime.js';
 
 export interface KeepAliveStatus {
   /** off: switched off. idle: on but no public address is known. running: pinging. */
@@ -146,6 +147,7 @@ export function startKeepAlive(options: KeepAliveOptions): KeepAlive {
       ok: sinceSummary.ok,
       failed: sinceSummary.failed,
       lastResult: sinceSummary.last || 'none yet',
+      ...snapshot(),
     });
     sinceSummary = { ok: 0, failed: 0, last: sinceSummary.last };
   }, summaryEvery);
