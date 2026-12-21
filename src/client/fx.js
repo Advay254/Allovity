@@ -11,7 +11,8 @@
 
   /* Scroll reveal: only things still below the first screen are hidden, so the first paint
      is never delayed. Opacity and transform only, so nothing shifts. -------------------- */
-  var SELECTOR = '.section-heading, .card-tile, .side-card, .contact-form, .band .narrow-col';
+  var SELECTOR =
+    '.section-heading, .card-tile, .side-card, .contact-form, .band .narrow-col, .pillar, .rule, .linkrow, .band__title, .tile, .step, .prose > h2, .prose > p, [data-reveal]';
   var nodes = document.querySelectorAll(SELECTOR);
   if ('IntersectionObserver' in window && nodes.length) {
     var vh = window.innerHeight || 800;
@@ -149,4 +150,150 @@
   }
   document.addEventListener('mouseover', prefetch, { passive: true });
   document.addEventListener('touchstart', prefetch, { passive: true });
+
+  /* Headline: the first heading arrives word by word. Same words, same layout. ----------------- */
+  var h1 = document.querySelector('.hero h1, .page-hero h1');
+  if (h1 && !h1.querySelector('*') && h1.textContent.trim().length < 120) {
+    var words = h1.textContent.trim().split(/\s+/);
+    h1.textContent = '';
+    words.forEach(function (w, i) {
+      var span = document.createElement('span');
+      span.className = 'mx-word';
+      span.style.setProperty('--i', String(i));
+      span.textContent = w;
+      h1.appendChild(span);
+      if (i < words.length - 1) h1.appendChild(document.createTextNode(' '));
+    });
+  }
+
+  /* Reading progress: a thin bar across the top, moved with transform only. -------------------- */
+  var bar = document.createElement('div');
+  bar.className = 'mx-progress';
+  bar.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(bar);
+  var barQueued = false;
+  function updateBar() {
+    barQueued = false;
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    var p = max > 0 ? Math.min(1, Math.max(0, window.pageYOffset / max)) : 0;
+    bar.style.transform = 'scaleX(' + p.toFixed(4) + ')';
+  }
+  window.addEventListener(
+    'scroll',
+    function () {
+      if (!barQueued) {
+        barQueued = true;
+        window.requestAnimationFrame(updateBar);
+      }
+    },
+    { passive: true },
+  );
+  updateBar();
+
+  /* Parallax: the hero picture drifts up a little slower than the page. --------------------------- */
+  var heroArt = document.querySelector('.hero__art');
+  if (heroArt) {
+    var pq = false;
+    window.addEventListener(
+      'scroll',
+      function () {
+        if (pq) return;
+        pq = true;
+        window.requestAnimationFrame(function () {
+          pq = false;
+          var y = window.pageYOffset;
+          if (y > window.innerHeight) return;
+          heroArt.style.setProperty('--mx-par', Math.min(28, y * 0.06).toFixed(1) + 'px');
+        });
+      },
+      { passive: true },
+    );
+  }
+
+  /* Cards: a soft lift with a small tilt toward the pointer (desktop only). ------------------------ */
+  if (fine) {
+    Array.prototype.forEach.call(document.querySelectorAll('.pillar, .linkrow, .card-tile, .tile'), function (card) {
+      card.addEventListener('pointermove', function (e) {
+        var r = card.getBoundingClientRect();
+        var x = (e.clientX - r.left) / r.width - 0.5;
+        var y = (e.clientY - r.top) / r.height - 0.5;
+        card.style.setProperty('--mx-ry', (x * 5).toFixed(2) + 'deg');
+        card.style.setProperty('--mx-rx', (-y * 4).toFixed(2) + 'deg');
+        card.classList.add('mx-tilt');
+      });
+      card.addEventListener('pointerleave', function () {
+        card.classList.remove('mx-tilt');
+        card.style.setProperty('--mx-ry', '0deg');
+        card.style.setProperty('--mx-rx', '0deg');
+      });
+    });
+  }
+
+  /* Counters: a number with data-count counts up once when it comes into view. --------------------- */
+  var counters = document.querySelectorAll('[data-count]');
+  if (counters.length && 'IntersectionObserver' in window) {
+    var countSeen = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        countSeen.unobserve(entry.target);
+        var el = entry.target;
+        var end = Number(el.getAttribute('data-count'));
+        if (!isFinite(end)) return;
+        var start = performance.now();
+        (function tick(now) {
+          var t = Math.min(1, (now - start) / 1200);
+          el.textContent = String(Math.round(end * (1 - Math.pow(1 - t, 3))));
+          if (t < 1) window.requestAnimationFrame(tick);
+        })(start);
+      });
+    }, { threshold: 0.4 });
+    Array.prototype.forEach.call(counters, function (el) {
+      countSeen.observe(el);
+    });
+  }
+
+  /* Marquee: a content-driven strip. The track is repeated once so it loops without a jump. ------- */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-marquee]'), function (strip) {
+    var track = strip.querySelector('.marquee__track');
+    if (!track) return;
+    var clone = track.cloneNode(true);
+    clone.setAttribute('aria-hidden', 'true');
+    strip.appendChild(clone);
+    strip.classList.add('is-running');
+  });
+
+  /* Sticky call to action on phones (after the first screen), and a back-to-top control. ---------- */
+  var sticky = document.querySelector('[data-sticky-bar]');
+  var toTop = document.querySelector('[data-to-top]');
+  var stQueued = false;
+  function updateBars() {
+    stQueued = false;
+    var y = window.pageYOffset;
+    var past = y > window.innerHeight * 0.9;
+    var narrow = window.innerWidth < 768;
+    if (sticky) {
+      var show = past && narrow;
+      sticky.hidden = !show;
+      sticky.classList.toggle('is-on', show);
+    }
+    if (toTop) toTop.hidden = y < window.innerHeight * 2;
+  }
+  window.addEventListener(
+    'scroll',
+    function () {
+      if (!stQueued) {
+        stQueued = true;
+        window.requestAnimationFrame(updateBars);
+      }
+    },
+    { passive: true },
+  );
+  window.addEventListener('resize', updateBars);
+  if (toTop)
+    toTop.addEventListener('click', function () {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      var main = document.getElementById('main');
+      if (main) main.focus({ preventScroll: true });
+    });
+  updateBars();
 })();
