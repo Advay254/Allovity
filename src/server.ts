@@ -22,6 +22,7 @@ import { sweepMedia } from './media/services.js';
 import { Analytics } from './analytics/service.js';
 import { loadAssetResolver } from './lib/assets.js';
 import { startKeepAlive, type KeepAlive } from './services/keepalive.js';
+import { redactedError, snapshot } from './lib/runtime.js';
 
 const CONNECT_ATTEMPTS = 5;
 
@@ -148,10 +149,11 @@ async function main(): Promise<void> {
   server.headersTimeout = 66_000;
 
   let shuttingDown = false;
-  const shutdown = (signal: string): void => {
+  const shutdown = (signal: string, exitCode = 0): void => {
     if (shuttingDown) return;
     shuttingDown = true;
-    logger.info('Shutting down', { signal });
+    // The reason for every shutdown, with the numbers that help to explain it.
+    logger.info('Shutting down', { signal, ...snapshot() });
 
     const force = setTimeout(() => {
       logger.error('Shutdown timed out, closing remaining connections');
@@ -177,7 +179,7 @@ async function main(): Promise<void> {
             .finally(() => {
               clearTimeout(force);
               logger.info('Shutdown complete');
-              process.exit(0);
+              process.exit(exitCode);
             }),
         );
     });
@@ -186,12 +188,15 @@ async function main(): Promise<void> {
 
   process.on('SIGTERM', () => shutdown('SIGTERM'));
   process.on('SIGINT', () => shutdown('SIGINT'));
+  // A crash is logged as one redacted line and then the server stops cleanly, so the host
+  // restarts it from a known state instead of leaving it half broken.
   process.on('unhandledRejection', (reason) => {
-    logger.error('Unhandled promise rejection', { err: reason });
+    logger.error('Unhandled promise rejection', { error: redactedError(reason), ...snapshot() });
+    shutdown('unhandledRejection', 1);
   });
   process.on('uncaughtException', (error) => {
-    logger.error('Uncaught exception', { err: error });
-    process.exit(1);
+    logger.error('Uncaught exception', { error: redactedError(error), ...snapshot() });
+    shutdown('uncaughtException', 1);
   });
 }
 
