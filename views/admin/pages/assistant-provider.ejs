@@ -1,4 +1,5 @@
 <%- include('../partials/page-header', { title: existing ? 'Edit ' + existing.name : 'Add provider', subtitle: 'Any provider that uses the OpenAI chat format: OpenAI, OpenRouter, Groq, Together, a hosted open model and many others.', crumbs: [{ label: 'AI assistant', href: base + '/settings/assistant' }] }) %>
+<% if (flash) { %><div class="mb-4"><%- include('../partials/alert', { kind: 'success', message: flash }) %></div><% } %>
 <% if (!keyUsable) { %><div class="mb-4"><%- include('../partials/alert', { kind: 'warning', message: 'A key cannot be saved right now. Ask whoever set up the site to check the secret key.' }) %></div><% } %>
 <% if (form.errors.form) { %><div class="mb-4"><%- include('../partials/alert', { kind: 'danger', message: form.errors.form }) %></div><% } %>
 <form class="form form--app" method="post" action="<%= existing ? base + '/settings/assistant/providers/' + existing.id : base + '/settings/assistant/providers' %>" data-submit-once data-app-form data-provider-form data-models-url="<%= base %>/settings/assistant/providers/models" data-test-url="<%= base %>/settings/assistant/providers/test" novalidate>
