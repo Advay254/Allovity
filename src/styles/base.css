@@ -55,3 +55,34 @@
     }
   }
 }
+
+/* Phosphor icons: drawn from the page's inline sprite. */
+.ph { display: inline-block; flex: none; fill: currentColor; vertical-align: -0.125em; }
+.ph-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* Spacing scale (px): 4 8 12 16 24 32 48 64 96 128. One set of tokens, used everywhere. */
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 96px;
+  --space-10: 128px;
+  /* Section padding: 56 on phones, 88 on tablets, 120 on desktop. Gutters: 20, then 24, 32. */
+  --section-y: 56px;
+  --gutter: 20px;
+  --card-pad: var(--space-5);
+  --measure: 65ch;
+}
+@media (min-width: 768px) {
+  :root { --section-y: 88px; --gutter: 24px; }
+}
+@media (min-width: 1024px) {
+  :root { --section-y: 120px; --gutter: 32px; --card-pad: var(--space-6); }
+}
+h1, h2, h3 { text-wrap: balance; }
+p, li { text-wrap: pretty; }

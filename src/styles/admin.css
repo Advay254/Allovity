@@ -3662,3 +3662,31 @@
     }
   }
 }
+
+/* Run checks (assistant settings) */
+.checks { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.checks__row { padding: 10px 12px; border-radius: 10px; border: 1px solid #e2e8f0; font-size: 14px; line-height: 1.4; }
+.checks__row--pass strong { color: #15803d; }
+.checks__row--fail { border-color: #fecaca; background: #fef2f2; }
+.checks__row--fail strong { color: #b91c1c; }
+
+/* Icon picker */
+.icon-pick__btn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 6px 12px 6px 8px; border: 1px solid var(--line, #d9e0ec); border-radius: 12px; background: #fff; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.icon-pick__btn:hover { border-color: #246bfe; }
+.icon-pick__preview { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #eaf1ff; color: #1b55d4; }
+.icon-pick__preview .ph { width: 22px; height: 22px; }
+.icon-pick__name { flex: 1; min-width: 0; }
+.icon-dialog { width: min(640px, calc(100vw - 24px)); max-height: min(80dvh, 720px); padding: 16px; border: 0; border-radius: 18px; box-shadow: 0 30px 80px rgba(11, 18, 32, 0.35); }
+.icon-dialog[open] { display: flex; flex-direction: column; gap: 8px; }
+.icon-dialog::backdrop { background: rgba(11, 18, 32, 0.5); }
+.icon-dialog__head { display: flex; gap: 8px; }
+.icon-dialog__head .field__input { flex: 1; }
+.icon-dialog__close { width: 44px; height: 44px; border: 0; border-radius: 12px; background: #f1f4fa; cursor: pointer; display: grid; place-items: center; }
+.icon-dialog__count, .icon-dialog__empty { margin: 0; font-size: 13px; color: #4a5b78; }
+.icon-grid { overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; padding: 2px; }
+.icon-grid__item { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 80px; padding: 10px 4px; border: 1px solid transparent; border-radius: 12px; background: none; color: #0b1220; font-size: 12px; line-height: 1.2; text-align: center; cursor: pointer; }
+.icon-grid__item[hidden] { display: none; }
+.icon-grid__item .ph { width: 28px; height: 28px; color: #246bfe; }
+.icon-grid__item:hover, .icon-grid__item:focus-visible { background: #eaf1ff; border-color: #246bfe; outline: none; }
+.icon-grid__item[aria-selected='true'] { background: #eaf1ff; border-color: #246bfe; }
+.ph-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
