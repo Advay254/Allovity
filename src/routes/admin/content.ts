@@ -1,3 +1,4 @@
+import { PH_LIBRARY, resolveFeature } from '../../lib/phosphor.js';
 import {
   Router,
   type NextFunction,
@@ -240,6 +241,8 @@ export function contentRouter(svc: AdminServices): Router {
         def,
         fields: def.fields.map((f) => ({ ...f, maxlen: maxLengthOf(f) })),
         iconNames: ICON_NAMES,
+        libraryIcons: PH_LIBRARY,
+        resolveFeatureIcon: resolveFeature,
         item,
         form,
         flash: flashFrom(req),

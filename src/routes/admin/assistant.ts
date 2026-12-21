@@ -18,6 +18,7 @@ import {
   ProviderError,
   type ProviderErrorKind,
 } from '../../assistant/provider.js';
+import { runChecks } from '../../assistant/checks.js';
 import type { Assistant } from '../../assistant/service.js';
 import {
   healthText,
@@ -131,6 +132,8 @@ export function assistantAdminRouter(svc: AdminServices, assistant: Assistant): 
     maxMessageChars: field(req, 'maxMessageChars', 10),
     perHour: field(req, 'perHour', 10),
     dailyCap: field(req, 'dailyCap', 10),
+    scopeMessage: field(req, 'scopeMessage', LIMITS.scopeMessage + 100),
+    topics: field(req, 'topics', 600),
   });
 
   /** Asks for the password when it has not been entered lately. Returns true when it may go on. */
@@ -209,6 +212,7 @@ export function assistantAdminRouter(svc: AdminServices, assistant: Assistant): 
         values,
         hasKey: Boolean(existing?.hasKey),
         form: options.form ?? emptyForm(),
+        flash: flashFrom(req),
         needsPassword: needsPassword(res),
         base: base(res),
         limits: LIMITS,
@@ -242,6 +246,17 @@ export function assistantAdminRouter(svc: AdminServices, assistant: Assistant): 
     }),
   );
 
+  // The bare address used to answer 404. It now goes to the edit page.
+  router.get(
+    '/settings/assistant/providers/:id([0-9a-fA-F-]{36})',
+    ...manage,
+    wrap(async (req, res, next) => {
+      const row = await assistant.providers.get(String(req.params.id ?? ''));
+      if (!row) return next();
+      res.redirect(302, `${base(res)}/settings/assistant/providers/${row.id}/edit`);
+    }),
+  );
+
   const saveProvider = (id: string | null): RequestHandler =>
     wrap(async (req, res, next) => {
       const existing = id ? await assistant.providers.get(id) : null;
@@ -262,7 +277,10 @@ export function assistantAdminRouter(svc: AdminServices, assistant: Assistant): 
       }
       assistant.settings.invalidate();
       await audit(req, res, `${existing ? 'edited' : 'added'}: ${result.changed.join(', ')}`);
-      res.redirect(303, `${base(res)}/settings/assistant?done=provider-saved`);
+      res.redirect(
+        303,
+        `${base(res)}/settings/assistant/providers/${result.id}/edit?done=provider-saved`,
+      );
     });
 
   router.post('/settings/assistant/providers', ...post, saveProvider(null));
@@ -494,6 +512,31 @@ export function assistantAdminRouter(svc: AdminServices, assistant: Assistant): 
         metadata: { result: result.ok ? 'ok' : 'failed' },
       });
       res.json({ ok: result.ok, message: result.message });
+    }),
+  );
+
+  /* Run checks: eight fixed questions on the live configuration. Uses tokens only when pressed. */
+  let checking = false;
+  router.post(
+    '/settings/assistant/checks',
+    ...post,
+    wrap(async (_req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      if (checking) {
+        res.json({ ok: false, message: 'The checks are already running.' });
+        return;
+      }
+      checking = true;
+      try {
+        const config = await assistant.settings.config();
+        if (!config.active) {
+          res.json({ ok: false, message: 'Turn the assistant on first, with at least one working provider.' });
+          return;
+        }
+        res.json({ ok: true, results: await runChecks(assistant) });
+      } finally {
+        checking = false;
+      }
     }),
   );
 
