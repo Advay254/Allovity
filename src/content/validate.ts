@@ -1,3 +1,4 @@
+import { isKnownIcon } from '../lib/phosphor.js';
 import { ICON_BODIES } from '../lib/icon-data.js';
 import { checkSlug, slugify } from './slug.js';
 import type {
@@ -133,13 +134,10 @@ export function checkField(field: FieldDefinition, input: unknown): FieldCheck {
       return { value: text, error: allowed ? null : 'Choose one of the listed options.' };
     }
     case 'icon': {
-      const allowedList = field.options ? field.options.map((o) => o.value) : ICON_NAMES;
+      // Any icon in the library, or an older saved name that maps onto it, is accepted.
       return {
         value: text,
-        error:
-          allowedList.includes(text) && text in ICON_BODIES
-            ? null
-            : 'Choose an icon from the list.',
+        error: isKnownIcon(text) ? null : 'Choose an icon from the picker.',
       };
     }
     case 'image':
