@@ -4,6 +4,7 @@ import type { AppConfig } from '../config/env.js';
 import { site } from '../config/site.js';
 import type { AssetResolver } from '../lib/assets.js';
 import { icon } from '../lib/icons.js';
+import { createIconSet, librarySprite } from '../lib/phosphor.js';
 
 export interface PageMeta {
   /** Stable identifier written to <body data-page>. */
@@ -38,7 +39,18 @@ export function templateLocals(config: AppConfig, asset: AssetResolver): Request
   const absoluteUrl = (path: string): string =>
     new URL(path, `${config.publicSiteUrl}/`).toString();
   return (_req, res, next) => {
+    const icons = createIconSet();
+    let libraryOut = false;
     Object.assign(res.locals, {
+      pico: icons.pico,
+      pui: icons.pui,
+      iconSprite: icons.sprite,
+      /** The full library, once per page, for the admin icon picker. */
+      iconLibrarySprite: (): string => {
+        if (libraryOut) return '';
+        libraryOut = true;
+        return librarySprite();
+      },
       site: { ...site, introduction: '', footerText: '', contactEmail: '', social: [] },
       asset,
       icon,
