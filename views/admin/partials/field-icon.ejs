@@ -1,0 +1,37 @@
+<%
+  var errorId = id + '-error';
+  var hintId = id + '-hint';
+  var invalid = !!error;
+  var resolved = resolveFeatureIcon(value);
+  var current = libraryIcons.filter(function (i) { return i.name === resolved; })[0];
+%>
+<%- iconLibrarySprite() %>
+<div class="field icon-pick" data-icon-picker>
+  <span class="field__label" id="<%= id %>-label"><%= label %></span>
+  <input type="hidden" id="<%= id %>" name="<%= name %>" value="<%= value || '' %>" data-icon-value>
+  <button type="button" class="icon-pick__btn" data-icon-open aria-haspopup="dialog" aria-labelledby="<%= id %>-label <%= id %>-current"<% if (invalid) { %> aria-invalid="true"<% } %>>
+    <span class="icon-pick__preview" aria-hidden="true"><svg viewBox="0 0 256 256" fill="currentColor" class="ph" data-icon-preview><use href="#ph-<%= resolved %>"/></svg></span>
+    <span class="icon-pick__name" id="<%= id %>-current" data-icon-current><%= value ? (current ? current.label : resolved) : 'Choose an icon' %></span>
+    <span class="icon-pick__go" aria-hidden="true"><%- icon('chevron-down', 'h-4 w-4') %></span>
+  </button>
+  <div class="field__meta">
+    <p class="field__hint" id="<%= hintId %>"><%= hint || 'Pick the icon that fits. Search by what it shows.' %></p>
+  </div>
+  <% if (invalid) { %><p class="field__error" id="<%= errorId %>"><%- icon('circle-alert', 'h-4 w-4') %><span><%= error %></span></p><% } %>
+  <dialog class="icon-dialog" aria-label="Choose an icon" data-icon-dialog>
+    <div class="icon-dialog__head">
+      <input type="search" class="field__input" placeholder="Search icons" aria-label="Search icons" autocomplete="off" data-icon-search>
+      <button type="button" class="icon-dialog__close" aria-label="Close" data-icon-close><%- icon('x', 'h-5 w-5') %></button>
+    </div>
+    <p class="icon-dialog__count" data-icon-count aria-live="polite"><%= libraryIcons.length %> icons</p>
+    <div class="icon-grid" role="listbox" aria-label="Icons" data-icon-grid>
+      <% libraryIcons.forEach(function (i) { %>
+      <button type="button" class="icon-grid__item" role="option" tabindex="-1" aria-selected="<%= i.name === resolved ? 'true' : 'false' %>" data-name="<%= i.name %>" data-label="<%= i.label %>" data-find="<%= (i.label + ' ' + i.keywords + ' ' + i.group + ' ' + i.name).toLowerCase() %>">
+        <svg viewBox="0 0 256 256" fill="currentColor" class="ph" aria-hidden="true"><use href="#ph-<%= i.name %>"/></svg>
+        <span><%= i.label %></span>
+      </button>
+      <% }) %>
+    </div>
+    <p class="icon-dialog__empty" data-icon-empty hidden>No icon matches that. Try a simpler word.</p>
+  </dialog>
+</div>

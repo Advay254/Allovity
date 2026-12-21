@@ -12,7 +12,7 @@
 <% } else if (kind === 'select') { %>
 <%- include('field-select', { id: fid, name: f.name, label: f.label, hint: f.help, value: fval, error: ferr, required: req, options: f.options }) %>
 <% } else if (kind === 'icon') { %>
-<%- include('field-select', { id: fid, name: f.name, label: f.label, hint: f.help, value: fval, error: ferr, required: req, options: (f.options || iconNames.map(function (n) { return { value: n, label: n.replace(/-/g, ' ') }; })) }) %>
+<%- include('field-icon', { id: fid, name: f.name, label: f.label, hint: f.help, value: fval, error: ferr, required: req }) %>
 <% } else if (kind === 'image') { %>
 <%- include('field-image', { id: fid, name: f.name, label: f.label, hint: f.help, value: fval, error: ferr, required: req, info: (typeof imageInfo !== 'undefined' ? imageInfo[fval] : null) }) %>
 <% } else if (kind === 'boolean') { %>
