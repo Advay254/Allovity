@@ -52,8 +52,10 @@ export interface Target {
   apiKey: string;
 }
 
-const MAX_RESPONSE_BYTES = 512 * 1024;
-const CALL_TIMEOUT_MS = 45_000;
+const MAX_RESPONSE_BYTES = 256 * 1024;
+/** 25 seconds to the first byte, 60 seconds in all. */
+export const FIRST_BYTE_MS = 25_000;
+export const TOTAL_MS = 60_000;
 
 function endpoint(base: string, path: string): { host: string; port: number; path: string } {
   const url = new URL(base);
@@ -128,7 +130,8 @@ async function call(
       body,
       allowPrivate: false,
       stream: true,
-      totalTimeoutMs: CALL_TIMEOUT_MS,
+      totalTimeoutMs: FIRST_BYTE_MS,
+      streamTimeoutMs: TOTAL_MS - FIRST_BYTE_MS,
     });
     if (holder && response.stream) holder.stream = response.stream;
     return {

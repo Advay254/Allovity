@@ -1,6 +1,7 @@
 import type pg from 'pg';
 import { decryptText, encryptText } from '../security/crypto.js';
 import { isPublicHostname } from '../analytics/settings.js';
+import { DEFAULT_SCOPE_MESSAGE, DEFAULT_TOPICS } from './scope.js';
 
 export const ASSISTANT_KEY = 'assistant';
 
@@ -17,6 +18,8 @@ interface Stored {
   maxMessageChars?: number;
   perHour?: number;
   dailyCap?: number;
+  scopeMessage?: string;
+  topics?: string;
 }
 
 export interface AssistantConfig {
@@ -33,6 +36,9 @@ export interface AssistantConfig {
   maxMessageChars: number;
   perHour: number;
   dailyCap: number;
+  scopeMessage: string;
+  /** Up to four suggested questions for the welcome screen. */
+  topics: string[];
 }
 
 export interface AssistantForm {
@@ -47,6 +53,8 @@ export interface AssistantForm {
   maxMessageChars: string;
   perHour: string;
   dailyCap: string;
+  scopeMessage: string;
+  topics: string;
 }
 
 export const LIMITS = {
@@ -54,11 +62,13 @@ export const LIMITS = {
   intro: 300,
   systemPrompt: 8000,
   keyFacts: 1500,
-  maxReplyChars: { min: 200, max: 4000, def: 900 },
-  temperature: { min: 0, max: 2, def: 0.3 },
-  maxMessageChars: { min: 100, max: 2000, def: 600 },
-  perHour: { min: 5, max: 300, def: 60 },
-  dailyCap: { min: 10, max: 100_000, def: 500 },
+  maxReplyChars: { min: 200, max: 4000, def: 450 },
+  temperature: { min: 0, max: 2, def: 0.2 },
+  maxMessageChars: { min: 100, max: 2000, def: 300 },
+  perHour: { min: 5, max: 300, def: 15 },
+  dailyCap: { min: 10, max: 100_000, def: 300 },
+  scopeMessage: 500,
+  topic: 60,
   providerName: 40,
   model: 200,
 } as const;
@@ -130,6 +140,16 @@ function numberIn(
   return { ok: true, value: n };
 }
 
+/** One suggestion per line, at most four, trimmed. */
+export function parseTopics(raw: unknown): string[] {
+  if (typeof raw !== 'string') return [];
+  return raw
+    .split('\n')
+    .map((l) => l.trim().slice(0, LIMITS.topic))
+    .filter(Boolean)
+    .slice(0, 4);
+}
+
 type Db = Pick<pg.Pool, 'query'>;
 
 export class AssistantSettings {
@@ -167,6 +187,8 @@ export class AssistantSettings {
       maxMessageChars: s.maxMessageChars ?? LIMITS.maxMessageChars.def,
       perHour: s.perHour ?? LIMITS.perHour.def,
       dailyCap: s.dailyCap ?? LIMITS.dailyCap.def,
+      scopeMessage: (s.scopeMessage ?? '').trim().slice(0, LIMITS.scopeMessage) || DEFAULT_SCOPE_MESSAGE,
+      topics: parseTopics(s.topics).length ? parseTopics(s.topics) : [...DEFAULT_TOPICS],
     };
   }
 
@@ -198,6 +220,8 @@ export class AssistantSettings {
       maxMessageChars: s.maxMessageChars === undefined ? '' : String(s.maxMessageChars),
       perHour: s.perHour === undefined ? '' : String(s.perHour),
       dailyCap: s.dailyCap === undefined ? '' : String(s.dailyCap),
+      scopeMessage: s.scopeMessage ?? '',
+      topics: s.topics ?? '',
     };
   }
 
@@ -231,6 +255,11 @@ export class AssistantSettings {
     );
     const perHour = numberIn(input.perHour, LIMITS.perHour, 'Messages per visitor per hour', true);
     const dailyCap = numberIn(input.dailyCap, LIMITS.dailyCap, 'Messages per day', true);
+    if (input.scopeMessage.length > LIMITS.scopeMessage)
+      errors.scopeMessage = `Keep the message under ${LIMITS.scopeMessage} characters.`;
+    const topicLines = parseTopics(input.topics);
+    if (input.topics.split('\n').some((l) => l.trim().length > LIMITS.topic))
+      errors.topics = `Keep each suggestion under ${LIMITS.topic} characters.`;
     if (!maxReplyChars.ok) errors.maxReplyChars = maxReplyChars.error;
     if (!temperature.ok) errors.temperature = temperature.error;
     if (!maxMessageChars.ok) errors.maxMessageChars = maxMessageChars.error;
@@ -253,6 +282,8 @@ export class AssistantSettings {
       maxMessageChars: (maxMessageChars as { value: number }).value,
       perHour: (perHour as { value: number }).value,
       dailyCap: (dailyCap as { value: number }).value,
+      scopeMessage: input.scopeMessage.trim(),
+      topics: topicLines.join('\n'),
     };
     // Merge so the migration marker and any other stored value survive.
     await this.db.query(

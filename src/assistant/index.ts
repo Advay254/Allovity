@@ -20,6 +20,7 @@ type Db = Pick<pg.Pool, 'query'>;
 const SKIP = new Set(['site-settings']);
 export const CHUNK_TARGET = 1800; // about 450 tokens
 export const CHUNK_MAX = 2400; // about 600 tokens
+export const SNIPPET_MAX = 350;
 const REVISION_KEY = 'assistant_index_revision';
 
 /** Markdown to plain text: enough for a model to read, nothing a page could run. */
@@ -190,6 +191,10 @@ export class SearchIndex {
   private running: Promise<void> | null = null;
   private mapCache: { at: number; text: string } | null = null;
   private trigram: boolean | null = null;
+  /** The content revision the index last matched. Changes on every publish. */
+  revision = -1;
+  /** Called after the index moves to a new content revision (the answer cache listens). */
+  onChange: ((revision: number) => void) | null = null;
 
   constructor(private readonly db: Db) {}
 
@@ -205,6 +210,12 @@ export class SearchIndex {
     return this.running;
   }
 
+  private setRevision(revision: number): void {
+    if (revision === this.revision) return;
+    this.revision = revision;
+    this.onChange?.(revision);
+  }
+
   /** Fire and forget, used after content changes in the admin. */
   syncSoon(): void {
     this.lastCheck = 0;
@@ -218,7 +229,10 @@ export class SearchIndex {
         REVISION_KEY,
       ]);
       const seen = Number(stored.rows[0]?.value?.n ?? -1);
-      if (!force && seen === revision) return;
+      if (!force && seen === revision) {
+        this.setRevision(revision);
+        return;
+      }
       const published = await publishedRows(this.db);
       const indexed = await this.db.query('SELECT item_id, version FROM assistant_pages');
       const have = new Map<string, number>(
@@ -243,6 +257,7 @@ export class SearchIndex {
         [REVISION_KEY, JSON.stringify({ n: revision })],
       );
       this.mapCache = null;
+      this.setRevision(revision);
     } catch {
       // The index is a convenience. A failure here leaves the old index in place.
     }
@@ -324,12 +339,16 @@ export class SearchIndex {
   }
 
   /** Top chunks for a question: full text first, then typo tolerance when that finds little. */
-  async search(query: string, limit = 4): Promise<SearchHit[]> {
+  async search(
+    query: string,
+    limit = 3,
+    options: { fuzzy?: boolean } = {},
+  ): Promise<SearchHit[]> {
     await this.sync();
     const terms = searchTerms(query);
     if (!terms.length) return [];
     const tsquery = terms.map((t) => `${t}:*`).join(' | ');
-    const snippet = (body: string): string => body.replace(/\s+/g, ' ').slice(0, 260);
+    const snippet = (body: string): string => body.replace(/\s+/g, ' ').slice(0, SNIPPET_MAX);
     const hits = new Map<number, SearchHit>();
     const add = (rows: Array<Record<string, unknown>>): void => {
       for (const r of rows) {
@@ -354,7 +373,7 @@ export class SearchIndex {
       [tsquery, limit],
     );
     add(fts.rows);
-    if (hits.size < 2) {
+    if (hits.size < 2 && options.fuzzy !== false) {
       const phrase = terms.join(' ');
       if (await this.hasTrigram()) {
         const fuzzy = await this.db.query(
