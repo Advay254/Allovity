@@ -13,6 +13,7 @@
   <title><%= title %></title>
   <meta name="description" content="<%= description %>">
   <% if (canonical) { %><link rel="canonical" href="<%= canonical %>"><% } %>
+  <% if (site && site.flags && site.flags.updates) { %><link rel="alternate" type="application/rss+xml" title="Updates" href="/updates/feed.xml"><% } %>
   <% if (meta.prevPath) { %><link rel="prev" href="<%= absoluteUrl(meta.prevPath) %>"><% } %>
   <% if (meta.nextPath) { %><link rel="next" href="<%= absoluteUrl(meta.nextPath) %>"><% } %>
   <% if (meta.noindex) { %><meta name="robots" content="noindex, nofollow"><% } %>
@@ -54,9 +55,17 @@
   <%- include('partials/drawer') %>
   <script src="<%= asset('site.js') %>" defer></script>
   <script src="<%= asset('fx.js') %>" defer></script>
-  <% if (assistant) { %><script src="<%= asset('assistant.js') %>" defer data-name="<%= assistant.name %>" data-intro="<%= assistant.intro %>"></script><% } %>
+  <script src="<%= asset('search.js') %>" defer></script>
+  <% if (assistant) { %><script src="<%= asset('assistant.js') %>" defer data-name="<%= assistant.name %>" data-intro="<%= assistant.intro %>" data-max="<%= assistant.max %>" data-topics="<%= JSON.stringify(assistant.topics || []) %>"></script><% } %>
   <% if (analytics) { %><script src="<%= analytics.loader %>" defer data-al data-src="<%= analytics.src %>" data-website-id="<%= analytics.id %>" data-domains="<%= analytics.domains %>" data-host="<%= analytics.host %>"></script><% } %>
   <% if (meta.pageScript) { %><script src="<%= asset(meta.pageScript) %>" defer></script><% } %>
   <% [].concat(meta.extraScript || []).forEach(function (name) { %><script src="<%= asset(name) %>" defer></script><% }) %>
+  <% if (meta.pageId && meta.pageId !== 'contact' && meta.pageId !== 'status') { %>
+  <div class="sticky-cta" data-sticky-bar hidden>
+    <a class="btn btn-primary" href="/contact" data-track="Sticky start a project"><span>Start a project</span> <%- pui('arrow-right', 'h-5 w-5') %></a>
+  </div>
+  <% } %>
+  <button type="button" class="to-top" data-to-top hidden aria-label="Back to top"><%- pui('arrow-up', 'h-5 w-5') %></button>
+  <%- iconSprite() %>
 </body>
 </html>
