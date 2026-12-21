@@ -30,7 +30,7 @@ afterAll(async () => {
 });
 
 describe('home page', () => {
-  it('is short: a hero, the explore cards and a closing call to action', async () => {
+  it('is short: a hero, two teasers, the explore cards and a closing call to action', async () => {
     const res = await request(app).get('/');
     expect(res.status).toBe(200);
     const html = res.text;
@@ -45,7 +45,8 @@ describe('home page', () => {
     // The long page is gone: no services list, process or "why us" sections on the home page.
     expect(html).not.toContain('id="services"');
     expect(html).not.toContain('id="process"');
-    expect(html.match(/<section/g)?.length ?? 0).toBeLessThanOrEqual(4);
+    // Hero, the services and process teasers (added in 2.3.0), the explore cards and the closing call.
+    expect(html.match(/<section/g)?.length ?? 0).toBeLessThanOrEqual(5);
     // Explore cards lead to real pages.
     for (const href of ['/services', '/how-we-work', '/about', '/contact']) {
       expect(html, href).toContain(`href="${href}"`);

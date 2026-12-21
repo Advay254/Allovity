@@ -96,7 +96,8 @@ describe('roles and permissions', () => {
     const matrix = Object.fromEntries(
       ROLES.map((role) => [role, PERMISSIONS.filter((p) => can(role, p))]),
     );
-    expect(matrix.owner).toEqual([...PERMISSIONS]);
+    // The owner publishes directly, so never gets the "submit for review" action.
+    expect(matrix.owner).toEqual(PERMISSIONS.filter((p) => p !== 'content.submit'));
     expect(matrix.admin).toEqual([
       'account.self',
       'users.manage',

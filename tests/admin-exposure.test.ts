@@ -36,12 +36,19 @@ beforeAll(async () => {
     apiPassword: UMAMI_PASSWORD,
   });
   expect(a.status, a.text.slice(0, 200)).toBe(303);
-  const b = await postForm(owner, '/settings/assistant', '/settings/assistant', {
+  // Providers have their own page since 2.3.0, and the assistant can only be switched on once
+  // one exists.
+  const p = await postForm(owner, '/settings/assistant/providers/new', '/settings/assistant/providers', {
+    name: 'Main',
     enabled: 'on',
-    name: 'Guide',
     baseUrl: 'https://llm.example.org/v1',
     apiKey: LLM_KEY,
     model: 'm-1',
+  });
+  expect(p.status, p.text.slice(0, 200)).toBe(303);
+  const b = await postForm(owner, '/settings/assistant', '/settings/assistant', {
+    enabled: 'on',
+    name: 'Guide',
   });
   expect(b.status, b.text.slice(0, 200)).toBe(303);
 });
@@ -75,7 +82,11 @@ describe('admin pages never show a saved secret', () => {
   });
 
   it('only says that a key is saved', async () => {
-    expect((await owner.get(`${BASE}/settings/assistant`)).text).toContain('A key is saved');
+    // Providers have their own edit page since 2.3.0, and that is where the key line lives.
+    const list = (await owner.get(`${BASE}/settings/assistant`)).text;
+    const edit = /\/settings\/assistant\/providers\/[0-9a-f-]{36}\/edit/.exec(list)?.[0];
+    expect(edit, 'a provider edit link').toBeTruthy();
+    expect((await owner.get(`${BASE}${edit}`)).text).toContain('A key is saved');
     expect((await owner.get(`${BASE}/settings/analytics`)).text).toContain(
       'Saved. Leave blank to keep it.',
     );
@@ -107,7 +118,7 @@ describe('only the owner can open the sensitive settings', () => {
 
 describe('test buttons show friendly errors, never raw output', () => {
   it('assistant: an unusable address is explained in plain words', async () => {
-    const res = await postForm(owner, '/settings/assistant', '/settings/assistant/test', {
+    const res = await postForm(owner, '/settings/assistant/providers/new', '/settings/assistant/providers/test', {
       baseUrl: 'https://127.0.0.1/v1',
       apiKey: 'k',
       model: 'm',
@@ -136,7 +147,7 @@ describe('the provider call is guarded against internal addresses', () => {
     'https://localhost/v1',
   ])('refuses %s', async (baseUrl) => {
     await expect(
-      listModels({ ...(cfg as object), baseUrl } as never, 'key'),
+      listModels({ ...(cfg as object), baseUrl, apiKey: 'key' } as never),
     ).rejects.toBeInstanceOf(ProviderError);
   });
 });
