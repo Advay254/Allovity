@@ -1,6 +1,5 @@
 import { slugify } from '../slug.js';
 import type { ContentDefinition } from '../types.js';
-import { SERVICE_ICONS } from './shared.js';
 
 const list = (lines: string[]): string => lines.join('\n');
 
@@ -16,7 +15,7 @@ export const services: ContentDefinition = {
   permissions: { edit: 'content.edit', publish: 'content.publish', delete: 'content.delete' },
   fields: [
     { name: 'title', label: 'Name', kind: 'text', required: true, maxLength: 60 },
-    { name: 'icon', label: 'Icon', kind: 'icon', required: true, options: SERVICE_ICONS },
+    { name: 'icon', label: 'Icon', kind: 'icon', required: true },
     {
       name: 'outcome',
       label: 'Outcome',
