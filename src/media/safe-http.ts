@@ -22,6 +22,8 @@ export interface SafeRequest {
   allowPrivate: boolean;
   connectTimeoutMs?: number;
   totalTimeoutMs?: number;
+  /** Streams only: how long a response may keep running after its headers arrive. Default: the total limit. */
+  streamTimeoutMs?: number;
   /** Largest response body to read when the body is collected. */
   maxBytes?: number;
   /** Stream the response body instead of collecting it. */
@@ -118,7 +120,12 @@ export function safeRequest(options: SafeRequest): Promise<SafeResponse> {
       }
       if (options.stream) {
         // The total time limit still covers a slow stream: it destroys the socket.
-        res.on('end', () => clearTimeout(total));
+        // The time to first byte is limited by `total` above. `done` clears that timer, so a
+        // stream needs its own limit, or a stalled provider would hold the socket open forever.
+        const streamTimer = setTimeout(() => res.destroy(), options.streamTimeoutMs ?? totalMs);
+        streamTimer.unref();
+        res.on('end', () => clearTimeout(streamTimer));
+        res.on('close', () => clearTimeout(streamTimer));
         res.on('error', () => undefined);
         done(() => resolve({ status, headers: res.headers, stream: res, body: Buffer.alloc(0) }));
         return;
