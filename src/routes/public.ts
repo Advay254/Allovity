@@ -200,6 +200,7 @@ export function publicRouter(deps: PublicDeps): Router {
       'pages/home',
       {
         pageId: 'home',
+        extraScript: 'hero-loader.js',
         ...(content.seoTitle ? { title: content.seoTitle } : {}),
         description,
         canonicalPath: '/',

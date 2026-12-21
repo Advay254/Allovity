@@ -33,6 +33,25 @@ export function seoRouter(
 
   // The private admin address is deliberately not listed here: robots.txt is public, so
   // naming it would give it away. Admin pages are never linked and always send noindex.
+  // An RSS feed of the published updates. Plain text summaries only, newest first, at most 30.
+  router.get('/updates/feed.xml', async (_req, res) => {
+    const [site, updates] = await Promise.all([loadSite(pool), loadUpdates(pool)]);
+    if (updates.length === 0) {
+      res.status(404).type('text/plain').send('Not found');
+      return;
+    }
+    const items = updates.slice(0, 30).map(
+      (u) =>
+        `<item><title>${xml(u.title)}</title><link>${xml(abs(`/updates/${u.slug}`))}</link><guid isPermaLink="true">${xml(abs(`/updates/${u.slug}`))}</guid><pubDate>${u.date.toUTCString()}</pubDate><description>${xml(u.summary)}</description></item>`,
+    );
+    res.setHeader('Cache-Control', 'public, max-age=900');
+    res
+      .type('application/rss+xml; charset=utf-8')
+      .send(
+        `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>${xml(site.name)} updates</title><link>${xml(abs('/updates'))}</link><description>${xml(site.description)}</description><language>en</language><lastBuildDate>${(updates[0]?.modified ?? new Date()).toUTCString()}</lastBuildDate>${items.join('')}</channel></rss>`,
+      );
+  });
+
   router.get('/robots.txt', (_req, res) => {
     text(
       res,

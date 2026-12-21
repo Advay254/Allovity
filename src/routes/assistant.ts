@@ -49,11 +49,40 @@ export function assistantRouter(deps: AssistantRouterDeps): Router {
   const router = Router();
   const { assistant, pool, store } = deps;
 
-  const fail = (res: Response, status: number, message: string): void => {
+  const fail = (
+    res: Response,
+    status: number,
+    message: string,
+    extra: Record<string, unknown> = {},
+  ): void => {
     res.status(status).setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Robots-Tag', 'noindex');
-    res.json({ error: message });
+    res.json({ error: message, ...extra });
   };
+
+  /* Site search: the same published-content index, no AI and no tokens. Cheap, read only. */
+  router.get('/search.json', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Robots-Tag', 'noindex');
+    const q = typeof req.query.q === 'string' ? req.query.q.replace(/\s+/g, ' ').trim().slice(0, 80) : '';
+    if (q.length < 2) {
+      res.json({ results: [] });
+      return;
+    }
+    try {
+      const hits = await assistant.index.search(q, 8);
+      res.json({
+        results: hits.map((h) => ({
+          title: h.title,
+          heading: h.heading && h.heading !== h.title ? h.heading : '',
+          url: h.url,
+          snippet: h.snippet.slice(0, 160),
+        })),
+      });
+    } catch {
+      res.json({ results: [] });
+    }
+  });
 
   router.post(
     '/assistant/chat',
@@ -67,24 +96,42 @@ export function assistantRouter(deps: AssistantRouterDeps): Router {
         const request = cleanRequest(req.body, cfg.maxMessageChars);
         if (!request) return fail(res, 400, MESSAGES.unreadable);
 
+        // The visitor is identified on the server, never by anything the browser sends, so
+        // clearing or starting a new chat cannot reset the limits or the off-topic strikes.
+        const visitor = `assistant:${rateLimitKey(getClientIp(req))}`;
         let hit;
         try {
-          hit = await store.increment(
-            `assistant:${rateLimitKey(getClientIp(req))}`,
-            HOUR_MS,
-            Date.now(),
-          );
+          hit = await store.increment(visitor, HOUR_MS, Date.now());
         } catch {
           hit = { count: 0, resetMs: 0 };
         }
         if (hit.count > cfg.perHour) {
-          res.setHeader('Retry-After', String(Math.max(1, Math.ceil(hit.resetMs / 1000))));
-          return fail(res, 429, MESSAGES.rateLimited);
+          const wait = Math.max(1, Math.ceil(hit.resetMs / 1000));
+          res.setHeader('Retry-After', String(wait));
+          const minutes = Math.max(1, Math.ceil(wait / 60));
+          return fail(
+            res,
+            429,
+            `You have used your ${cfg.perHour} messages for this hour. You can write again in about ${minutes} minute${minutes === 1 ? '' : 's'}, or use our contact page.`,
+            { resetSeconds: wait, left: 0 },
+          );
         }
         if ((await assistant.counters.today('messages')) >= cfg.dailyCap) {
           return fail(res, 429, MESSAGES.dailyCap);
         }
 
+        if (!assistant.streams.tryEnter()) {
+          res.setHeader('Retry-After', '15');
+          return fail(res, 503, MESSAGES.busy);
+        }
+        let entered = true;
+        const leave = (): void => {
+          if (entered) {
+            entered = false;
+            assistant.streams.leave();
+          }
+        };
+        res.on('close', leave);
         assistant.counters.bump('messages');
         if (request.firstMessage) assistant.counters.bump('conversations');
 
@@ -95,6 +142,7 @@ export function assistantRouter(deps: AssistantRouterDeps): Router {
         res.setHeader('X-Robots-Tag', 'noindex');
         res.flushHeaders();
         const holder: { stream?: Readable; closed?: boolean } = {};
+        // A visitor who closes the chat aborts the upstream provider call too.
         res.on('close', () => {
           holder.closed = true;
           holder.stream?.destroy();
@@ -105,6 +153,7 @@ export function assistantRouter(deps: AssistantRouterDeps): Router {
           (res as unknown as { flush?: () => void }).flush?.();
         };
         const site = await getPublishedSingleton(pool, 'site-settings').catch(() => null);
+        const brand = await assistant.brand();
         const contactEmail =
           typeof site?.data.contactEmail === 'string' ? site.data.contactEmail : '';
         // Keeps the connection open through slow model calls so proxies do not close it.
@@ -121,9 +170,16 @@ export function assistantRouter(deps: AssistantRouterDeps): Router {
             blockContext: { contactUrl: '/contact', contactEmail },
             emit,
             holder,
+            visitor,
+            strikes: assistant.strikes,
+            cache: assistant.cache,
+            brand,
           });
+          const left = Math.max(0, cfg.perHour - hit.count);
+          emit({ t: 'quota', left, resetSeconds: Math.max(1, Math.ceil(hit.resetMs / 1000)) });
         } finally {
           clearInterval(beat);
+          leave();
         }
         if (!res.writableEnded) res.end();
       })().catch((error: unknown) => {
